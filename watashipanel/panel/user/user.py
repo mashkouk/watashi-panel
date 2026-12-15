@@ -546,7 +546,24 @@ def get_domain_information(no_domain=False, filter_domain=None, alternative=None
             db_domain = Domain(domain=domain, show_domains=[])
             hutils.flask.flash(_("This domain does not exist in the panel!" + domain))
 
-        domains = db_domain.show_domains or Domain.query.filter(Domain.sub_link_only != True).all()
+        # what the writers read: the configs built on this domain itself, then
+        # the ones of every domain ticked in its settings. Ticking nothing means
+        # this domain alone. A sub link domain carries no config of its own, so
+        # it hands out the ticked domains (every one when nothing is ticked).
+        picked = [d for d in (db_domain.show_domains or []) if d.enable is not False]
+        if db_domain.id is None:
+            domains = Domain.query.filter(Domain.enable != False, Domain.sub_link_only != True).all()
+        elif db_domain.sub_link_only or db_domain.enable is False:
+            domains = picked or Domain.query.filter(Domain.enable != False, Domain.sub_link_only != True).all()
+        else:
+            domains = [db_domain] + [d for d in picked if d.id != db_domain.id]
+
+    # a domain switched off on the Domains page is left out of every link and
+    # config; the list the writers read has to follow the same rule, or the
+    # subscription keeps handing out the configs of a domain nobody serves
+    domains = [d for d in domains if d.enable is not False]
+    if not domains:
+        domains = Domain.query.filter(Domain.enable != False, Domain.sub_link_only != True).all()
 
     has_auto_cdn = False
     # for d in domains:

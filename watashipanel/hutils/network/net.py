@@ -317,9 +317,9 @@ def is_domain_use_letsencrypt(domain: str) -> bool:
 @cache.cache(ttl=300)
 def get_direct_host_or_ip(prefer_version: int) -> str:
     from watashipanel.models import Domain
-    direct = Domain.query.filter(Domain.mode == DomainType.direct, Domain.sub_link_only == False).first()
+    direct = Domain.query.filter(Domain.mode == DomainType.direct, Domain.sub_link_only == False, Domain.enable != False).first()
     if not direct:
-        direct = Domain.query.filter(Domain.mode == DomainType.direct).first()
+        direct = Domain.query.filter(Domain.mode == DomainType.direct, Domain.enable != False).first()
     if direct:
         return direct.domain
 

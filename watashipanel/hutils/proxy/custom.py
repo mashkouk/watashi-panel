@@ -269,7 +269,7 @@ def ws_tls_domains() -> list[str]:
             DomainType.old_xtls_direct}
     out = []
     try:
-        for d in Domain.query.filter(Domain.child_id == 0).all():
+        for d in Domain.query.filter(Domain.child_id == 0, Domain.enable != False).all():
             if '*' in d.domain or d.mode in skip:
                 continue
             if d.domain not in out:

@@ -85,6 +85,8 @@ def spa_index_response():
         return None
     response = send_from_directory(folder, 'index.html')
     response.headers['Cache-Control'] = 'no-cache'
+    # held in memory the shell goes as a third of its size under gzip
+    response.direct_passthrough = False
     return response
 
 
@@ -158,7 +160,19 @@ def init_app(app):
         folder = spa_dir()
         if not folder:
             abort(404)
-        return send_from_directory(os.path.join(folder, 'assets'), path)
+        response = send_from_directory(os.path.join(folder, 'assets'), path)
+        # watashi v12.3.45dev: build file names carry a hash of the file itself
+        # (main-BdazVCAI.js), so the browser may keep them: without this the
+        # 250 KB bundle was asked for again on every load. ``no-cache`` is the
+        # send_from_directory default and would cancel the max age, so it goes.
+        response.cache_control.no_cache = None
+        response.cache_control.max_age = 31536000
+        response.cache_control.public = True
+        response.cache_control.immutable = True
+        # a file response streams straight from disk, which the gzip hook skips;
+        # the bundle is 250 KB and goes as 80 KB when held in memory instead
+        response.direct_passthrough = False
+        return response
 
     @login_required()
     def spa_fragment(path):
@@ -168,6 +182,9 @@ def init_app(app):
         response = send_from_directory(os.path.join(folder, 'panel'), path)
         if path.endswith('.html'):
             response.headers['Cache-Control'] = 'no-cache'
+            # the shell is fetched on every boot; held in memory it goes as a
+            # third of its size when the client reads gzip
+            response.direct_passthrough = False
         return response
 
     app.add_url_rule('/<proxy_path>/admin/assets/<path:path>', 'spa_asset', spa_asset)

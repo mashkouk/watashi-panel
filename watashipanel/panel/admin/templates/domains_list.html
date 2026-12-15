@@ -37,7 +37,7 @@
 
     .dm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; position: relative; z-index: 1; }
 
-    .dm-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 0; position: relative; overflow: visible; box-shadow: var(--card-shadow, none); transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.5s ease, background-color 0.5s ease; }
+    .dm-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 0; position: relative; min-width: 0; overflow: visible; box-shadow: var(--card-shadow, none); transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.5s ease, background-color 0.5s ease; }
     .dm-card:hover { transform: translateY(-6px); border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
     .dm-card.dm-gone { display: none; }
 
@@ -51,7 +51,7 @@
     .dm-card-top.mode-reality { background: linear-gradient(90deg, rgb(var(--ws-b-500)), rgb(var(--ws-b-600))); }{# watashi v12.3.44dev: palette colour #}
     .dm-card-top.mode-sub { background: linear-gradient(90deg, #60a5fa, #38bdf8); }
 
-    .dm-card-body { padding: 20px; }
+    .dm-card-body { padding: 20px; min-width: 0; }
     .dm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
     .dm-name-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
     .dm-name { font-size: 15px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; word-break: break-all; }
@@ -110,9 +110,9 @@
     .dm-badge.reality { background: rgb(var(--ws-b-500) / 0.12); color: rgb(var(--ws-b-500)); border: 1px solid rgb(var(--ws-b-500) / 0.25); }{# watashi v12.3.44dev: palette colour #}
     .dm-badge.sub { background: rgba(96, 165, 250, 0.12); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.25); }
 
-    .dm-facts { display: flex; flex-direction: column; gap: 12px; }
-    .dm-fact { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border-radius: 8px; border: 1px solid var(--border-color); }
-    .dm-fact-key { font-size: 12px; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .dm-facts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .dm-fact { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border-radius: 8px; border: 1px solid var(--border-color); }
+    .dm-fact-key { font-size: 12px; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
     .dm-fact-key i { font-size: 13px; width: 16px; text-align: center; }
     .dm-fact-val { font-size: 12px; font-weight: 600; min-width: 0; word-break: break-all; text-align: end; }
 
@@ -126,10 +126,13 @@
     .dm-ip i { font-size: 10px; }
 
     /* The address and its +N button stay shoulder to shoulder on one line;
-       a long address is cut short rather than pushing the button down. */
-    .dm-ipwrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; max-width: 100%; word-break: normal; }
-    .dm-ipwrap .dm-ip { min-width: 0; }
-    .dm-ipwrap .dm-ltr { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+       a long address (a full IPv6 fits 39 characters) is cut short with an
+       ellipsis instead of wrapping, so the row — and with it the card — keeps
+       the same height whatever address the server reports. */
+    .dm-ipwrap { display: flex; flex: 0 1 auto; align-items: center; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; max-width: 100%; overflow: hidden; word-break: normal; }
+    .dm-ipwrap .dm-ip { min-width: 0; max-width: 100%; overflow: hidden; }
+    .dm-ipwrap .dm-ip i { flex: 0 0 auto; }
+    .dm-ipwrap .dm-ltr { display: inline-block; min-width: 0; flex: 0 1 auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
     .dm-more { border: none; background: rgb(var(--ws-a-600) / 0.12); color: var(--primary-purple, rgb(var(--ws-a-600))); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: inherit; flex-shrink: 0; transition: all 0.25s ease; }{# watashi v12.3.44dev: palette colour #}
     .dm-more:hover { background: rgb(var(--ws-a-600) / 0.22); }
 
@@ -368,7 +371,7 @@
                         <span class="dm-fact-val dm-ipwrap" id="dmIpBox{{ row.id }}">
                             {% if row.cdn_ips %}
                             {# Only the first address is written here. Everything else waits behind the +N button standing right beside it, so every card keeps the same height. #}
-                            <span class="dm-ip cloud" id="dmIp{{ row.id }}"><i class="fa-solid fa-cloud"></i> <span class="dm-ltr">{{ row.cdn_ips[0] }}</span></span>
+                            <span class="dm-ip cloud" id="dmIp{{ row.id }}"><i class="fa-solid fa-cloud"></i> <span class="dm-ltr" title="{{ row.cdn_ips[0] }}">{{ row.cdn_ips[0] }}</span></span>
                             {% if row.cdn_ips|length > 1 %}<button type="button" class="dm-more" onclick="wsDomIps({{ row.id }})" title="{{ _('Show every IP address') }}">+<span class="dm-num">{{ row.cdn_ips|length - 1 }}</span></button>{% endif %}
                             {% elif row.resolve_ip %}
                             <span class="dm-ip auto" id="dmIp{{ row.id }}"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ _('Read from DNS') }}</span>
@@ -522,6 +525,7 @@
                                 <span class="toggle-slider"></span>
                             </label>
                         </div>
+                        <div class="dm-note"><i class="fa-solid fa-circle-info"></i> <span class="dm-hintline">{{ _('domain.resolveip.description')|safe }}</span></div>
                     </div>
                     <div class="form-group full-width dm-field dm-off" id="dmNamesField" data-modes="reality special_reality_tcp special_reality_xhttp special_reality_grpc old_xtls_direct">
                         <label class="form-label" for="dmNames"><i class="fa-solid fa-shield-halved"></i> {{ _('Reality server names (SNI)') }}</label>
@@ -749,6 +753,7 @@
         lastOne: {{ _('This is the only domain left. Without a domain nobody can reach the panel.')|tojson }},
         offers: {{ _('%(n)s picked', n='@N@')|tojson }},
         offersNone: {{ _('If you select nothing, only this domain is listed in its own subscription link.')|tojson }},
+        offersNoneSub: {{ _('A subscription link domain has no config of its own: the picked domains are shown, and every domain when nothing is picked.')|tojson }},
         certWord: {{ _('Certificate')|tojson }},
         certDays: {{ _('@N@ days left')|tojson }},
         certOver: {{ _('Expired')|tojson }},
@@ -1123,7 +1128,12 @@
             if (!hint) {
                 return;
             }
-            hint.textContent = many ? fill(TXT.offers, { '@N@': many }) : TXT.offersNone;
+            var row = window.wsDomCurrentId ? rowOf(window.wsDomCurrentId) : null;
+            if (many) {
+                hint.textContent = fill(TXT.offers, { '@N@': many });
+            } else {
+                hint.textContent = (row && row.sub_only) ? TXT.offersNoneSub : TXT.offersNone;
+            }
         }
         qa('#dmShown input[type="checkbox"]').forEach(function (box) {
             box.addEventListener('change', tellPicked);
@@ -1323,7 +1333,11 @@
             var text = document.createElement('span');
             text.className = 'dm-ltr';
             // One address on the card is enough; the button beside it opens the rest.
+            // The cell keeps one line whatever the length (a full IPv6 fits 39
+            // characters), so a long address is cut with an ellipsis instead of
+            // resizing the card; the title keeps the whole address reachable.
             text.textContent = (ips || []).length ? String((ips || [])[0]) : '';
+            text.title = text.textContent;
             badge.appendChild(pin);
             badge.appendChild(text);
             box.appendChild(badge);

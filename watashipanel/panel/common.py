@@ -1,4 +1,5 @@
 # watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
+import gzip
 import traceback
 from flask import render_template, request, jsonify
 from flask import g, send_from_directory, session
@@ -323,6 +324,35 @@ def init_app(app: APIFlask):
         response.headers["Referrer-Policy"] = "same-origin"
         if response.status_code == 401:
             response.headers['WWW-Authenticate'] = 'Basic realm="Watashi"'
+        return response
+
+    @app.after_request
+    def apply_gzip(response):
+        # watashi v12.3.45dev: a page body is 100-300 KB of HTML and the SPA
+        # bundle 250 KB. Sent whole, every hop between pages waits on that
+        # download, so compress in the app itself (no extra package: gzip is
+        # in the standard library) whenever the client says it reads gzip.
+        if (
+            response.direct_passthrough
+            or response.headers.get('Content-Encoding')
+            or not 200 <= response.status_code < 300
+            or response.mimetype not in (
+                'text/html', 'text/css', 'text/javascript',
+                'application/javascript', 'application/json',
+            )
+            or not request.accept_encodings['gzip']
+        ):
+            return response
+        body = response.get_data()
+        if len(body) < 1024:
+            return response
+        packed = gzip.compress(body, 6)
+        if len(packed) >= len(body):
+            return response
+        response.set_data(packed)
+        response.headers['Content-Encoding'] = 'gzip'
+        response.headers['Content-Length'] = str(len(packed))
+        response.headers.add('Vary', 'Accept-Encoding')
         return response
 
     @app.errorhandler(Exception)

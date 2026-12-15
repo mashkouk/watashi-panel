@@ -918,10 +918,9 @@ class DomainAdmin(AdminLTEModelView):
                 raise ValidationError(_("Error in auto cdn format"))
                     
         # Update show domains
-        # Only the domains this child really offers in the picker may be counted.
-        offered = Domain.query.filter(Domain.child_id == model.child_id, Domain.sub_link_only == False).count()
-        if offered and len(model.show_domains) == offered:
-            model.show_domains = []
+        # An empty list means "this domain alone", so ticking every domain has
+        # to stay stored as every domain: folding it into an empty list would
+        # quietly turn "all" back into "only itself".
                 
         # Handle mode-specific settings
         if model.mode == DomainType.old_xtls_direct and not hconfig(ConfigEnum.xtls_enable):
@@ -1384,6 +1383,13 @@ class DomainAdmin(AdminLTEModelView):
             db.session.rollback()
             logger.error(f'watashi: cannot switch the domain: {err}')
             return jsonify({'ok': False, 'msg': __('The change could not be saved.')}), 500
+        try:
+            # the direct host is memoized for five minutes; a domain switched
+            # off must stop being handed out as an address right away
+            for version in (4, 6):
+                hutils.network.get_direct_host_or_ip.delete_memoized(version)
+        except BaseException as err:
+            logger.debug(f'watashi: cannot drop the cached direct host: {err}')
         try:
             if hutils.node.is_child():
                 hutils.node.run_node_op_in_bg(hutils.node.child.sync_with_parent, *[hutils.node.child.SyncFields.domains])
