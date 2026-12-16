@@ -16,6 +16,8 @@ from flask_babel import gettext as _
 from loguru import logger
 
 from watashipanel.auth import login_required
+from watashipanel.auth import ws_access_denied  # watashi v12.3.85dev
+from watashipanel.models.admin_perms import ws_can  # watashi v12.3.85dev
 # Watashi v12.2.34b: hconfig and ConfigEnum belonged to the access-log
 # reader, so they are not imported any more.
 from watashipanel.models import User, Role
@@ -49,6 +51,8 @@ class MonitoringAdmin(FlaskView):
 
     def index(self):
         """Main device-monitoring page."""
+        if not ws_can('monitoring'):
+            return ws_access_denied()  # type: ignore
         users = get_all_device_data()
         stats = _build_stats(users)
         os_distribution, device_trend, trend_spike = _build_device_analytics()
@@ -62,6 +66,8 @@ class MonitoringAdmin(FlaskView):
     @route('/api/devices', methods=['GET'])
     def api_devices(self):
         """JSON endpoint for AJAX refresh of the device table."""
+        if not ws_can('monitoring'):
+            return jsonify({'error': _('Access denied')}), 403
         users = get_all_device_data()
         stats = _build_stats(users)
         return jsonify({'users': users, 'stats': stats})
@@ -101,6 +107,8 @@ class MonitoringAdmin(FlaskView):
     @route('/device/<uuid>/remove', methods=['POST'])
     def remove_device(self, uuid):
         """Remove a single device (by HWID) from a user."""
+        if not ws_can('monitoring'):
+            return jsonify({'success': False, 'message': _('Access denied')}), 403
         user = User.query.filter(User.uuid == uuid).first()
         if not user:
             return jsonify({'success': False, 'message': _('User not found')})
@@ -119,6 +127,8 @@ class MonitoringAdmin(FlaskView):
     @route('/user/<uuid>/reset-devices', methods=['POST'])
     def reset_devices(self, uuid):
         """Remove all devices for a user."""
+        if not ws_can('monitoring'):
+            return jsonify({'success': False, 'message': _('Access denied')}), 403
         user = User.query.filter(User.uuid == uuid).first()
         if not user:
             return jsonify({'success': False, 'message': _('User not found')})
@@ -132,6 +142,8 @@ class MonitoringAdmin(FlaskView):
     @route('/devices/reset-over-limit', methods=['POST'])
     def reset_over_limit(self):
         """Reset (remove all) devices for every user currently over their limit."""
+        if not ws_can('monitoring'):
+            return jsonify({'success': False, 'message': _('Access denied')}), 403
         try:
             users = get_all_device_data()
         except Exception as e:
@@ -209,12 +221,17 @@ def get_all_device_data():
             continue
 
         limit = hwid_limit.get_effective_limit(user)
-        device_count = len(devices)
+        # watashi v12.3.85dev: the UA stand-ins ("ua ...") are monitoring
+        # records, not devices, so they stay out of the count and the limit.
+        real_devices = [d for d in devices if not str(d.hwid or '').startswith('ua ')]
+        device_count = len(real_devices)
         over_limit = bool(limit and limit > 0 and device_count > limit)
 
         now = datetime.datetime.now()
         device_list = []
         for d in devices:
+            # watashi v12.3.85dev: monitoring rows show every device (the UA
+            # stand-ins included) but the counting above uses real ids only.
             os_name = _clean_unknown(d.device_os)
             ver_os = _clean_unknown(d.ver_os)
             model = _clean_unknown(d.device_model)
@@ -258,7 +275,9 @@ def get_all_device_data():
             'limit': limit,
             'device_count': device_count,
             'over_limit': over_limit,
-            'enforced': bool(getattr(user, 'hwid_enforce', False)),
+            # watashi v12.3.85dev: "enforced" means the limit really applies to
+            # this user, not just that the flag is set on a disabled row.
+            'enforced': bool(getattr(user, 'hwid_enforce', False) and hwid_limit.is_enabled_for_user(user)),
             # watashi v12.3.55dev: the real total usage, the same field the
             # users page reads, so the modal never shows stale decoration.
             'total_usage': int(getattr(user, 'current_usage', 0) or 0),

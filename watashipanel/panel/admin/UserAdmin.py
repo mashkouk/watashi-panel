@@ -976,6 +976,9 @@ class UserAdmin(AdminLTEModelView):
             # form has, an unticked checkbox posts nothing at all.
             hwid_limit = int(request.form.get('hwid_limit', 0) or 0)
             hwid_enforce = (request.form.get('hwid_enforce') or '') in ('on', 'true', '1', 'True', 'yes')
+            # watashi v12.3.85dev: the bypass switch was a database column without
+            # a form, so it could never be set from the panel.
+            hwid_disabled = (request.form.get('hwid_disabled') or '') in ('on', 'true', '1', 'True', 'yes')
             comment = request.form.get('comment', '')
             name_prefix = request.form.get('name_prefix', 'User')
             name_mode = (request.form.get('name_mode') or '').strip()
@@ -991,6 +994,7 @@ class UserAdmin(AdminLTEModelView):
                     usage_limit_GB=usage_limit_GB,
                     hwid_limit=hwid_limit,
                     hwid_enforce=hwid_enforce,  # watashi v12.2.71
+                    hwid_disabled=hwid_disabled,  # watashi v12.3.85dev
                     package_days=package_days,
                     comment=comment,
                     added_by=g.account.id,
@@ -1030,6 +1034,9 @@ class UserAdmin(AdminLTEModelView):
             # watashi v12.2.71: an unticked checkbox posts nothing at all,
             # which is exactly the False this column wants to default to.
             hwid_enforce = (request.form.get('hwid_enforce') or '') in ('on', 'true', '1', 'True', 'yes')
+            # watashi v12.3.85dev: the bypass switch was a database column without
+            # a form, so it could never be set from the panel.
+            hwid_disabled = (request.form.get('hwid_disabled') or '') in ('on', 'true', '1', 'True', 'yes')
             package_days = int(request.form.get('package_days') or 0)
             mode = UserMode[request.form.get('mode') or 'no_reset']
             user_uuid = (request.form.get('uuid') or '').strip() or str(uuid.uuid4())
@@ -1051,6 +1058,7 @@ class UserAdmin(AdminLTEModelView):
                 usage_limit_GB=usage_limit_GB,
                 hwid_limit=hwid_limit,
                 hwid_enforce=hwid_enforce,  # watashi v12.2.71
+                hwid_disabled=hwid_disabled,  # watashi v12.3.85dev
                 package_days=package_days,
                 comment=comment,
                 enable=enable,
@@ -1217,6 +1225,7 @@ class UserAdmin(AdminLTEModelView):
             if hw not in (None, ''):
                 user.hwid_limit = int(hw)
             user.hwid_enforce = (request.form.get('hwid_enforce') or '') in ('on', 'true', '1', 'True', 'yes')  # watashi v12.2.71
+            user.hwid_disabled = (request.form.get('hwid_disabled') or '') in ('on', 'true', '1', 'True', 'yes')  # watashi v12.3.85dev
             pd = request.form.get('package_days')
             if pd not in (None, ''):
                 user.package_days = int(pd)

@@ -263,6 +263,10 @@ def is_local_request():
 
 
 def is_enabled_for_user(user):
+    if user is not None and getattr(user, 'hwid_disabled', False):
+        # watashi v12.3.85dev: the bypass switch always wins, even for a local
+        # request; it is the admin's explicit "no device limit for this user".
+        return False
     if is_local_request():
         return False
     if user is None:
@@ -272,8 +276,6 @@ def is_enabled_for_user(user):
     # for anybody who is already running.
     if getattr(user, 'hwid_enforce', False):
         return True
-    if getattr(user, 'hwid_disabled', False):
-        return False
     return is_enabled()
 
 
@@ -344,37 +346,50 @@ def enforce(user):
         monitoring_only = bool(hwid)
     # watashi v12.3.50dev: remember the device of every user that reports one,
     # flagged or not, so the monitoring page can show the OS, the app and the
-    # carrier for all of them. The bookkeeping never blocks anybody; the rest
-    # of the function only runs when a limit really applies.
-    if user is not None and user.id and hwid and not is_local_request():
+    # carrier for all of them. Devices past the limit are stored further down,
+    # after the limit check, so "already registered" can never hide them.
+    if user is not None and user.id and hwid and monitoring_only and not is_local_request():
         try:
             hwid_model.upsert_user_hwid(user.id, hwid, device_os=info['device_os'],
                                         ver_os=info['ver_os'], device_model=info['device_model'],
                                         app_name=info['app_name'], operator=info['operator'])
         except Exception:
             pass
-    if monitoring_only:
-        return True
     if user is None or not is_enabled_for_user(user):
         return True
     g.hwid_active = True
     limit = get_effective_limit(user)
     g.hwid_limit = limit
     if not hwid:
-        # watashi v12.3.49dev: the forced switch only hardens the users the admin
-        # flagged with "Enforce device limit"; the global limit still counts the
-        # devices of everybody else, but never locks out apps without a HWID.
+        # watashi v12.3.85dev: apps that send no device id stay out of the count
+        # (the UA stand-in above is monitoring only). The forced switch plus the
+        # user's "Enforce device limit" flag locks them out; without both the
+        # request goes through.
         if is_forced() and getattr(user, 'hwid_enforce', False):
             g.hwid_not_supported = True
             return False
+        return True
+    if monitoring_only:
+        # A real device id is never present here (monitoring_only only comes
+        # from the UA stand-in), but stay on the safe side: a stand-in never
+        # counts towards the limit, so it can never be the one to cross it.
         return True
     existing = hwid_model.get_user_hwid_by_value(user.id, hwid)
     if existing is not None:
         return True
     if limit and limit > 0:
+        # watashi v12.3.85dev: the count runs before the new device is stored.
+        # The old order stored the device first, so "already registered" was
+        # always true on the next check and no device was ever refused.
         if hwid_model.get_user_hwid_count(user.id) >= limit:
             g.hwid_max_reached = True
             return False
+        try:
+            hwid_model.upsert_user_hwid(user.id, hwid, device_os=info['device_os'],
+                                        ver_os=info['ver_os'], device_model=info['device_model'],
+                                        app_name=info['app_name'], operator=info['operator'])
+        except Exception:
+            pass
     return True
 
 

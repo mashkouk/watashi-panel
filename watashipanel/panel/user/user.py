@@ -264,8 +264,12 @@ class UserView(FlaskView):
         domain = request.args.get("domain", None)
 
         c = get_common_data(g.account.uuid, mode, filter_domain=domain)
-        resp = Response(render_template('clash_proxies.yml',
-                        meta_or_normal=meta_or_normal, **c))
+        # watashi v12.3.85dev: this endpoint skipped the device-limit guard, so a
+        # blocked user could still pull the proxies file. It runs through the
+        # same add_headers guard as every other subscription route.
+        resp = add_headers(render_template('clash_proxies.yml',
+                           meta_or_normal=meta_or_normal, **c), c, "text/plain",
+                           filename="proxies.yml")
         resp.mimetype = "text/plain"
         resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         resp.headers['Pragma'] = 'no-cache'

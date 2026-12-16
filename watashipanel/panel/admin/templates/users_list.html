@@ -33,6 +33,7 @@
                           </div>
                       </div>
                       <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;"><i class="fa-solid fa-mobile-screen"></i> {{ _('Enforce device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_enforce"><span class="toggle-slider"></span></label></div>  {# watashi v12.2.71 #}
+                      <div class="form-group full-width toggle-wrapper"><span class="toggle-label"><i class="fa-solid fa-shield-halved"></i> {{ _('Bypass device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_disabled"><span class="toggle-slider"></span></label></div>  {# watashi v12.3.85dev #}
                       
                       <div class="form-group">
                           <label class="form-label"><i class="fa-regular fa-calendar"></i> {{ _('Expire Days') }}</label>
@@ -109,6 +110,7 @@
                           </div>
                       </div>
                       <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;"><i class="fa-solid fa-mobile-screen"></i> {{ _('Enforce device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_enforce"><span class="toggle-slider"></span></label></div>  {# watashi v12.2.71 #}
+                      <div class="form-group full-width toggle-wrapper"><span class="toggle-label"><i class="fa-solid fa-shield-halved"></i> {{ _('Bypass device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_disabled"><span class="toggle-slider"></span></label></div>  {# watashi v12.3.85dev #}
                       
                       <div class="form-group">
                           <label class="form-label"><i class="fa-regular fa-calendar"></i> {{ _('Expire Days') }}</label>
@@ -1153,7 +1155,7 @@
                                         </span>
                                         {% endif %}
                                         <button type="button" class="act-btn" title="{{ _('Subscription Links') }}" onclick="openSubLinks(this)" data-name="{{ row.name }}" data-links='{{ ws_user_links(row) | tojson }}'><i class="fa-regular fa-copy"></i></button>
-                                        <button type="button" class="act-btn edit" title="{{ _('Edit') }}" onclick="openEditModal(this)" data-id="{{ get_pk_value(row) }}" data-name="{{ row.name }}" data-comment="{{ row.comment or '' }}" data-usage="{{ row.usage_limit_GB | default(0, true) }}" data-hwid="{{ row.hwid_limit }}" data-days="{{ row.package_days }}" data-mode="{{ row.mode }}" data-uuid="{{ row.uuid }}" data-enable="{{ '1' if row.enable else '0' }}" data-enforce="{{ '1' if row.hwid_enforce else '0' }}"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="act-btn edit" title="{{ _('Edit') }}" onclick="openEditModal(this)" data-id="{{ get_pk_value(row) }}" data-name="{{ row.name }}" data-comment="{{ row.comment or '' }}" data-usage="{{ row.usage_limit_GB | default(0, true) }}" data-hwid="{{ row.hwid_limit }}" data-days="{{ row.package_days }}" data-mode="{{ row.mode }}" data-uuid="{{ row.uuid }}" data-enable="{{ '1' if row.enable else '0' }}" data-enforce="{{ '1' if row.hwid_enforce else '0' }}" data-disabled="{{ '1' if row.hwid_disabled else '0' }}"><i class="fa-solid fa-pen"></i></button>
                                         <form method="POST" action="{{ get_url('.delete_view') }}" style="display:inline; margin:0; padding:0;">
                                             <input type="hidden" name="id" value="{{ get_pk_value(row) }}"><input type="hidden" name="ws_return" class="ws-return">
                                             {% if delete_form and delete_form.csrf_token %}{{ delete_form.csrf_token }}{% elif csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
@@ -1377,6 +1379,8 @@
             f.querySelector('[name=hwid_limit]').value = gv('hwid');
             var wsEnf = f.querySelector('[name=hwid_enforce]');  // watashi v12.2.71
             if (wsEnf) wsEnf.checked = gv('enforce') === '1';
+            var wsDis = f.querySelector('[name=hwid_disabled]');  // watashi v12.3.85dev
+            if (wsDis) wsDis.checked = gv('disabled') === '1';
             f.querySelector('[name=package_days]').value = gv('days');
             document.getElementById('editUuidInput').value = gv('uuid');
             var en = f.querySelector('[name=enable]');

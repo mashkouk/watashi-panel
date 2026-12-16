@@ -3,6 +3,12 @@ import datetime
 
 from watashipanel.database import db
 
+# watashi v12.3.85dev: the stand-in id built from (user, User-Agent) for apps
+# that never send one. It is recorded for the monitoring page only and never
+# counted towards a device limit, because every app update would then look
+# like a brand new device.
+DERIVED_HWID_PREFIX = 'ua '
+
 
 class UserHWID(db.Model):
     """Hardware/device identifiers (HWID) reported by client apps for a user."""
@@ -63,7 +69,10 @@ def get_user_hwids(user_id):
 
 
 def get_user_hwid_count(user_id):
-    return UserHWID.query.filter(UserHWID.user_id == user_id).count()
+    # watashi v12.3.85dev: the User-Agent stand-ins stay out of the count; the
+    # device limit judges real device ids only.
+    return UserHWID.query.filter(UserHWID.user_id == user_id,
+                                 UserHWID.hwid.notlike(DERIVED_HWID_PREFIX + '%')).count()
 
 
 def get_user_hwid_by_value(user_id, hwid):
