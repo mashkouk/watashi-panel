@@ -17,9 +17,10 @@
     <style id="watashi-theme-boot">html { background-color: {{ ws_palette_bg(_ui.palette) }}; color-scheme: dark; }</style>
 </head>
 <body class="ws-spa-body">
-{% if self.header_actions is defined %}{# watashi v12.3.46dev: the page's own buttons (Check all, Add Domain and the like) kept their old place above the body — the SPA frame renders them above the page's notice #}
+{% set _ha = self.header_actions() if self.header_actions is defined else '' %}
+{% if _ha|trim %}{# watashi v12.3.46dev: the page's own buttons (Check all, Add Domain and the like) kept their old place above the body — the SPA frame renders them above the page's notice #}
 <style id="watashi-spa-page-head">.page-head { margin-bottom: 24px; } @media (max-width: 768px) { .page-head { margin-bottom: 18px; } }</style>
-<div class="page-head" style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;"><div class="page-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">{{ self.header_actions() }}</div></div>
+<div class="page-head" style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;"><div class="page-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">{{ _ha }}</div></div>
 {% endif %}
 {{ self.body() }}
 </body>

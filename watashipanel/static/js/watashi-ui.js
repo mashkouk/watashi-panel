@@ -46,8 +46,22 @@
     function read() {
         var p = {};
         for (var k in ATTR) { p[k] = html.getAttribute(ATTR[k]) || ''; }
+        // the SPA index is one static file without the server's attributes: the
+        // browser copy (mirror) keeps the look the admin picked until reload
+        if (!html.hasAttribute('data-ws-mode')) {
+            var saved = null;
+            try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+            if (saved) {
+                for (var m in ATTR) {
+                    if (CHOICES[m] && CHOICES[m].indexOf(saved[m]) >= 0) { p[m] = saved[m]; }
+                }
+            }
+        }
         // no saved mode yet: the light or dark the head script already chose
         if (!p.mode) { p.mode = html.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+        // a page without the server's attribute (the SPA index) keeps the
+        // direction picked from the profile menu in this browser
+        if (!p.direction) { try { p.direction = localStorage.getItem('watashi-dir') || ''; } catch (e) { } }
         return clean(p);
     }
 
@@ -372,6 +386,10 @@
     function setDir(choice) {
         if (!html.hasAttribute('data-lang-dir')) { return; }// a page that keeps its own direction (the sign-in page)
         html.setAttribute('data-ws-dir', choice);
+        try {
+            if (choice === 'rtl' || choice === 'ltr') { localStorage.setItem('watashi-dir', choice); }
+            else { localStorage.removeItem('watashi-dir'); }
+        } catch (e) { }
         var lang = html.getAttribute('data-lang-dir') === 'rtl' ? 'rtl' : 'ltr';
         var dir = choice === 'rtl' || choice === 'ltr' ? choice : lang;
         if (html.getAttribute('dir') !== dir) {

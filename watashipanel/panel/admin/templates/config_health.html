@@ -21,7 +21,17 @@
 {% block body %}
 <style>
     .ch-wrap { display: flex; flex-direction: column; gap: 20px; }
-    .ch-acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .page-head { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; position: relative; z-index: 60; }
+    .page-actions { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+    .ch-acts { display: flex; gap: 10px; flex-wrap: nowrap; align-items: center; }
+    .ch-acts .ws-select { width: 190px; flex: 0 0 auto; }
+    .ch-acts .ch-go { flex: 0 0 auto; white-space: nowrap; }
+    @media (max-width: 768px) {
+        .page-head { margin-bottom: 18px; }
+        .page-actions, .ch-acts { width: 100%; flex-wrap: wrap; gap: 8px; }
+        .ch-acts .ws-select { flex: 1 1 0; width: auto; min-width: 0; }
+        .ch-acts .ch-go { flex: 1 0 100%; justify-content: center; }
+    }
     .ch-pick { padding: 9px 13px; border-radius: 12px; font-size: 0.82rem; cursor: pointer; color: var(--text-main, #e5e7eb); border: 1px solid var(--border-color, #2d3748); background: var(--bg-card, #151a2a); max-width: 190px; }
     .ch-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; font-size: 0.83rem; cursor: pointer; color: var(--text-main, #e5e7eb); border: 1px solid var(--border-color, #2d3748); background: var(--bg-card, #151a2a); transition: border-color .25s ease, transform .25s ease, filter .25s ease; }
     .ch-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: rgb(var(--ws-a-600) / 0.45); }{# watashi v12.3.44dev: palette colour #}

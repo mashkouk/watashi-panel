@@ -756,8 +756,8 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
         @keyframes ringSpinReverse { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
 
         /* Logo Text - Uses var(--text-main) for Light/Dark mode support */
-        .logo-text { opacity: 0; max-width: 0; overflow: hidden; white-space: nowrap; transition: opacity 0.25s ease; font-size: 16px; font-weight: 700; color: var(--text-main); backface-visibility: hidden; } .logo-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 6px; } .logo-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 6px; } /* watashi v12.3.44dev: right-to-left twin */
-        .sidebar.expanded .logo-text { opacity: 1; max-width: none; transition: opacity 0.3s ease 0.15s; }
+        .logo-text { opacity: 0; max-width: 0; overflow: hidden; white-space: nowrap; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); font-size: 16px; font-weight: 700; color: var(--text-main); backface-visibility: hidden; } .logo-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 6px; } .logo-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 6px; } /* watashi v12.3.44dev: right-to-left twin */
+        .sidebar.expanded .logo-text { opacity: 1; max-width: 220px; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
         .logo-text .highlight { color: var(--primary-purple); }
 
         .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; align-items: stretch; padding: 10px 0; width: 100%; overflow-y: auto; overflow-x: hidden; margin-bottom: 30px; overflow-anchor: none; touch-action: pan-y; -webkit-overflow-scrolling: touch; } /* watashi v12.3.50dev: anchoring re-anchored to the top whenever the accordion folded mid-scroll (the jump-home report); pan-y lets a touch screen drag the list instead of dragging the page */
@@ -765,7 +765,7 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
 
         .nav-item-group { display: flex; flex-direction: column; }
 
-        .nav-item-header { display: flex; align-items: center; justify-content: flex-start; padding: 12px 15px; border-radius: 8px; color: var(--text-muted); cursor: pointer; transition: background 0.3s ease, color 0.3s ease; margin-inline: 16px; position: relative; z-index: 1; } /* watashi v12.3.49dev: margin-inline for RTL; transition narrowed off `all` so width/transform churn from the expand glide cannot animate the row box */
+        .nav-item-header { display: flex; align-items: center; justify-content: flex-start; padding: 12px 15px; border-radius: 8px; color: var(--text-muted); cursor: pointer; transition: background 0.3s ease, color 0.3s ease, padding 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); margin-inline: 16px; position: relative; z-index: 1; }
         .sidebar.expanded .nav-item-header { padding: 12px 15px; }
         .nav-item-header:hover { background: var(--bg-card); color: var(--text-main); }
         /* watashi v12.3.49dev: the collapsed rail centres the icons on the
@@ -784,17 +784,17 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
         .nav-header-left { display: flex; align-items: center; }
         .nav-header-left i { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
 
-        .nav-text { opacity: 0; white-space: nowrap; transition: opacity 0.2s ease; display: inline-block; vertical-align: middle; font-size: 14px; backface-visibility: hidden; } .nav-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 16px; } .nav-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 16px; } /* watashi v12.3.85dev: close now matches open — labels fade over 0.2s (the width glide runs 0.4s), no longer vanishing in the first frames while the active dot pops in early */
-        .sidebar.expanded .nav-text { opacity: 1; transition: opacity 0.3s ease 0.15s; }
+        .nav-text { opacity: 0; max-width: 0; overflow: hidden; white-space: nowrap; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: inline-block; vertical-align: middle; font-size: 14px; backface-visibility: hidden; } .nav-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 16px; } .nav-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 16px; } /* watashi v12.3.85dev: close now matches open — labels fade over 0.2s (the width glide runs 0.4s), no longer vanishing in the first frames while the active dot pops in early */
+        .sidebar.expanded .nav-text { opacity: 1; max-width: 220px; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 
-        .chevron { position: absolute; opacity: 0; font-size: 12px; transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; } .chevron:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { right: 16px; } .chevron:where(:root[dir="rtl"], :root[dir="rtl"] *) { left: 16px; } /* watashi v12.3.85dev: same 0.2s fade as nav-text so arrows and labels disappear together with the width glide */
-        .sidebar.expanded .chevron { opacity: 1; transition: opacity 0.3s 0.1s, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .chevron { position: absolute; opacity: 0; font-size: 12px; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; } .chevron:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { right: 16px; } .chevron:where(:root[dir="rtl"], :root[dir="rtl"] *) { left: 16px; } /* watashi v12.3.85dev: same 0.2s fade as nav-text so arrows and labels disappear together with the width glide */
+        .sidebar.expanded .chevron { opacity: 1; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
         .nav-item-group.open .chevron { transform: rotate(180deg); }
 
-        .nav-accordion { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s; display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
+        .nav-accordion { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
         .sidebar.expanded .nav-item-group.open .nav-accordion { max-height: 480px; opacity: 1; margin-top: 4px; margin-bottom: 8px; } /* watashi v12.3.50dev: the 160px cap clipped the six-row system group */
 
-        .nav-item { display: flex; align-items: center; justify-content: flex-start; padding: 10px 15px; border-radius: 8px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease; margin-inline: 16px; } /* watashi v12.3.49dev: margin-inline twins the margins in RTL; `all` narrowed so the expand glide cannot re-trigger the row transition */
+        .nav-item { display: flex; align-items: center; justify-content: flex-start; padding: 10px 15px; border-radius: 8px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease, padding 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1); margin-inline: 16px; } /* watashi v12.3.49dev: margin-inline twins the margins in RTL; `all` narrowed so the expand glide cannot re-trigger the row transition */
         .sidebar.expanded:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) .nav-item { padding: 10px 16px 10px 40px; } .sidebar.expanded:where(:root[dir="rtl"], :root[dir="rtl"] *) .nav-item { padding: 10px 40px 10px 16px; } /* watashi v12.3.44dev: right-to-left twin */
 
         .nav-item i { font-size: 14px; width: 24px; text-align: center; opacity: 0.6; transition: opacity 0.2s; flex-shrink: 0; }
@@ -859,7 +859,7 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
             box-shadow: none !important;
         }
 
-        .upgrade-icon { font-size: 16px; color: var(--primary-green); width: 24px; text-align: center; flex-shrink: 0; transition: font-size 0.4s; }
+        .upgrade-icon { font-size: 16px; color: var(--primary-green); width: 24px; text-align: center; flex-shrink: 0; transition: font-size 0.4s, width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
         .sidebar.expanded .upgrade-icon { font-size: 18px; }
 
         .upgrade-content { opacity: 0; visibility: hidden; white-space: nowrap; line-height: 1.4; transition: opacity 0.25s ease, visibility 0.25s ease; } .upgrade-content:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 12px; } .upgrade-content:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 12px; } /* watashi: visibility as well as opacity - hidden text otherwise stays in the accessibility tree and the layout audit counts it as clipped */
@@ -1366,7 +1366,8 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
         .ws-prof-head { padding: 10px 12px 12px; border-bottom: 1px dashed var(--border-color); margin-bottom: 6px; }
         .ws-prof-head-name { font-weight: 700; font-size: 14px; color: var(--text-main); unicode-bidi: plaintext; }
         .ws-prof-head-note { font-size: 11px; color: var(--text-muted); direction: ltr; }
-        .ws-prof-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: transparent; border-radius: 11px; color: var(--text-main); font-family: inherit; font-size: 13px; cursor: pointer; text-decoration: none; transition: background 0.2s ease, color 0.2s ease; unicode-bidi: plaintext; }
+        .ws-prof-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: transparent; border-radius: 11px; color: var(--text-main); font-family: inherit; font-size: 13px; cursor: pointer; text-decoration: none; transition: background 0.2s ease, color 0.2s ease; unicode-bidi: plaintext; text-align: start; }
+        .ws-prof-item > * { direction: inherit; unicode-bidi: isolate; }
         .ws-prof-item i { color: var(--primary-purple); font-size: 13px; width: 16px; text-align: center; }
         /* empty admin profile: the avatar shows a person icon instead of a letter */
         .ws-prof-empty i { font-size: 15px; color: var(--text-main); }
@@ -1416,7 +1417,7 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
         .sidebar { padding-top: 26px !important; }
         .nav-item-group + .nav-item-group { margin-top: 3px !important; }
         .nav-item-header { border-radius: 10px !important; font-weight: 600 !important; letter-spacing: 0.2px !important; }
-        .nav-item, .nav-item-header { transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease !important; }
+        .nav-item, .nav-item-header { transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, padding 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
         .nav-item { border-radius: 10px !important; }
         .sidebar.expanded .nav-item-group.open > .nav-item-header { background: var(--bg-card) !important; color: var(--text-main) !important; }
         .sidebar.expanded .nav-item-group.open .chevron { color: var(--primary-purple) !important; }
@@ -1445,17 +1446,18 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
            appearing. the open state is not tied to the expanded class here,
            because the phone drawer never carries that class and its rows
            must still be visible. */
-        .nav-accordion { transition: max-height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), margin 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.22s ease !important; }
+        .nav-accordion { transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
         .nav-menu { overflow-anchor: none; }
-        .nav-item-group .nav-accordion .nav-item { transform: translateY(-6px); opacity: 0; transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.22s ease, background 0.25s ease, color 0.25s ease !important; }
+        .nav-item-group .nav-accordion .nav-item { transform: translateY(-6px); opacity: 0; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.25s ease, color 0.25s ease !important; }
         .nav-item-group.open .nav-accordion .nav-item { transform: translateY(0); opacity: 1; }
         .nav-item-group.open .nav-accordion .nav-item:nth-child(2) { transition-delay: 0.03s; }
         .nav-item-group.open .nav-accordion .nav-item:nth-child(3) { transition-delay: 0.05s; }
         .nav-item-group.open .nav-accordion .nav-item:nth-child(4) { transition-delay: 0.07s; }
-        .nav-item-group .chevron { transition: opacity 0.3s ease, transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) !important; }
+        .nav-item-group .chevron { transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
         @media (prefers-reduced-motion: reduce) {
             .nav-accordion, .nav-item-group .nav-accordion .nav-item { transition-duration: 0.01s !important; transition-delay: 0s !important; }
             .nav-item-group .nav-accordion .nav-item { transform: none !important; }
+            .sidebar, .sidebar *, .sidebar *::before, .sidebar *::after { transition-duration: 0.01s !important; transition-delay: 0s !important; }
         }
         /* watashi v12.2.90: the menu scrollbar was six pixels wide and pinned
            to the very border of the rail, which is a hard thing to hit and the
@@ -1477,9 +1479,10 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
            becomes symmetric and the row centres its glyph for real, with the
            hidden label taken out of the flow so it can hold the icon hostage.
            The expanded sidebar keeps its old geometry untouched. */
-        .sidebar:not(.expanded) .nav-menu { padding: 8px 2px !important; scrollbar-gutter: auto; }
-        .sidebar:not(.expanded) .nav-item-header { justify-content: center; padding-inline: 0 !important; margin-inline: 0 !important; }
-        .sidebar:not(.expanded) .nav-text { position: absolute; visibility: hidden; }
+        .sidebar:not(.expanded) .nav-menu { scrollbar-gutter: auto; }
+        .sidebar:not(.expanded) .nav-item-header { padding-inline: var(--ws-rail-closed-pad, 26px) !important; margin-inline: 5px !important; }
+        .sidebar:not(.expanded) .nav-text { max-width: 0; opacity: 0; overflow: hidden; margin-left: 0 !important; margin-right: 0 !important; }
+        .sidebar:not(.expanded) .logo-text { max-width: 0; opacity: 0; margin-left: 0 !important; margin-right: 0 !important; }
         .nav-menu::-webkit-scrollbar { width: 11px !important; }
         .nav-menu::-webkit-scrollbar-track { background: transparent !important; }
         .nav-menu::-webkit-scrollbar-thumb {
@@ -1513,24 +1516,24 @@ a, button, .btn, .nav-item, input[type="checkbox"], .toggle-slider, .slider, .ta
            the row's old ::before ring is put out; the expanded state never
            used it. layout is untouched, so the label still fades as before. */
         .sidebar:not(.expanded) .nav-item-header.active::before { opacity: 0 !important; width: 0 !important; height: 0 !important; box-shadow: none !important; }
-        .sidebar:not(.expanded) .nav-item-header .nav-header-left i { position: relative !important; z-index: 1 !important; }
-        .sidebar:not(.expanded) .nav-item-header.active .nav-header-left i::after {
+        .sidebar .nav-item-header .nav-header-left i { position: relative !important; z-index: 1 !important; }
+        .sidebar .nav-item-header.active .nav-header-left i::after {
             content: '';
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 44px;
-            height: 44px;
+            width: 0;
+            height: 0;
             border-radius: 50%;
+            opacity: 0;
             background: linear-gradient(90deg, rgb(var(--ws-i)) 0%, rgb(var(--ws-a-500)) 100%); /* watashi v12.3.44dev: palette colour */
             box-shadow: 0 6px 18px rgb(var(--ws-i) / 0.3);
             z-index: -1;
             pointer-events: none;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        @media (prefers-reduced-motion: no-preference) {
-            .sidebar:not(.expanded) .nav-item-header.active .nav-header-left i::after { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), height 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        }
+        .sidebar:not(.expanded) .nav-item-header.active .nav-header-left i::after { width: 44px; height: 44px; opacity: 1; }
 /* ---- the simple / advanced switch, was inline after the page ---- */
         .ws-mode-pill { background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.3s ease; box-shadow: var(--card-shadow); }
         .ws-mode-pill:hover { color: var(--text-main); border-color: rgb(var(--ws-a-600)); } /* watashi v12.3.44dev: palette colour */
@@ -1730,5 +1733,38 @@ html.ws-theme-anim, html.ws-theme-anim *, html.ws-theme-anim *::before, html.ws-
 /* watashi: the upgrade card's text was hidden with opacity only, so in the
    collapsed rail its two lines still sat on top of each other and the audit
    read them as overlapping. Opacity and visibility now travel together. */
+.sidebar .upgrade-content { margin-inline-start: 0 !important; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.4s, margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
 .sidebar:not(.expanded) .upgrade-content { opacity: 0 !important; visibility: hidden !important; }
-.sidebar.expanded .upgrade-content { opacity: 1 !important; visibility: visible !important; }
+.sidebar.expanded .upgrade-content { opacity: 1 !important; visibility: visible !important; margin-inline-start: 12px !important; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s, margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+
+/* watashi v12.3.91dev: menu performance pass, sidebar back in the page flow.
+   1) The rail keeps its flex slot (expanding pushes .main-content, never
+      covers it) and contain keeps its own reflow inside itself.
+   2) Layout properties (max-width, padding, margin) no longer transition:
+      labels fade with opacity only and the rail's overflow clips them; the
+      layout stays constant through the whole glide.
+   3) The logo's core glow animates transform/opacity instead of the
+      drop-shadow filter, and its infinite SVG loops pause while the rail
+      glides. */
+.sidebar { overflow-x: hidden !important; contain: layout paint style; }
+.main-content { min-width: 0; }
+.sidebar .logo { transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+.sidebar .upgrade-card { transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+.sidebar .nav-item, .sidebar .nav-item-header { transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease !important; }
+.sidebar .nav-accordion { transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+.sidebar .nav-item-group .nav-accordion .nav-item { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.25s ease, color 0.25s ease !important; }
+.sidebar .upgrade-content { transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.4s, margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+.sidebar.expanded .upgrade-content { transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s, margin 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; }
+
+.logo-text, .sidebar.expanded .logo-text { max-width: none; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.nav-text, .sidebar.expanded .nav-text { max-width: none; transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.sidebar:not(.expanded) .nav-text { max-width: none !important; opacity: 0 !important; }
+.sidebar:not(.expanded) .logo-text { max-width: none !important; opacity: 0 !important; }
+.sidebar:not(.expanded) .nav-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 16px !important; }
+.sidebar:not(.expanded) .nav-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 16px !important; }
+.sidebar:not(.expanded) .logo-text:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 6px !important; }
+.sidebar:not(.expanded) .logo-text:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 6px !important; }
+
+.alive-icon .gl-core { transform-box: fill-box; transform-origin: center; }
+@keyframes glBreath { 0%, 100% { transform: scale(0.96); opacity: 0.85; } 50% { transform: scale(1.06); opacity: 1; } }
+.alive-icon .gl-w .c, .alive-icon .gl-w .m { mix-blend-mode: normal; }

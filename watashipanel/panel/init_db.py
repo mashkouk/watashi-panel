@@ -1888,6 +1888,34 @@ def ws_add_domain_order():
         logger.debug(f'watashi: the domain sort_order column is already there: {err}')
 
 
+def ws_add_perf_indexes():
+    """Indexes for the queries the dashboard and the usage task run nonstop.
+
+    Same shape as ws_add_domain_order: run on every start, create only what is
+    missing. Every table already carries its single column keys; these cover
+    the admin + time filters the live figures ask for every second.
+    """
+    wanted = (
+        ('user', 'ix_user_added_by_last_online', '`added_by`, `last_online`'),
+        ('daily_usage', 'ix_daily_usage_admin_id_date', '`admin_id`, `date`'),
+        ('daily_usage', 'ix_daily_usage_admin_id_child_date', '`admin_id`, `child_id`, `date`'),
+    )
+    for table, name, cols in wanted:
+        try:
+            rows = db_execute(f"SHOW INDEX FROM `{table}` WHERE Key_name = '{name}'", return_val=True)
+            if rows:
+                continue
+        except Exception:
+            db.session.rollback()  # sqlite does not know this statement
+            return
+        try:
+            db_execute(f"CREATE INDEX `{name}` ON `{table}` ({cols})", commit=True)
+            logger.info(f'watashi: added index {name} on {table}')
+        except Exception as err:
+            db.session.rollback()
+            logger.debug(f'watashi: index {name} could not be added: {err}')
+
+
 def ws_snapshot_folder(base):
     """watashi v12.2.130l: the first folder that will take the settings copy.
 
@@ -2072,6 +2100,7 @@ def _ws_init_db():
         ws_repair_schema()
         ws_add_domain_enable()
         ws_add_domain_order()
+        ws_add_perf_indexes()
         ws_ensure_core_settings()
         # watashi v12.2.130bc: the proxy table is taught the words this build knows
         # before anything else reads it. The check is four SHOW COLUMNS and
@@ -2120,6 +2149,7 @@ def _ws_init_db():
         ws_settings_snapshot(f'before-{db_version}-to-{latest_db_version()}')
     
     db.create_all()
+    ws_add_perf_indexes()
     
     # temporary fix
     add_column(Child.mode)

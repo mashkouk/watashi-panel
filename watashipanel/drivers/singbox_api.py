@@ -32,7 +32,9 @@ class SingboxApi(DriverABS):
     def is_enabled(self) -> bool: return True
 
     def get_singbox_client(self):
-        return xtlsapi.SingboxClient('127.0.0.1', 10086)
+        if not hasattr(self, 'singbox_client'):
+            self.singbox_client = xtlsapi.SingboxClient('127.0.0.1', 10086)
+        return self.singbox_client
 
     def get_enabled_users(self):
         # watashi v12.2.47: this file is rewritten by apply-users, so a read can

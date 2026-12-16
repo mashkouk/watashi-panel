@@ -175,15 +175,23 @@ try {
         const overlay = document.getElementById('overlay');
 
         function toggleMenu() {
+            if (!sidebar) {
+                return;
+            }
             const opening = !sidebar.classList.contains('active');
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-            // In drawer (touch) mode, also expand so nav labels & sub-menus are visible
+            sidebar.classList.toggle('active', opening);
             sidebar.classList.toggle('expanded', opening);
+            if (overlay) {
+                overlay.classList.toggle('active', opening);
+            }
         }
 
-        menuToggle.addEventListener('click', toggleMenu);
-        overlay.addEventListener('click', toggleMenu);
+        if (menuToggle) {
+            menuToggle.addEventListener('click', toggleMenu);
+        }
+        if (overlay) {
+            overlay.addEventListener('click', toggleMenu);
+        }
 
 
             
@@ -1329,16 +1337,25 @@ try {
             if (!tag) { return; }
             tag.textContent = document.documentElement.getAttribute('dir') === 'rtl' ? WS_DIR_RTL : WS_DIR_LTR;
         }
+        document.addEventListener('ws:dir', dirState);
         window.wsProfDir = function () {
             var root = document.documentElement;
             var next = root.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl';
-            root.setAttribute('dir', next);
-            localStorage.setItem('watashi-dir', next);
+            if (window.wsUI && root.hasAttribute('data-lang-dir')) {
+                window.wsUI.apply({ direction: next });
+                window.wsUI.save({ direction: next });
+            } else {
+                root.setAttribute('data-ws-dir', next);
+                root.setAttribute('dir', next);
+                try { document.dispatchEvent(new CustomEvent('ws:dir', { detail: next })); } catch (err) { }
+            }
+            try { localStorage.setItem('watashi-dir', next); } catch (err) { }
             dirState();
         };
         try {
             var savedDir = localStorage.getItem('watashi-dir');
-            if (savedDir && savedDir !== document.documentElement.getAttribute('dir')) {
+            if (savedDir && !document.documentElement.hasAttribute('data-ws-dir')
+                && savedDir !== document.documentElement.getAttribute('dir')) {
                 document.documentElement.setAttribute('dir', savedDir);
             }
         } catch (err) { /* storage blocked: keep the template's default */ }

@@ -208,14 +208,22 @@ def add_users_usage_new(usages: list[dict], child_id, sync=False, on_usage_commi
     cur_time=datetime.datetime.now()
     today = cur_time.date()
     db_changes = False
+    rows_by_admin = {}
+    for row in db.session.query(DailyUsage).filter(DailyUsage.date == today, DailyUsage.child_id == child_id).all():
+        rows_by_admin.setdefault(row.admin_id, row)
+    day_start = datetime.datetime.combine(today, datetime.time.min)
+    day_end = day_start + datetime.timedelta(days=1)
+    online_by_admin = dict(db.session.query(User.added_by, func.count(User.id))
+                           .filter(User.last_online >= day_start, User.last_online < day_end)
+                           .group_by(User.added_by).all())
     for adm in db.session.query(AdminUser).all():
-        daily_usage[adm.id] = db.session.query(DailyUsage).filter(DailyUsage.date == today, DailyUsage.admin_id == adm.id, DailyUsage.child_id == child_id).first()
+        daily_usage[adm.id] = rows_by_admin.get(adm.id)
         if daily_usage[adm.id] is None:
             logger.info(f"creating a new daily usage {today} admin={adm.id} child={child_id}")
             daily_usage[adm.id] = DailyUsage(date=today, admin_id=adm.id, child_id=child_id, usage=0)
             db.session.add(daily_usage[adm.id])
             db_changes = True
-        daily_usage[adm.id].online = db.session.query(User).filter(User.added_by == adm.id).filter(func.DATE(User.last_online) == today).count()
+        daily_usage[adm.id].online = int(online_by_admin.get(adm.id, 0))
     if db_changes:
         db.session.commit()
 

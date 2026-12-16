@@ -4,12 +4,7 @@
 
 {% block title %}Backup - Watashi Manager{% endblock %}
 
-{% block header_actions %}
-<a class="bk-trig bk-go" href="{{ bk_urls.download }}" onclick="bkMark()">
-    <i class="fa-solid fa-download"></i>
-    <span class="bk-trig-t">{{ _('Download Backup') }}</span>
-</a>
-{% endblock %}
+{% block header_actions %}{# the download button lives in its card; the header stays empty #}{% endblock %}
 
 {% block body %}
 <style>

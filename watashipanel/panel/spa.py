@@ -211,7 +211,7 @@ def init_app(app):
     def spa_shell():
         """The signed in admin and the menu doors, for the SPA's own chrome."""
         from watashipanel.models import ConfigEnum, hconfig
-        from watashipanel.panel.common import ws_avatar_index, ws_avatar_letter, ws_avatar_url
+        from watashipanel.panel.common import ws_avatar_index, ws_avatar_letter, ws_avatar_url, ws_ui_prefs
 
         account = getattr(g, 'account', None)
         return jsonify({
@@ -220,6 +220,8 @@ def init_app(app):
             'photo': ws_avatar_url(),
             'letter': ws_avatar_letter(),
             'avatar': ws_avatar_index(),
+            # the look picked on the Personalization page, applied on every boot
+            'ui': ws_ui_prefs(),
             # the first setup was never finished: the SPA opens the wizard
             # instead of the dashboard, which is what Dashboard.index used to
             # redirect to (and looped on)

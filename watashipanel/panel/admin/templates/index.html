@@ -373,12 +373,20 @@
         var lid = 0;
         var w = 0;
         var h = opt.height;
+        var ready = false;
         function size() {
             var dpr = window.devicePixelRatio || 1;
-            w = host.clientWidth || 260;
-            cv.width = Math.max(1, Math.round(w * dpr));
-            cv.height = Math.max(1, Math.round(h * dpr));
+            var nw = host.clientWidth || 260;
+            var pw = Math.max(1, Math.round(nw * dpr));
+            var ph = Math.max(1, Math.round(h * dpr));
+            if (cv.width === pw && cv.height === ph && w === nw) return;
+            w = nw;
+            cv.width = pw;
+            cv.height = ph;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            // setting canvas width clears it; repaint right away so the sidebar
+            // width animation never leaves a blank chart on screen
+            if (ready) { draw(wsClock()); }
         }
         size();
         if (window.ResizeObserver) { new ResizeObserver(size).observe(host); }
@@ -503,6 +511,7 @@
             }
         }
         draw(wsClock());
+        ready = true;
         if (!wsCalm) { wsSparks.push(draw); }
         return {
             push: function (val) {

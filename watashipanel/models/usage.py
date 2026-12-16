@@ -3,7 +3,7 @@ import datetime
 from datetime import timedelta, date
 
 from flask import g
-from sqlalchemy import func
+from sqlalchemy import func, case
 
 
 from watashipanel.database import db
@@ -59,37 +59,44 @@ class DailyUsage(db.Model):
         now = datetime.datetime.now()
         midnight = datetime.datetime.combine
 
-        def bytes_in(first=None, last=None):
-            """Bytes recorded by day for this admin and its sub admins."""
-            query = db.session.query(func.coalesce(func.sum(DailyUsage.usage), 0))
-            query = query.filter(DailyUsage.admin_id.in_(sub_admins))
-            if child_id:
-                query = query.filter(DailyUsage.child_id == child_id)
-            if first is not None:
-                query = query.filter(DailyUsage.date >= first)
-            if last is not None:
-                query = query.filter(DailyUsage.date <= last)
-            return int(query.scalar() or 0)
+        # the dashboard asks for this every second: one pass over users and one
+        # over daily usage answer every window that used to be its own query.
+        user_moments = (
+            ("today", midnight(today, datetime.time.min)),
+            ("yesterday", midnight(yesterday, datetime.time.min)),
+            ("last_30_days", midnight(month_start, datetime.time.min)),
+            ("h24", now - timedelta(days=1)),
+            ("m5", now - timedelta(minutes=5)),
+            ("total", midnight(today - timedelta(days=3650), datetime.time.min)),
+        )
+        user_cols = [func.coalesce(func.sum(case((User.last_online >= moment, 1), else_=0)), 0)
+                     for _key, moment in user_moments]
+        user_cols.append(func.count(User.id))
+        urow = db.session.query(*user_cols).filter(User.added_by.in_(sub_admins)).one()
+        heads = {key: int(urow[i] or 0) for i, (key, _moment) in enumerate(user_moments)}
+        total_users = int(urow[-1] or 0)
 
-        def heads_since(moment):
-            """Distinct users of this admin last seen at or after `moment`."""
-            return User.query.filter(User.added_by.in_(sub_admins), User.last_online >= moment).count()
+        usage_query = db.session.query(
+            func.coalesce(func.sum(case((DailyUsage.date == today, DailyUsage.usage), else_=0)), 0),
+            func.coalesce(func.sum(case((DailyUsage.date == yesterday, DailyUsage.usage), else_=0)), 0),
+            func.coalesce(func.sum(case(((DailyUsage.date >= month_start) & (DailyUsage.date <= today), DailyUsage.usage), else_=0)), 0),
+            func.coalesce(func.sum(DailyUsage.usage), 0),
+        ).filter(DailyUsage.admin_id.in_(sub_admins))
+        if child_id:
+            usage_query = usage_query.filter(DailyUsage.child_id == child_id)
+        urow_usage = usage_query.one()
+        today_bytes, yesterday_bytes, month_bytes, total_bytes = [int(v or 0) for v in urow_usage]
 
         # watashi v12.2.129.4: DailyUsage is written once a day per admin, so a
         # window shorter than a day has no bytes of its own to report. None
         # means "not measured here" and the page shows a dash for it.
         return {
-            "today": {"usage": bytes_in(today, today),
-                      "online": heads_since(midnight(today, datetime.time.min))},
-            "h24": {"usage": None, "online": heads_since(now - timedelta(days=1))},
-            "m5": {"usage": None, "online": heads_since(now - timedelta(minutes=5))},
-            "yesterday": {"usage": bytes_in(yesterday, yesterday),
-                          "online": heads_since(midnight(yesterday, datetime.time.min))},
-            "last_30_days": {"usage": bytes_in(month_start, today),
-                             "online": heads_since(midnight(month_start, datetime.time.min))},
-            "total": {"usage": bytes_in(),
-                      "online": heads_since(midnight(today - timedelta(days=3650), datetime.time.min)),
-                      "users": User.query.filter(User.added_by.in_(sub_admins)).count()},
+            "today": {"usage": today_bytes, "online": heads["today"]},
+            "h24": {"usage": None, "online": heads["h24"]},
+            "m5": {"usage": None, "online": heads["m5"]},
+            "yesterday": {"usage": yesterday_bytes, "online": heads["yesterday"]},
+            "last_30_days": {"usage": month_bytes, "online": heads["last_30_days"]},
+            "total": {"usage": total_bytes, "online": heads["total"], "users": total_users},
             "window": {"month_days": 30, "month_start": month_start.isoformat(),
                        "today": today.isoformat()},
         }

@@ -170,7 +170,7 @@
 
     .px-empty { display: none; text-align: center; padding: 34px 16px; color: var(--text-muted); font-size: 13px; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 16px; }
     .px-empty i { display: block; font-size: 24px; margin-bottom: 10px; opacity: 0.5; }
-    .px-fallback { display: none; }
+    .px-fallback { display: none !important; }
     .px-note { font-size: 11px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.6; }
 
     @media (max-width: 992px) {
@@ -409,7 +409,7 @@
     </div>
 </div>
 
-<noscript><style>.px-fallback { display: flex; margin: 8px 0 0; } .px-body { grid-template-rows: 1fr !important; opacity: 1 !important; }</style></noscript>
+<noscript><style>.px-fallback { display: flex !important; margin: 8px 0 0; } .px-body { grid-template-rows: 1fr !important; opacity: 1 !important; }</style></noscript>
 
 <script>
     (function () {

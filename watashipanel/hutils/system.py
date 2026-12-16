@@ -24,6 +24,7 @@ What changed in this round, and why every line of it was needed:
 
 import os
 import statistics
+import threading
 import time
 
 from . import sysstat
@@ -353,6 +354,37 @@ def ws_protocol_share(rows) -> dict:
     return out
 
 
+_WS_CLIENTS = {}
+_WS_CLIENT_LOCK = threading.Lock()
+_WS_CORE_ORDER = ['singbox', 'xray']
+_WS_CORE_FAIL = {}
+
+
+def _ws_core_client(kind):
+    import xtlsapi
+    with _WS_CLIENT_LOCK:
+        client = _WS_CLIENTS.get(kind)
+        if client is None:
+            if kind == 'singbox':
+                client = xtlsapi.SingboxClient('127.0.0.1', 10086)
+            else:
+                client = xtlsapi.XrayClient('127.0.0.1', 10085)
+            _WS_CLIENTS[kind] = client
+        return client
+
+
+def _ws_drop_core_client(kind):
+    with _WS_CLIENT_LOCK:
+        client = _WS_CLIENTS.pop(kind, None)
+    if client is not None:
+        try:
+            channel = getattr(client, '_channel', None)
+            if channel is not None:
+                channel.close()
+        except Exception:
+            pass
+
+
 def ws_protocol_rows():
     """The core's inbound counters, or an empty list if no core answers.
 
@@ -360,17 +392,30 @@ def ws_protocol_rows():
     accounting, and draining them here would quietly steal traffic from it.
     """
     try:
-        import xtlsapi
+        import xtlsapi  # noqa: F401
     except Exception:
         return []
-    for build in (lambda: xtlsapi.SingboxClient('127.0.0.1', 10086),
-                  lambda: xtlsapi.XrayClient('127.0.0.1', 10085)):
-        try:
-            rows = [(r.name, r.value) for r in build().stats_query('inbound', reset=False)]
-            if rows:
-                return rows
-        except Exception:
+    now = time.time()
+    with _WS_CLIENT_LOCK:
+        order = list(_WS_CORE_ORDER)
+        failed = dict(_WS_CORE_FAIL)
+    for kind in order:
+        if kind in failed and now - failed[kind] < 5:
             continue
+        try:
+            rows = [(r.name, r.value) for r in _ws_core_client(kind).stats_query('inbound', reset=False)]
+        except Exception:
+            _ws_drop_core_client(kind)
+            with _WS_CLIENT_LOCK:
+                _WS_CORE_FAIL[kind] = now
+            continue
+        if rows:
+            with _WS_CLIENT_LOCK:
+                _WS_CORE_FAIL.pop(kind, None)
+                if _WS_CORE_ORDER[0] != kind:
+                    _WS_CORE_ORDER.remove(kind)
+                    _WS_CORE_ORDER.insert(0, kind)
+            return rows
     return []
 
 
