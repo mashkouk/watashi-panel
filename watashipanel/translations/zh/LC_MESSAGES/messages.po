@@ -3846,6 +3846,12 @@ msgstr "如果不选择，其订阅链接中将只列出此域名。"
 msgid "Domain used for downloading config files"
 msgstr "用于下载配置文件的域名"
 
+msgid "Configs this domain delivers"
+msgstr "此域名提供的配置"
+
+msgid "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+msgstr "关闭某个配置即可停止此域名提供该配置。该配置仍会在服务器上运行。"
+
 msgid "This domain is used in the links again."
 msgstr "此域名重新在链接中使用。"
 

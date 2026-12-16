@@ -575,8 +575,9 @@
                         <div class="dm-picks dm-pick-single" id="dmDownloadPick">
                             <input type="hidden" name="download_domain" id="dmDownload" value="__None">
                             <label class="dm-pick"><input type="radio" name="dm_download" value="__None" checked><span>{{ _('This domain itself') }}</span></label>
-                            {% for row in _rows %}{% if not row.sub_only %}<label class="dm-pick"><input type="radio" name="dm_download" value="{{ row.id }}"><span>{{ row.domain }}</span></label>{% endif %}{% endfor %}
+                            {% for row in _rows %}{% if not row.sub_only and row.enable %}<label class="dm-pick"><input type="radio" name="dm_download" value="{{ row.id }}"><span>{{ row.domain }}</span></label>{% endif %}{% endfor %}
                         </div>
+                        <span class="dm-hintline" id="dmDownloadHint">{{ _('download_domain.description') }}</span>
                     </div>
                 </div>
             </div>

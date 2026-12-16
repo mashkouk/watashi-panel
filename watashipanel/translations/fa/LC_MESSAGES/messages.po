@@ -3044,7 +3044,7 @@ msgid "download"
 msgstr "دانلود مستقیم"
 
 msgid "download_domain.description"
-msgstr "فقط برای XHTTP: این امکان وجود دارد که برای مثال آپلود از دامنه ریلی انجاد شود و آپلود از دامنه ای که در این بخش استفاده میکند. در نتیجه سخت تر شناسایی میشوید و همینطور کیفیت کلی بهتری خواهید داشتو."
+msgstr "فقط برای XHTTP: می‌توانید کاری کنید که دانلود از دامنه‌ای غیر از دامنهٔ اصلی (آپلود) انجام شود؛ مثلاً آپلود از دامنهٔ اصلی و دانلود از دامنهٔ دیگر. در نتیجه سخت‌تر شناسایی می‌شود و کیفیت کلی هم ممکن است بهتر شود."
 
 msgid "download_domain.label"
 msgstr "دامنه دانلود"
@@ -5866,6 +5866,14 @@ msgstr "اگر چیزی انتخاب نکنید، تنها همین دامنه �
 #: watashipanel/panel/admin/templates/domains_list.html
 msgid "Domain used for downloading config files"
 msgstr "دامنهٔ دانلود فایل‌های کانفیگ"
+
+#: watashipanel/panel/admin/templates/domains_list.html
+msgid "Configs this domain delivers"
+msgstr "کانفیگ‌هایی که این دامنه ارائه می‌دهد"
+
+#: watashipanel/panel/admin/templates/domains_list.html
+msgid "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+msgstr "کانفیگ را خاموش کنید تا این دامنه دیگر آن را ارائه نکند. کانفیگ همچنان روی سرور اجرا می‌شود."
 
 #: watashipanel/panel/admin/templates/domains_list.html
 msgid "This domain is used in the links again."

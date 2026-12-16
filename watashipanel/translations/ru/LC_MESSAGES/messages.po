@@ -3865,6 +3865,12 @@ msgstr "Если ничего не выбрать, в собственной с�
 msgid "Domain used for downloading config files"
 msgstr "Домен для скачивания файлов конфигурации"
 
+msgid "Configs this domain delivers"
+msgstr "Конфигурации, которые выдаёт этот домен"
+
+msgid "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+msgstr "Выключите конфигурацию, чтобы этот домен перестал её выдавать. Конфигурация продолжит работать на сервере."
+
 msgid "This domain is used in the links again."
 msgstr "Этот домен снова используется в ссылках."
 

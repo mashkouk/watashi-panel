@@ -3877,6 +3877,14 @@ msgid "Domain used for downloading config files"
 msgstr "Domain used for downloading config files"
 
 #: watashipanel/panel/admin/templates/domains_list.html
+msgid "Configs this domain delivers"
+msgstr "Configs this domain delivers"
+
+#: watashipanel/panel/admin/templates/domains_list.html
+msgid "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+msgstr "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+
+#: watashipanel/panel/admin/templates/domains_list.html
 msgid "This domain is used in the links again."
 msgstr "This domain is used in the links again."
 
