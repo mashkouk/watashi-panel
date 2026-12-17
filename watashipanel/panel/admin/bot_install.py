@@ -265,8 +265,14 @@ def local_install(data, save_connection):
     hash_token = secrets.token_hex(24)
     with open(os.path.join(install_dir, 'api', 'hash.txt'), 'w') as fh:
         fh.write(hash_token)
-    with open(os.path.join(install_dir, 'api', 'manage.php'), 'wb') as fh:
-        fh.write(_manager_php())
+    driver = os.path.join(install_dir, 'api', 'manage.php')
+    current = b''
+    if os.path.isfile(driver):
+        with open(driver, 'rb') as fh:
+            current = fh.read()
+    if b"'server_update'" not in current:
+        with open(driver, 'wb') as fh:
+            fh.write(_manager_php())
     code, out = _run(['php', 'table.php'], cwd=install_dir, timeout=180)
     if code != 0:
         raise InstallError('The bot database tables could not be created: %s' % out.strip()[-300:])
@@ -386,7 +392,7 @@ def ssh_install(data, save_connection):
     import base64
     _ssh_run(data, 'cat > ' + _php_quote(install_dir + '/config.php'), stdin_data=cfg.encode())
     _ssh_run(data, 'cat > ' + _php_quote(install_dir + '/api/hash.txt'), stdin_data=hash_token.encode())
-    _ssh_run(data, 'cat > ' + _php_quote(install_dir + '/api/manage.php'), stdin_data=_manager_php())
+    _ssh_run(data, 'grep -q "server_update" ' + _php_quote(install_dir + '/api/manage.php') + ' 2>/dev/null || cat > ' + _php_quote(install_dir + '/api/manage.php'), stdin_data=_manager_php())
     out = _ssh_run(data, 'cd ' + _php_quote(install_dir) + ' && php table.php')
     if len(out) > 100000:
         pass
@@ -513,7 +519,13 @@ def ftp_install(data, save_connection):
     ftp = _ftp_connect(data)
     try:
         ftp.cwd(remote_dir)
-        ftp.storbinary('STOR api/manage.php', io.BytesIO(_manager_php()))
+        current = io.BytesIO()
+        try:
+            ftp.retrbinary('RETR api/manage.php', current.write)
+        except Exception:
+            current = io.BytesIO(b'')
+        if b"'server_update'" not in current.getvalue():
+            ftp.storbinary('STOR api/manage.php', io.BytesIO(_manager_php()))
     finally:
         ftp.quit()
     result = _finish_install(token, admin_id, public_url, db['user'], db['name'], hash_token)

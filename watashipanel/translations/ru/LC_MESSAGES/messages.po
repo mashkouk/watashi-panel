@@ -10375,3 +10375,501 @@ msgstr "Удалить эту скидку?"
 
 msgid "Delete this panel?"
 msgstr "Удалить эту панель?"
+
+msgid "API key"
+msgstr "API-ключ"
+
+msgid "Add balance"
+msgstr "Пополнить баланс"
+
+msgid "Add button"
+msgstr "Добавить кнопку"
+
+msgid "Add discount"
+msgstr "Добавить скидку"
+
+msgid "Add panel"
+msgstr "Добавить панель"
+
+msgid "Add row"
+msgstr "Добавить ряд"
+
+msgid "Affiliates"
+msgstr "Рефералы"
+
+msgid "Agency"
+msgstr "Агентство"
+
+msgid "Agent product"
+msgstr "Продукт агентства"
+
+msgid "Automatic backup"
+msgstr "Автоматическое резервное копирование"
+
+msgid "Backup created and sent."
+msgstr "Резервная копия создана и отправлена."
+
+msgid "Backup imported."
+msgstr "Резервная копия импортирована."
+
+msgid "Backup task file"
+msgstr "Файл задачи резервного копирования"
+
+msgid "Backups"
+msgstr "Резервные копии"
+
+msgid "Block this user?"
+msgstr "Заблокировать этого пользователя?"
+
+msgid "Bot server"
+msgstr "Сервер бота"
+
+msgid "Bot server management"
+msgstr "Управление сервером бота"
+
+msgid "Bot texts (panel/text.json)"
+msgstr "Тексты бота (panel/text.json)"
+
+msgid "Bot texts and menus"
+msgstr "Тексты и меню бота"
+
+msgid "Bot token"
+msgstr "Токен бота"
+
+msgid "Button text"
+msgstr "Текст кнопки"
+
+msgid "Cancel edit"
+msgstr "Отменить редактирование"
+
+msgid "Cancel requests"
+msgstr "Запросы на отмену"
+
+msgid "Card number"
+msgstr "Номер карты"
+
+msgid "Categories"
+msgstr "Категории"
+
+msgid "Category name"
+msgstr "Название категории"
+
+msgid "Change domain"
+msgstr "Сменить домен"
+
+msgid "Confirm"
+msgstr "Подтвердить"
+
+msgid "Content"
+msgstr "Контент"
+
+msgid "Create backup"
+msgstr "Создать резервную копию"
+
+msgid "Create backup and send to Telegram"
+msgstr "Создать резервную копию и отправить в Telegram"
+
+msgid "Cron jobs"
+msgstr "Задачи cron"
+
+msgid "Cron line"
+msgstr "Строка cron"
+
+msgid "Current domain"
+msgstr "Текущий домен"
+
+msgid "Database backups"
+msgstr "Резервные копии базы данных"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Delete this backup?"
+msgstr "Удалить эту резервную копию?"
+
+msgid "Delete this cancel request?"
+msgstr "Удалить этот запрос на отмену?"
+
+msgid "Delete this category?"
+msgstr "Удалить эту категорию?"
+
+msgid "Delete this cron job?"
+msgstr "Удалить эту задачу cron?"
+
+msgid "Delete this item?"
+msgstr "Удалить этот элемент?"
+
+msgid "Delete this order?"
+msgstr "Удалить этот заказ?"
+
+msgid "Delete this service?"
+msgstr "Удалить этот сервис?"
+
+msgid "Delete this user?"
+msgstr "Удалить этого пользователя?"
+
+msgid "Domain and SSL"
+msgstr "Домен и SSL"
+
+msgid "Edit product"
+msgstr "Редактировать продукт"
+
+msgid "Every day"
+msgstr "Каждый день"
+
+msgid "Every hour"
+msgstr "Каждый час"
+
+msgid "Every minute"
+msgstr "Каждую минуту"
+
+msgid "Every week"
+msgstr "Каждую неделю"
+
+msgid "Expire"
+msgstr "Срок действия"
+
+msgid "Folder writable"
+msgstr "Папка доступна для записи"
+
+msgid "I understand that the bot files and its database will be deleted."
+msgstr "Я понимаю, что файлы бота и его база данных будут удалены."
+
+msgid "Import a backup"
+msgstr "Импортировать резервную копию"
+
+msgid "Import backup"
+msgstr "Импортировать резервную копию"
+
+msgid "Importing this backup replaces the current database data. Continue?"
+msgstr "Импорт этой копии заменит текущие данные базы данных. Продолжить?"
+
+msgid "Keep backups"
+msgstr "Хранить копий"
+
+msgid "Main keyboard"
+msgstr "Основная клавиатура"
+
+msgid "Make agent"
+msgstr "Сделать агентом"
+
+msgid "Max buy"
+msgstr "Макс. покупка"
+
+msgid "New domain"
+msgstr "Новый домен"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "No X-UI panels yet."
+msgstr "Панелей X-UI пока нет."
+
+msgid "No backups yet."
+msgstr "Резервных копий пока нет."
+
+msgid "No cancel requests yet."
+msgstr "Запросов на отмену пока нет."
+
+msgid "No categories yet."
+msgstr "Категорий пока нет."
+
+msgid "No cron jobs."
+msgstr "Задач cron нет."
+
+msgid "No inbounds found."
+msgstr "Инбаунды не найдены."
+
+msgid "No services yet."
+msgstr "Сервисов пока нет."
+
+msgid "No web server configs found."
+msgstr "Конфигурации веб-сервера не найдены."
+
+msgid "Or paste the SQL content"
+msgstr "Или вставьте содержимое SQL"
+
+msgid "Other"
+msgstr "Прочее"
+
+msgid "Other services"
+msgstr "Другие сервисы"
+
+msgid "PHP version"
+msgstr "Версия PHP"
+
+msgid "Paid"
+msgstr "Оплачено"
+
+msgid "Panel URL"
+msgstr "URL панели"
+
+msgid "Panel code"
+msgstr "Код панели"
+
+msgid "Panel name"
+msgstr "Название панели"
+
+msgid "Panel password"
+msgstr "Пароль панели"
+
+msgid "Panel type"
+msgstr "Тип панели"
+
+msgid "Paste the SQL content or pick a file first."
+msgstr "Сначала вставьте содержимое SQL или выберите файл."
+
+msgid "Percent"
+msgstr "Процент"
+
+msgid "Pick an SQL file"
+msgstr "Выбрать файл SQL"
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Product name"
+msgstr "Название продукта"
+
+msgid "Registered"
+msgstr "Регистрация"
+
+msgid "Reload"
+msgstr "Обновить"
+
+msgid "Remove agent"
+msgstr "Убрать агентство"
+
+msgid "Remove bot and database"
+msgstr "Удалить бота и базу данных"
+
+msgid "Remove bot files"
+msgstr "Удалить файлы бота"
+
+msgid "Remove domain"
+msgstr "Удалить домен"
+
+msgid "Remove row"
+msgstr "Удалить ряд"
+
+msgid "Remove the bot files AND drop its database? This cannot be undone."
+msgstr "Удалить файлы бота И базу данных? Это действие необратимо."
+
+msgid "Remove the bot files from this server? The database stays."
+msgstr "Удалить файлы бота с этого сервера? База данных останется."
+
+msgid "Remove the domain from the bot and its web server config?"
+msgstr "Удалить домен из бота и конфигурации веб-сервера?"
+
+msgid "Remove this web server config?"
+msgstr "Удалить эту конфигурацию веб-сервера?"
+
+msgid "Remove verification"
+msgstr "Снять подтверждение"
+
+msgid "Renew SSL"
+msgstr "Продлить SSL"
+
+msgid "Renew the SSL certificate now?"
+msgstr "Продлить SSL-сертификат сейчас?"
+
+msgid "Request"
+msgstr "Запрос"
+
+msgid "Reset affiliates"
+msgstr "Сбросить рефералов"
+
+msgid "Reset keyboard"
+msgstr "Сбросить клавиатуру"
+
+msgid "Reset the affiliates of this user?"
+msgstr "Сбросить рефералов этого пользователя?"
+
+msgid "Reset the main keyboard to the default?"
+msgstr "Сбросить основную клавиатуру по умолчанию?"
+
+msgid "Root access"
+msgstr "Доступ root"
+
+msgid "Rows per page"
+msgstr "Строк на странице"
+
+msgid "Save X-UI panel"
+msgstr "Сохранить панель X-UI"
+
+msgid "Save category"
+msgstr "Сохранить категорию"
+
+msgid "Save keyboard"
+msgstr "Сохранить клавиатуру"
+
+msgid "Save product"
+msgstr "Сохранить продукт"
+
+msgid "Save schedule"
+msgstr "Сохранить расписание"
+
+msgid "Save texts"
+msgstr "Сохранить тексты"
+
+msgid "Search by user, product or order id"
+msgstr "Поиск по пользователю, продукту или ID заказа"
+
+msgid "Search cancel requests"
+msgstr "Поиск запросов на отмену"
+
+msgid "Search services"
+msgstr "Поиск сервисов"
+
+msgid "Server details"
+msgstr "Сведения о сервере"
+
+msgid "Service time (days)"
+msgstr "Срок сервиса (дней)"
+
+msgid "Services and inbounds"
+msgstr "Сервисы и инбаунды"
+
+msgid "Set agency buy limit"
+msgstr "Установить лимит покупок агентства"
+
+msgid "Set agency expiry"
+msgstr "Установить срок агентства"
+
+msgid "Set balance"
+msgstr "Установить баланс"
+
+msgid "Set discount percent"
+msgstr "Установить процент скидки"
+
+msgid "Set test limit"
+msgstr "Установить лимит теста"
+
+msgid "Setting"
+msgstr "Настройка"
+
+msgid "Setting (JSON)"
+msgstr "Настройка (JSON)"
+
+msgid "Shell support"
+msgstr "Поддержка shell"
+
+msgid "Size"
+msgstr "Размер"
+
+msgid "Subtract balance"
+msgstr "Списать с баланса"
+
+msgid "Telegram id"
+msgstr "Telegram ID"
+
+msgid "Test count"
+msgstr "Кол-во тестов"
+
+msgid "The keyboard is empty."
+msgstr "Клавиатура пуста."
+
+msgid "The text is not valid JSON."
+msgstr "Текст не является корректным JSON."
+
+msgid "To remove a domain config, pick it in the table below."
+msgstr "Чтобы удалить конфигурацию домена, выберите её в таблице ниже."
+
+msgid "Toggle card payment"
+msgstr "Переключить оплату картой"
+
+msgid "Toggle cron notifications"
+msgstr "Переключить уведомления cron"
+
+msgid "Unblock this user?"
+msgstr "Разблокировать этого пользователя?"
+
+msgid "Update from main branch"
+msgstr "Обновить из ветки main"
+
+msgid "Update the bot files from GitHub? config.php, the API key and backups are kept."
+msgstr "Обновить файлы бота с GitHub? config.php, API-ключ и резервные копии сохранятся."
+
+msgid "Update the bot to the latest GitHub release? config.php, the API key and backups are kept."
+msgstr "Обновить бота до последнего релиза GitHub? config.php, API-ключ и резервные копии сохранятся."
+
+msgid "Update to latest release"
+msgstr "Обновить до последнего релиза"
+
+msgid "Use limit"
+msgstr "Лимит использования"
+
+msgid "Verification and limits"
+msgstr "Подтверждение и лимиты"
+
+msgid "Verified"
+msgstr "Подтверждён"
+
+msgid "Verify"
+msgstr "Подтвердить"
+
+msgid "Waiting"
+msgstr "Ожидание"
+
+msgid "Wallet"
+msgstr "Кошелёк"
+
+msgid "Web server config"
+msgstr "Конфигурация веб-сервера"
+
+msgid "X-UI panels"
+msgstr "Панели X-UI"
+
+msgid "Zero balance"
+msgstr "Обнулить баланс"
+
+msgid "Zero this user's balance?"
+msgstr "Обнулить баланс этого пользователя?"
+
+msgid "Zip support"
+msgstr "Поддержка zip"
+
+msgid "config.php writable"
+msgstr "config.php доступен для записи"
+
+msgid "crontab is not available on this server."
+msgstr "crontab недоступен на этом сервере."
+
+msgid "not sent (check the admin Telegram id in settings)"
+msgstr "не отправлено (проверьте Telegram ID администратора в настройках)"
+
+msgid "text.json does not exist yet; saving creates it."
+msgstr "text.json ещё не существует; при сохранении он будет создан."
+
+msgid "{from} to {to} of {total}"
+msgstr "{from}–{to} из {total}"
+
+msgid "Card payment"
+msgstr "Оплата картой"
+
+msgid "Copied."
+msgstr "Скопировано."
+
+msgid "Details"
+msgstr "Подробности"
+
+msgid "Failed"
+msgstr "Ошибка"
+
+msgid "Inbounds"
+msgstr "Инбаунды"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "User ID"
+msgstr "ID пользователя"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "Output"
+msgstr "Вывод"

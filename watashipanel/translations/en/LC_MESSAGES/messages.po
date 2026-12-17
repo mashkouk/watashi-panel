@@ -518,7 +518,7 @@ msgstr "Not Secure"
 
 #. watashi v12.2.130ad: was '📝 Note', now follows the panel text
 msgid "Note"
-msgstr ""
+msgstr "Note"
 
 #. watashi v12.2.130ad: was 'Offline More Than 1 Day', now follows the panel
 #. text
@@ -9886,3 +9886,504 @@ msgstr "Delete this discount?"
 
 msgid "Delete this panel?"
 msgstr "Delete this panel?"
+
+msgid "API key"
+msgstr "API key"
+
+msgid "Add balance"
+msgstr "Add balance"
+
+msgid "Add button"
+msgstr "Add button"
+
+msgid "Add discount"
+msgstr "Add discount"
+
+msgid "Add panel"
+msgstr "Add panel"
+
+msgid "Add row"
+msgstr "Add row"
+
+msgid "Affiliates"
+msgstr "Affiliates"
+
+msgid "Agency"
+msgstr "Agency"
+
+msgid "Agent product"
+msgstr "Agent product"
+
+msgid "Automatic backup"
+msgstr "Automatic backup"
+
+msgid "Backup created and sent."
+msgstr "Backup created and sent."
+
+msgid "Backup imported."
+msgstr "Backup imported."
+
+msgid "Backup task file"
+msgstr "Backup task file"
+
+msgid "Backups"
+msgstr "Backups"
+
+msgid "Block this user?"
+msgstr "Block this user?"
+
+msgid "Bot server"
+msgstr "Bot server"
+
+msgid "Bot server management"
+msgstr "Bot server management"
+
+msgid "Bot texts (panel/text.json)"
+msgstr "Bot texts (panel/text.json)"
+
+msgid "Bot texts and menus"
+msgstr "Bot texts and menus"
+
+msgid "Bot token"
+msgstr "Bot token"
+
+msgid "Button text"
+msgstr "Button text"
+
+msgid "Cancel edit"
+msgstr "Cancel edit"
+
+msgid "Cancel requests"
+msgstr "Cancel requests"
+
+msgid "Card number"
+msgstr "Card number"
+
+msgid "Categories"
+msgstr "Categories"
+
+msgid "Category name"
+msgstr "Category name"
+
+msgid "Change domain"
+msgstr "Change domain"
+
+msgid "Confirm"
+msgstr "Confirm"
+
+msgid "Content"
+msgstr "Content"
+
+msgid "Create backup"
+msgstr "Create backup"
+
+msgid "Create backup and send to Telegram"
+msgstr "Create backup and send to Telegram"
+
+msgid "Cron jobs"
+msgstr "Cron jobs"
+
+msgid "Cron line"
+msgstr "Cron line"
+
+msgid "Current domain"
+msgstr "Current domain"
+
+msgid "Database backups"
+msgstr "Database backups"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Delete this backup?"
+msgstr "Delete this backup?"
+
+msgid "Delete this cancel request?"
+msgstr "Delete this cancel request?"
+
+msgid "Delete this category?"
+msgstr "Delete this category?"
+
+msgid "Delete this cron job?"
+msgstr "Delete this cron job?"
+
+msgid "Delete this item?"
+msgstr "Delete this item?"
+
+msgid "Delete this order?"
+msgstr "Delete this order?"
+
+msgid "Delete this service?"
+msgstr "Delete this service?"
+
+msgid "Delete this user?"
+msgstr "Delete this user?"
+
+msgid "Domain and SSL"
+msgstr "Domain and SSL"
+
+msgid "Edit product"
+msgstr "Edit product"
+
+msgid "Every day"
+msgstr "Every day"
+
+msgid "Every hour"
+msgstr "Every hour"
+
+msgid "Every minute"
+msgstr "Every minute"
+
+msgid "Every week"
+msgstr "Every week"
+
+msgid "Expire"
+msgstr "Expire"
+
+msgid "Folder writable"
+msgstr "Folder writable"
+
+msgid "I understand that the bot files and its database will be deleted."
+msgstr "I understand that the bot files and its database will be deleted."
+
+msgid "Import a backup"
+msgstr "Import a backup"
+
+msgid "Import backup"
+msgstr "Import backup"
+
+msgid "Importing this backup replaces the current database data. Continue?"
+msgstr "Importing this backup replaces the current database data. Continue?"
+
+msgid "Keep backups"
+msgstr "Keep backups"
+
+msgid "Main keyboard"
+msgstr "Main keyboard"
+
+msgid "Make agent"
+msgstr "Make agent"
+
+msgid "Max buy"
+msgstr "Max buy"
+
+msgid "New domain"
+msgstr "New domain"
+
+msgid "Next"
+msgstr "Next"
+
+msgid "No X-UI panels yet."
+msgstr "No X-UI panels yet."
+
+msgid "No backups yet."
+msgstr "No backups yet."
+
+msgid "No cancel requests yet."
+msgstr "No cancel requests yet."
+
+msgid "No categories yet."
+msgstr "No categories yet."
+
+msgid "No cron jobs."
+msgstr "No cron jobs."
+
+msgid "No inbounds found."
+msgstr "No inbounds found."
+
+msgid "No services yet."
+msgstr "No services yet."
+
+msgid "No web server configs found."
+msgstr "No web server configs found."
+
+msgid "Or paste the SQL content"
+msgstr "Or paste the SQL content"
+
+msgid "Other"
+msgstr "Other"
+
+msgid "Other services"
+msgstr "Other services"
+
+msgid "PHP version"
+msgstr "PHP version"
+
+msgid "Paid"
+msgstr "Paid"
+
+msgid "Panel URL"
+msgstr "Panel URL"
+
+msgid "Panel code"
+msgstr "Panel code"
+
+msgid "Panel name"
+msgstr "Panel name"
+
+msgid "Panel password"
+msgstr "Panel password"
+
+msgid "Panel type"
+msgstr "Panel type"
+
+msgid "Paste the SQL content or pick a file first."
+msgstr "Paste the SQL content or pick a file first."
+
+msgid "Percent"
+msgstr "Percent"
+
+msgid "Pick an SQL file"
+msgstr "Pick an SQL file"
+
+msgid "Previous"
+msgstr "Previous"
+
+msgid "Product name"
+msgstr "Product name"
+
+msgid "Registered"
+msgstr "Registered"
+
+msgid "Reload"
+msgstr "Reload"
+
+msgid "Remove agent"
+msgstr "Remove agent"
+
+msgid "Remove bot and database"
+msgstr "Remove bot and database"
+
+msgid "Remove bot files"
+msgstr "Remove bot files"
+
+msgid "Remove domain"
+msgstr "Remove domain"
+
+msgid "Remove row"
+msgstr "Remove row"
+
+msgid "Remove the bot files AND drop its database? This cannot be undone."
+msgstr "Remove the bot files AND drop its database? This cannot be undone."
+
+msgid "Remove the bot files from this server? The database stays."
+msgstr "Remove the bot files from this server? The database stays."
+
+msgid "Remove the domain from the bot and its web server config?"
+msgstr "Remove the domain from the bot and its web server config?"
+
+msgid "Remove this web server config?"
+msgstr "Remove this web server config?"
+
+msgid "Remove verification"
+msgstr "Remove verification"
+
+msgid "Renew SSL"
+msgstr "Renew SSL"
+
+msgid "Renew the SSL certificate now?"
+msgstr "Renew the SSL certificate now?"
+
+msgid "Request"
+msgstr "Request"
+
+msgid "Reset affiliates"
+msgstr "Reset affiliates"
+
+msgid "Reset keyboard"
+msgstr "Reset keyboard"
+
+msgid "Reset the affiliates of this user?"
+msgstr "Reset the affiliates of this user?"
+
+msgid "Reset the main keyboard to the default?"
+msgstr "Reset the main keyboard to the default?"
+
+msgid "Root access"
+msgstr "Root access"
+
+msgid "Rows per page"
+msgstr "Rows per page"
+
+msgid "Save X-UI panel"
+msgstr "Save X-UI panel"
+
+msgid "Save category"
+msgstr "Save category"
+
+msgid "Save keyboard"
+msgstr "Save keyboard"
+
+msgid "Save product"
+msgstr "Save product"
+
+msgid "Save schedule"
+msgstr "Save schedule"
+
+msgid "Save texts"
+msgstr "Save texts"
+
+msgid "Search by user, product or order id"
+msgstr "Search by user, product or order id"
+
+msgid "Search cancel requests"
+msgstr "Search cancel requests"
+
+msgid "Search services"
+msgstr "Search services"
+
+msgid "Server details"
+msgstr "Server details"
+
+msgid "Service time (days)"
+msgstr "Service time (days)"
+
+msgid "Services and inbounds"
+msgstr "Services and inbounds"
+
+msgid "Set agency buy limit"
+msgstr "Set agency buy limit"
+
+msgid "Set agency expiry"
+msgstr "Set agency expiry"
+
+msgid "Set balance"
+msgstr "Set balance"
+
+msgid "Set discount percent"
+msgstr "Set discount percent"
+
+msgid "Set test limit"
+msgstr "Set test limit"
+
+msgid "Setting"
+msgstr "Setting"
+
+msgid "Setting (JSON)"
+msgstr "Setting (JSON)"
+
+msgid "Shell support"
+msgstr "Shell support"
+
+msgid "Size"
+msgstr "Size"
+
+msgid "Subtract balance"
+msgstr "Subtract balance"
+
+msgid "Telegram id"
+msgstr "Telegram id"
+
+msgid "Test count"
+msgstr "Test count"
+
+msgid "The keyboard is empty."
+msgstr "The keyboard is empty."
+
+msgid "The text is not valid JSON."
+msgstr "The text is not valid JSON."
+
+msgid "To remove a domain config, pick it in the table below."
+msgstr "To remove a domain config, pick it in the table below."
+
+msgid "Toggle card payment"
+msgstr "Toggle card payment"
+
+msgid "Toggle cron notifications"
+msgstr "Toggle cron notifications"
+
+msgid "Unblock this user?"
+msgstr "Unblock this user?"
+
+msgid "Update from main branch"
+msgstr "Update from main branch"
+
+msgid "Update the bot files from GitHub? config.php, the API key and backups are kept."
+msgstr "Update the bot files from GitHub? config.php, the API key and backups are kept."
+
+msgid "Update the bot to the latest GitHub release? config.php, the API key and backups are kept."
+msgstr "Update the bot to the latest GitHub release? config.php, the API key and backups are kept."
+
+msgid "Update to latest release"
+msgstr "Update to latest release"
+
+msgid "Use limit"
+msgstr "Use limit"
+
+msgid "Verification and limits"
+msgstr "Verification and limits"
+
+msgid "Verified"
+msgstr "Verified"
+
+msgid "Verify"
+msgstr "Verify"
+
+msgid "Waiting"
+msgstr "Waiting"
+
+msgid "Wallet"
+msgstr "Wallet"
+
+msgid "Web server config"
+msgstr "Web server config"
+
+msgid "X-UI panels"
+msgstr "X-UI panels"
+
+msgid "Zero balance"
+msgstr "Zero balance"
+
+msgid "Zero this user's balance?"
+msgstr "Zero this user's balance?"
+
+msgid "Zip support"
+msgstr "Zip support"
+
+msgid "config.php writable"
+msgstr "config.php writable"
+
+msgid "crontab is not available on this server."
+msgstr "crontab is not available on this server."
+
+msgid "not sent (check the admin Telegram id in settings)"
+msgstr "not sent (check the admin Telegram id in settings)"
+
+msgid "text.json does not exist yet; saving creates it."
+msgstr "text.json does not exist yet; saving creates it."
+
+msgid "{from} to {to} of {total}"
+msgstr "{from} to {to} of {total}"
+
+msgid "Card payment"
+msgstr "Card payment"
+
+msgid "Copied."
+msgstr "Copied."
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Failed"
+msgstr "Failed"
+
+msgid "Inbounds"
+msgstr "Inbounds"
+
+msgid "Proxies"
+msgstr "Proxies"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "User ID"
+msgstr "User ID"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Value"
+msgstr "Value"
+
+msgid "Output"
+msgstr "Output"

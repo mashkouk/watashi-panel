@@ -71,7 +71,7 @@ def bot_state():
     }
 
 
-def bot_call(action, payload=None, params=None):
+def bot_call(action, payload=None, params=None, timeout=TIMEOUT):
     url = bot_endpoint()
     token = WsSetting.get(TOKEN_KEY, '').strip()
     if not url or not token:
@@ -89,7 +89,7 @@ def bot_call(action, payload=None, params=None):
     if data is not None:
         req.add_header('Content-Type', 'application/json')
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
             raw = res.read().decode('utf-8', 'replace')
     except urllib.error.HTTPError as err:
         raw = err.read().decode('utf-8', 'replace')
@@ -223,13 +223,24 @@ class BotAdmin(FlaskView):
             'invoices', 'invoice_delete', 'payments',
             'discounts', 'discount_save', 'discount_delete',
             'settings', 'settings_save', 'send',
+            'server_info', 'server_update', 'server_remove',
+            'backups', 'backup_create', 'backup_download', 'backup_delete', 'backup_import', 'backup_schedule',
+            'ssl_renew', 'domains', 'domain_change', 'domain_remove',
+            'crons', 'cron_delete',
+            'services', 'service_delete', 'cancel_services', 'cancel_service_delete', 'inbounds',
+            'texts', 'texts_save', 'keyboard_get', 'keyboard_save', 'keyboard_reset',
+            'categories', 'category_save', 'category_delete', 'xui_list', 'xui_save',
+        }
+        slow = {
+            'server_update': 180, 'server_remove': 60, 'backup_create': 180,
+            'backup_import': 180, 'backup_download': 90, 'ssl_renew': 180, 'domain_change': 180,
         }
         name = str(body.get('action') or '').strip()
         if name not in allowed:
             return {'ok': False, 'msg': _('Unknown action.')}, 400
         payload = dict(body)
         payload['action'] = name
-        return bot_call(name, payload=payload)
+        return bot_call(name, payload=payload, timeout=slow.get(name, TIMEOUT))
 
     @route('install-status')
     def install_status(self):

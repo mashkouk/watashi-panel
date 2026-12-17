@@ -9657,3 +9657,501 @@ msgstr "删除此折扣？"
 
 msgid "Delete this panel?"
 msgstr "删除此面板？"
+
+msgid "API key"
+msgstr "API 密钥"
+
+msgid "Add balance"
+msgstr "增加余额"
+
+msgid "Add button"
+msgstr "添加按钮"
+
+msgid "Add discount"
+msgstr "添加折扣"
+
+msgid "Add panel"
+msgstr "添加面板"
+
+msgid "Add row"
+msgstr "添加行"
+
+msgid "Affiliates"
+msgstr "下级用户"
+
+msgid "Agency"
+msgstr "代理"
+
+msgid "Agent product"
+msgstr "代理产品"
+
+msgid "Automatic backup"
+msgstr "自动备份"
+
+msgid "Backup created and sent."
+msgstr "备份已创建并发送。"
+
+msgid "Backup imported."
+msgstr "备份已导入。"
+
+msgid "Backup task file"
+msgstr "备份任务文件"
+
+msgid "Backups"
+msgstr "备份"
+
+msgid "Block this user?"
+msgstr "封锁此用户？"
+
+msgid "Bot server"
+msgstr "机器人服务器"
+
+msgid "Bot server management"
+msgstr "机器人服务器管理"
+
+msgid "Bot texts (panel/text.json)"
+msgstr "机器人文本 (panel/text.json)"
+
+msgid "Bot texts and menus"
+msgstr "机器人文本和菜单"
+
+msgid "Bot token"
+msgstr "机器人令牌"
+
+msgid "Button text"
+msgstr "按钮文本"
+
+msgid "Cancel edit"
+msgstr "取消编辑"
+
+msgid "Cancel requests"
+msgstr "取消请求"
+
+msgid "Card number"
+msgstr "卡号"
+
+msgid "Categories"
+msgstr "分类"
+
+msgid "Category name"
+msgstr "分类名称"
+
+msgid "Change domain"
+msgstr "更改域名"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "Create backup"
+msgstr "创建备份"
+
+msgid "Create backup and send to Telegram"
+msgstr "创建备份并发送到 Telegram"
+
+msgid "Cron jobs"
+msgstr "定时任务"
+
+msgid "Cron line"
+msgstr "Cron 行"
+
+msgid "Current domain"
+msgstr "当前域名"
+
+msgid "Database backups"
+msgstr "数据库备份"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Delete this backup?"
+msgstr "删除此备份？"
+
+msgid "Delete this cancel request?"
+msgstr "删除此取消请求？"
+
+msgid "Delete this category?"
+msgstr "删除此分类？"
+
+msgid "Delete this cron job?"
+msgstr "删除此定时任务？"
+
+msgid "Delete this item?"
+msgstr "删除此项？"
+
+msgid "Delete this order?"
+msgstr "删除此订单？"
+
+msgid "Delete this service?"
+msgstr "删除此服务？"
+
+msgid "Delete this user?"
+msgstr "删除此用户？"
+
+msgid "Domain and SSL"
+msgstr "域名与 SSL"
+
+msgid "Edit product"
+msgstr "编辑产品"
+
+msgid "Every day"
+msgstr "每天"
+
+msgid "Every hour"
+msgstr "每小时"
+
+msgid "Every minute"
+msgstr "每分钟"
+
+msgid "Every week"
+msgstr "每周"
+
+msgid "Expire"
+msgstr "到期"
+
+msgid "Folder writable"
+msgstr "文件夹可写"
+
+msgid "I understand that the bot files and its database will be deleted."
+msgstr "我了解机器人文件及其数据库将被删除。"
+
+msgid "Import a backup"
+msgstr "导入备份"
+
+msgid "Import backup"
+msgstr "导入备份"
+
+msgid "Importing this backup replaces the current database data. Continue?"
+msgstr "导入此备份将替换当前数据库数据。是否继续？"
+
+msgid "Keep backups"
+msgstr "保留备份数"
+
+msgid "Main keyboard"
+msgstr "主键盘"
+
+msgid "Make agent"
+msgstr "设为代理"
+
+msgid "Max buy"
+msgstr "最大购买"
+
+msgid "New domain"
+msgstr "新域名"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "No X-UI panels yet."
+msgstr "尚无 X-UI 面板。"
+
+msgid "No backups yet."
+msgstr "尚无备份。"
+
+msgid "No cancel requests yet."
+msgstr "尚无取消请求。"
+
+msgid "No categories yet."
+msgstr "尚无分类。"
+
+msgid "No cron jobs."
+msgstr "无定时任务。"
+
+msgid "No inbounds found."
+msgstr "未找到入站。"
+
+msgid "No services yet."
+msgstr "尚无服务。"
+
+msgid "No web server configs found."
+msgstr "未找到 Web 服务器配置。"
+
+msgid "Or paste the SQL content"
+msgstr "或粘贴 SQL 内容"
+
+msgid "Other"
+msgstr "其他"
+
+msgid "Other services"
+msgstr "其他服务"
+
+msgid "PHP version"
+msgstr "PHP 版本"
+
+msgid "Paid"
+msgstr "已支付"
+
+msgid "Panel URL"
+msgstr "面板 URL"
+
+msgid "Panel code"
+msgstr "面板代码"
+
+msgid "Panel name"
+msgstr "面板名称"
+
+msgid "Panel password"
+msgstr "面板密码"
+
+msgid "Panel type"
+msgstr "面板类型"
+
+msgid "Paste the SQL content or pick a file first."
+msgstr "请先粘贴 SQL 内容或选择文件。"
+
+msgid "Percent"
+msgstr "百分比"
+
+msgid "Pick an SQL file"
+msgstr "选择 SQL 文件"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "Product name"
+msgstr "产品名称"
+
+msgid "Registered"
+msgstr "注册时间"
+
+msgid "Reload"
+msgstr "重新加载"
+
+msgid "Remove agent"
+msgstr "取消代理"
+
+msgid "Remove bot and database"
+msgstr "删除机器人和数据库"
+
+msgid "Remove bot files"
+msgstr "删除机器人文件"
+
+msgid "Remove domain"
+msgstr "删除域名"
+
+msgid "Remove row"
+msgstr "删除行"
+
+msgid "Remove the bot files AND drop its database? This cannot be undone."
+msgstr "删除机器人文件并删除其数据库？此操作无法撤销。"
+
+msgid "Remove the bot files from this server? The database stays."
+msgstr "从此服务器删除机器人文件？数据库将保留。"
+
+msgid "Remove the domain from the bot and its web server config?"
+msgstr "从机器人和其 Web 服务器配置中删除域名？"
+
+msgid "Remove this web server config?"
+msgstr "删除此 Web 服务器配置？"
+
+msgid "Remove verification"
+msgstr "取消验证"
+
+msgid "Renew SSL"
+msgstr "续期 SSL"
+
+msgid "Renew the SSL certificate now?"
+msgstr "立即续期 SSL 证书？"
+
+msgid "Request"
+msgstr "请求"
+
+msgid "Reset affiliates"
+msgstr "重置下级"
+
+msgid "Reset keyboard"
+msgstr "重置键盘"
+
+msgid "Reset the affiliates of this user?"
+msgstr "重置此用户的下级？"
+
+msgid "Reset the main keyboard to the default?"
+msgstr "将主键盘重置为默认？"
+
+msgid "Root access"
+msgstr "Root 访问权限"
+
+msgid "Rows per page"
+msgstr "每页行数"
+
+msgid "Save X-UI panel"
+msgstr "保存 X-UI 面板"
+
+msgid "Save category"
+msgstr "保存分类"
+
+msgid "Save keyboard"
+msgstr "保存键盘"
+
+msgid "Save product"
+msgstr "保存产品"
+
+msgid "Save schedule"
+msgstr "保存计划"
+
+msgid "Save texts"
+msgstr "保存文本"
+
+msgid "Search by user, product or order id"
+msgstr "按用户、产品或订单 ID 搜索"
+
+msgid "Search cancel requests"
+msgstr "搜索取消请求"
+
+msgid "Search services"
+msgstr "搜索服务"
+
+msgid "Server details"
+msgstr "服务器详情"
+
+msgid "Service time (days)"
+msgstr "服务时长（天）"
+
+msgid "Services and inbounds"
+msgstr "服务和入站"
+
+msgid "Set agency buy limit"
+msgstr "设置代理购买上限"
+
+msgid "Set agency expiry"
+msgstr "设置代理到期"
+
+msgid "Set balance"
+msgstr "设置余额"
+
+msgid "Set discount percent"
+msgstr "设置折扣百分比"
+
+msgid "Set test limit"
+msgstr "设置测试上限"
+
+msgid "Setting"
+msgstr "设置"
+
+msgid "Setting (JSON)"
+msgstr "设置 (JSON)"
+
+msgid "Shell support"
+msgstr "Shell 支持"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Subtract balance"
+msgstr "扣减余额"
+
+msgid "Telegram id"
+msgstr "Telegram ID"
+
+msgid "Test count"
+msgstr "测试次数"
+
+msgid "The keyboard is empty."
+msgstr "键盘为空。"
+
+msgid "The text is not valid JSON."
+msgstr "文本不是有效的 JSON。"
+
+msgid "To remove a domain config, pick it in the table below."
+msgstr "要删除域名配置，请在下方表格中选择。"
+
+msgid "Toggle card payment"
+msgstr "切换卡支付"
+
+msgid "Toggle cron notifications"
+msgstr "切换定时通知"
+
+msgid "Unblock this user?"
+msgstr "解除封锁此用户？"
+
+msgid "Update from main branch"
+msgstr "从 main 分支更新"
+
+msgid "Update the bot files from GitHub? config.php, the API key and backups are kept."
+msgstr "从 GitHub 更新机器人文件？将保留 config.php、API 密钥和备份。"
+
+msgid "Update the bot to the latest GitHub release? config.php, the API key and backups are kept."
+msgstr "将机器人更新到最新 GitHub 发布版本？将保留 config.php、API 密钥和备份。"
+
+msgid "Update to latest release"
+msgstr "更新到最新发布版本"
+
+msgid "Use limit"
+msgstr "使用上限"
+
+msgid "Verification and limits"
+msgstr "验证与限制"
+
+msgid "Verified"
+msgstr "已验证"
+
+msgid "Verify"
+msgstr "验证"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "Wallet"
+msgstr "钱包"
+
+msgid "Web server config"
+msgstr "Web 服务器配置"
+
+msgid "X-UI panels"
+msgstr "X-UI 面板"
+
+msgid "Zero balance"
+msgstr "清零余额"
+
+msgid "Zero this user's balance?"
+msgstr "清零此用户的余额？"
+
+msgid "Zip support"
+msgstr "Zip 支持"
+
+msgid "config.php writable"
+msgstr "config.php 可写"
+
+msgid "crontab is not available on this server."
+msgstr "此服务器上无法使用 crontab。"
+
+msgid "not sent (check the admin Telegram id in settings)"
+msgstr "未发送（请在设置中检查管理员 Telegram ID）"
+
+msgid "text.json does not exist yet; saving creates it."
+msgstr "text.json 尚不存在；保存后将创建。"
+
+msgid "{from} to {to} of {total}"
+msgstr "第 {from} 至 {to} 条，共 {total} 条"
+
+msgid "Card payment"
+msgstr "卡支付"
+
+msgid "Copied."
+msgstr "已复制。"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Inbounds"
+msgstr "入站"
+
+msgid "Text"
+msgstr "文本"
+
+msgid "User ID"
+msgstr "用户 ID"
+
+msgid "Description"
+msgstr "描述"
+
+msgid "Value"
+msgstr "值"
+
+msgid "Output"
+msgstr "输出"

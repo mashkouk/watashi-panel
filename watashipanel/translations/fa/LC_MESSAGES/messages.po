@@ -14998,3 +14998,489 @@ msgstr "این تخفیف حذف شود؟"
 
 msgid "Delete this panel?"
 msgstr "این پنل حذف شود؟"
+
+msgid "API key"
+msgstr "کلید API"
+
+msgid "Add balance"
+msgstr "افزایش موجودی"
+
+msgid "Add button"
+msgstr "افزودن دکمه"
+
+msgid "Add discount"
+msgstr "افزودن تخفیف"
+
+msgid "Add panel"
+msgstr "افزودن پنل"
+
+msgid "Add row"
+msgstr "افزودن ردیف"
+
+msgid "Affiliates"
+msgstr "زیرمجموعه‌ها"
+
+msgid "Agency"
+msgstr "نمایندگی"
+
+msgid "Agent product"
+msgstr "محصول نمایندگی"
+
+msgid "Automatic backup"
+msgstr "پشتیبان‌گیری خودکار"
+
+msgid "Backup created and sent."
+msgstr "پشتیبان ساخته و ارسال شد."
+
+msgid "Backup imported."
+msgstr "پشتیبان وارد شد."
+
+msgid "Backup task file"
+msgstr "فایل کار پشتیبان‌گیری"
+
+msgid "Backups"
+msgstr "پشتیبان‌ها"
+
+msgid "Block this user?"
+msgstr "این کاربر مسدود شود؟"
+
+msgid "Bot server"
+msgstr "سرور ربات"
+
+msgid "Bot server management"
+msgstr "مدیریت سرور ربات"
+
+msgid "Bot texts (panel/text.json)"
+msgstr "متن‌های ربات (panel/text.json)"
+
+msgid "Bot texts and menus"
+msgstr "متن‌ها و منوهای ربات"
+
+msgid "Bot token"
+msgstr "توکن ربات"
+
+msgid "Button text"
+msgstr "متن دکمه"
+
+msgid "Cancel edit"
+msgstr "انصراف از ویرایش"
+
+msgid "Cancel requests"
+msgstr "درخواست‌های لغو"
+
+msgid "Card number"
+msgstr "شماره کارت"
+
+msgid "Categories"
+msgstr "دسته‌بندی‌ها"
+
+msgid "Category name"
+msgstr "نام دسته"
+
+msgid "Change domain"
+msgstr "تغییر دامنه"
+
+msgid "Confirm"
+msgstr "تأیید"
+
+msgid "Content"
+msgstr "محتوا"
+
+msgid "Create backup"
+msgstr "ساخت پشتیبان"
+
+msgid "Create backup and send to Telegram"
+msgstr "ساخت پشتیبان و ارسال به تلگرام"
+
+msgid "Cron jobs"
+msgstr "کارهای زمان‌بندی‌شده"
+
+msgid "Cron line"
+msgstr "خط کرون"
+
+msgid "Current domain"
+msgstr "دامنه فعلی"
+
+msgid "Database backups"
+msgstr "پشتیبان‌های دیتابیس"
+
+msgid "Date"
+msgstr "تاریخ"
+
+msgid "Delete this backup?"
+msgstr "این پشتیبان حذف شود؟"
+
+msgid "Delete this cancel request?"
+msgstr "این درخواست لغو حذف شود؟"
+
+msgid "Delete this category?"
+msgstr "این دسته حذف شود؟"
+
+msgid "Delete this cron job?"
+msgstr "این کار کرون حذف شود؟"
+
+msgid "Delete this item?"
+msgstr "این مورد حذف شود؟"
+
+msgid "Delete this order?"
+msgstr "این سفارش حذف شود؟"
+
+msgid "Delete this service?"
+msgstr "این سرویس حذف شود؟"
+
+msgid "Delete this user?"
+msgstr "این کاربر حذف شود؟"
+
+msgid "Domain and SSL"
+msgstr "دامنه و SSL"
+
+msgid "Edit product"
+msgstr "ویرایش محصول"
+
+msgid "Every day"
+msgstr "هر روز"
+
+msgid "Every hour"
+msgstr "هر ساعت"
+
+msgid "Every minute"
+msgstr "هر دقیقه"
+
+msgid "Every week"
+msgstr "هر هفته"
+
+msgid "Expire"
+msgstr "انقضا"
+
+msgid "Folder writable"
+msgstr "پوشه قابل نوشتن"
+
+msgid "I understand that the bot files and its database will be deleted."
+msgstr "می‌دانم که فایل‌های ربات و دیتابیس آن حذف می‌شوند."
+
+msgid "Import a backup"
+msgstr "وارد کردن پشتیبان"
+
+msgid "Import backup"
+msgstr "وارد کردن پشتیبان"
+
+msgid "Importing this backup replaces the current database data. Continue?"
+msgstr "ورود این پشتیبان داده‌های فعلی دیتابیس را جایگزین می‌کند. ادامه می‌دهید؟"
+
+msgid "Keep backups"
+msgstr "تعداد پشتیبان‌های نگه‌داشته‌شده"
+
+msgid "Main keyboard"
+msgstr "کیبورد اصلی"
+
+msgid "Make agent"
+msgstr "نمایندگی کردن"
+
+msgid "Max buy"
+msgstr "حداکثر خرید"
+
+msgid "New domain"
+msgstr "دامنه جدید"
+
+msgid "Next"
+msgstr "بعدی"
+
+msgid "No X-UI panels yet."
+msgstr "هنوز پنل X-UI ثبت نشده است."
+
+msgid "No backups yet."
+msgstr "هنوز پشتیبانی وجود ندارد."
+
+msgid "No cancel requests yet."
+msgstr "هنوز درخواست لغوی وجود ندارد."
+
+msgid "No categories yet."
+msgstr "هنوز دسته‌بندی‌ای وجود ندارد."
+
+msgid "No cron jobs."
+msgstr "کار کرونی وجود ندارد."
+
+msgid "No inbounds found."
+msgstr "اینباندی یافت نشد."
+
+msgid "No services yet."
+msgstr "هنوز سرویسی وجود ندارد."
+
+msgid "No web server configs found."
+msgstr "کانفیگ وب‌سروری یافت نشد."
+
+msgid "Or paste the SQL content"
+msgstr "یا محتوای SQL را بچسبانید"
+
+msgid "Other"
+msgstr "سایر"
+
+msgid "Other services"
+msgstr "سرویس‌های دیگر"
+
+msgid "PHP version"
+msgstr "نسخهٔ PHP"
+
+msgid "Paid"
+msgstr "پرداخت‌شده"
+
+msgid "Panel URL"
+msgstr "آدرس پنل"
+
+msgid "Panel code"
+msgstr "کد پنل"
+
+msgid "Panel name"
+msgstr "نام پنل"
+
+msgid "Panel password"
+msgstr "رمز پنل"
+
+msgid "Panel type"
+msgstr "نوع پنل"
+
+msgid "Paste the SQL content or pick a file first."
+msgstr "ابتدا محتوای SQL را بچسبانید یا فایلی انتخاب کنید."
+
+msgid "Percent"
+msgstr "درصد"
+
+msgid "Pick an SQL file"
+msgstr "انتخاب فایل SQL"
+
+msgid "Previous"
+msgstr "قبلی"
+
+msgid "Product name"
+msgstr "نام محصول"
+
+msgid "Registered"
+msgstr "ثبت‌نام"
+
+msgid "Reload"
+msgstr "بازخوانی"
+
+msgid "Remove agent"
+msgstr "حذف نمایندگی"
+
+msgid "Remove bot and database"
+msgstr "حذف ربات و دیتابیس"
+
+msgid "Remove bot files"
+msgstr "حذف فایل‌های ربات"
+
+msgid "Remove domain"
+msgstr "حذف دامنه"
+
+msgid "Remove row"
+msgstr "حذف ردیف"
+
+msgid "Remove the bot files AND drop its database? This cannot be undone."
+msgstr "فایل‌های ربات حذف و دیتابیس آن پاک شود؟ این کار برگشت‌پذیر نیست."
+
+msgid "Remove the bot files from this server? The database stays."
+msgstr "فایل‌های ربات از این سرور حذف شوند؟ دیتابیس باقی می‌ماند."
+
+msgid "Remove the domain from the bot and its web server config?"
+msgstr "دامنه از ربات و کانفیگ وب‌سرور آن حذف شود؟"
+
+msgid "Remove this web server config?"
+msgstr "این کانفیگ وب‌سرور حذف شود؟"
+
+msgid "Remove verification"
+msgstr "حذف تأیید"
+
+msgid "Renew SSL"
+msgstr "تمدید SSL"
+
+msgid "Renew the SSL certificate now?"
+msgstr "گواهی SSL همین حالا تمدید شود؟"
+
+msgid "Request"
+msgstr "درخواست"
+
+msgid "Reset affiliates"
+msgstr "صفر کردن زیرمجموعه‌ها"
+
+msgid "Reset keyboard"
+msgstr "بازنشانی کیبورد"
+
+msgid "Reset the affiliates of this user?"
+msgstr "زیرمجموعه‌های این کاربر صفر شود؟"
+
+msgid "Reset the main keyboard to the default?"
+msgstr "کیبورد اصلی به حالت پیش‌فرض برگردد؟"
+
+msgid "Root access"
+msgstr "دسترسی root"
+
+msgid "Rows per page"
+msgstr "تعداد سطر در صفحه"
+
+msgid "Save X-UI panel"
+msgstr "ذخیره پنل X-UI"
+
+msgid "Save category"
+msgstr "ذخیره دسته"
+
+msgid "Save keyboard"
+msgstr "ذخیره کیبورد"
+
+msgid "Save product"
+msgstr "ذخیره محصول"
+
+msgid "Save schedule"
+msgstr "ذخیره زمان‌بندی"
+
+msgid "Save texts"
+msgstr "ذخیره متن‌ها"
+
+msgid "Search by user, product or order id"
+msgstr "جستجو با کاربر، محصول یا شناسهٔ سفارش"
+
+msgid "Search cancel requests"
+msgstr "جستجوی درخواست‌های لغو"
+
+msgid "Search services"
+msgstr "جستجوی سرویس‌ها"
+
+msgid "Server details"
+msgstr "جزئیات سرور"
+
+msgid "Service time (days)"
+msgstr "مدت سرویس (روز)"
+
+msgid "Services and inbounds"
+msgstr "سرویس‌ها و اینباندها"
+
+msgid "Set agency buy limit"
+msgstr "تعیین سقف خرید نمایندگی"
+
+msgid "Set agency expiry"
+msgstr "تعیین انقضای نمایندگی"
+
+msgid "Set balance"
+msgstr "تعیین موجودی"
+
+msgid "Set discount percent"
+msgstr "تعیین درصد تخفیف"
+
+msgid "Set test limit"
+msgstr "تعیین سقف تست"
+
+msgid "Setting"
+msgstr "تنظیم"
+
+msgid "Setting (JSON)"
+msgstr "تنظیم (JSON)"
+
+msgid "Shell support"
+msgstr "پشتیبانی shell"
+
+msgid "Size"
+msgstr "اندازه"
+
+msgid "Subtract balance"
+msgstr "کاهش موجودی"
+
+msgid "Telegram id"
+msgstr "شناسهٔ تلگرام"
+
+msgid "Test count"
+msgstr "تعداد تست"
+
+msgid "The keyboard is empty."
+msgstr "کیبورد خالی است."
+
+msgid "The text is not valid JSON."
+msgstr "متن JSON معتبر نیست."
+
+msgid "To remove a domain config, pick it in the table below."
+msgstr "برای حذف کانفیگ دامنه، آن را در جدول زیر انتخاب کنید."
+
+msgid "Toggle card payment"
+msgstr "تغییر وضعیت پرداخت کارت‌به‌کارت"
+
+msgid "Toggle cron notifications"
+msgstr "تغییر وضعیت اعلان‌های کرون"
+
+msgid "Unblock this user?"
+msgstr "این کاربر آزاد شود؟"
+
+msgid "Update from main branch"
+msgstr "به‌روزرسانی از شاخهٔ main"
+
+msgid "Update the bot files from GitHub? config.php, the API key and backups are kept."
+msgstr "فایل‌های ربات از گیت‌هاب به‌روزرسانی شوند؟ config.php، کلید API و پشتیبان‌ها حفظ می‌شوند."
+
+msgid "Update the bot to the latest GitHub release? config.php, the API key and backups are kept."
+msgstr "ربات به آخرین نسخهٔ گیت‌هاب به‌روزرسانی شود؟ config.php، کلید API و پشتیبان‌ها حفظ می‌شوند."
+
+msgid "Update to latest release"
+msgstr "به‌روزرسانی به آخرین نسخه"
+
+msgid "Use limit"
+msgstr "سقف استفاده"
+
+msgid "Verification and limits"
+msgstr "تأیید و محدودیت‌ها"
+
+msgid "Verified"
+msgstr "تأییدشده"
+
+msgid "Verify"
+msgstr "تأیید"
+
+msgid "Waiting"
+msgstr "در انتظار"
+
+msgid "Wallet"
+msgstr "کیف پول"
+
+msgid "Web server config"
+msgstr "کانفیگ وب‌سرور"
+
+msgid "X-UI panels"
+msgstr "پنل‌های X-UI"
+
+msgid "Zero balance"
+msgstr "صفر کردن موجودی"
+
+msgid "Zero this user's balance?"
+msgstr "موجودی این کاربر صفر شود؟"
+
+msgid "Zip support"
+msgstr "پشتیبانی zip"
+
+msgid "config.php writable"
+msgstr "config.php قابل نوشتن"
+
+msgid "crontab is not available on this server."
+msgstr "crontab روی این سرور در دسترس نیست."
+
+msgid "Text"
+msgstr "متن"
+
+msgid "User ID"
+msgstr "شناسه کاربر"
+
+msgid "Description"
+msgstr "توضیحات"
+
+msgid "Value"
+msgstr "مقدار"
+
+msgid "Output"
+msgstr "خروجی"
+
+msgid "not sent (check the admin Telegram id in settings)"
+msgstr "ارسال نشد (شناسهٔ تلگرام ادمین را در تنظیمات بررسی کنید)"
+
+msgid "text.json does not exist yet; saving creates it."
+msgstr "هنوز text.json وجود ندارد؛ با ذخیره ساخته می‌شود."
+
+msgid "{from} to {to} of {total}"
+msgstr "{from} تا {to} از {total}"
+
+msgid "Card payment"
+msgstr "پرداخت کارت‌به‌کارت"
