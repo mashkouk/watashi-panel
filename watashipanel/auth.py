@@ -301,7 +301,12 @@ def auth_before_request():
         g.__account_store = account
         # g.account_uuid = account.uuid
         g.is_admin = hutils.flask.is_admin_role(account.role)  # type: ignore
-        login_user(account, force=True)
+        # watashi: an admin who opens a user link (a subscription, a user page)
+        # in another tab keeps the admin session in this browser. Writing the
+        # user's session here used to replace _admin_id and ws_uuid, which
+        # signed the admin out of the panel on the next page.
+        if not (session.get('_admin_id') and not is_admin_path and not g.is_admin):
+            login_user(account, force=True)
         # print("loggining in")
         if not g.is_admin:
             return

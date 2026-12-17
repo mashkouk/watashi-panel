@@ -126,6 +126,20 @@ def ws_ver_key(text):
     return key
 
 
+def ws_short_version(version):
+    """watashi: a package core carries the epoch and the build tail apt adds
+    (1:1.0.20210914-0~202608130144+ee0f0a9~ubuntu24.04.1), which does not fit
+    a pill. only that shape is shortened; 1.2.6-ws2 keeps its dash."""
+    v = str(version or '').strip()
+    if ':' in v and v.split(':', 1)[0].isdigit():
+        v = v.split(':', 1)[1]
+    if '-' in v and '~' in v:
+        head = v.split('-', 1)[0]
+        if head:
+            return head
+    return v
+
+
 def ws_is_pre(installed, stable):
     """Is what is running past the stable line this panel trusts."""
     if not installed or not stable or installed == stable:
@@ -188,6 +202,9 @@ def ws_cores():
         # not to the panel. the core manager on disk may still be an older one,
         # so every field it may not send is worked out here as well.
         row['stable'] = row.get('stable') or extra.get('stable_max', '')
+        row['installed_short'] = ws_short_version(row.get('installed', ''))
+        row['tested_short'] = ws_short_version(row.get('tested', ''))
+        row['stable_short'] = ws_short_version(row.get('stable', ''))
         row['channel'] = row.get('channel') or extra.get('channel', 'stable')
         if not isinstance(row.get('pre'), bool):
             row['pre'] = ws_is_pre(row.get('installed', ''), row.get('stable', ''))
@@ -280,7 +297,8 @@ class CoreAdmin(FlaskView):
             return self._json({'ok': False, 'error': _('The vendor could not be reached.')})
         if not out or not WS_VERSION_RE.match(out):
             return self._json({'ok': False, 'error': _('The vendor did not name a version.')})
-        return self._json({'ok': True, 'name': name, 'latest': out, 'channel': channel})
+        return self._json({'ok': True, 'name': name, 'latest': out,
+                           'latest_short': ws_short_version(out), 'channel': channel})
 
     @route('change', methods=['POST'])
     def change(self):
