@@ -8,7 +8,7 @@ from .adminlte import AdminLTEModelView
 from flask_babel import lazy_gettext as _
 from wtforms.validators import Regexp
 from flask_babel import gettext as __
-from flask import request, redirect, jsonify  # type: ignore
+from flask import request, redirect, jsonify, session  # type: ignore
 from flask_admin import expose
 from watashipanel.database import db
 import uuid as uuid_mod
@@ -730,6 +730,10 @@ class AdminstratorAdmin(AdminLTEModelView):
                 if password:
                     model.password = password
                 db.session.commit()
+                if is_self:
+                    # the editor changed their own uuid: keep this session, every
+                    # other session opened for the old uuid is retired
+                    session['ws_uuid'] = str(model.uuid)
                 hutils.flask.flash(__('Admin %(name)s was saved.', name=name), 'success')
             if hutils.node.is_parent():
                 hutils.node.run_node_op_in_bg(hutils.node.parent.request_childs_to_sync)
@@ -796,6 +800,10 @@ class AdminstratorAdmin(AdminLTEModelView):
             del form.can_add_admin
 
     def after_model_change(self, form, model, is_created):
+        account = getattr(g, 'account', None)
+        if account and getattr(account, 'id', None) == model.id:
+            # the editor changed their own uuid through the admin form
+            session['ws_uuid'] = str(model.uuid)
         if hutils.node.is_parent():
             hutils.node.run_node_op_in_bg(hutils.node.parent.request_childs_to_sync)
 

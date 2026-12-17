@@ -1,5 +1,5 @@
 # watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
-from flask import render_template, request, g, redirect, jsonify
+from flask import render_template, request, g, redirect, jsonify, session
 from watashipanel.hutils.flask import hurl_for
 from flask_classful import FlaskView, route
 from flask_babel import lazy_gettext as _
@@ -286,6 +286,27 @@ class AccountAdmin(FlaskView):
         ws_csrf into, so it asks for one here before it writes."""
         return jsonify({'ok': True, 'csrf_token': ws_form_token()})
 
+    @route('/set_lang', methods=['POST'])
+    @login_required(roles={Role.super_admin, Role.admin, Role.agent, Role.custom})
+    def set_lang(self):
+        """watashi: the profile menu's language toggle, kept in step on the server.
+
+        The toggle lives in the shell and only had a cookie to work with, so
+        the account page and the settings page kept showing the old language.
+        This is the same field the account page saves, changed on its own."""
+        if not ws_signed():
+            return jsonify({'ok': False, 'msg': __('This page went stale, please reload it and try again.')}), 400
+        lang = (request.form.get('lang') or '').strip()
+        if lang not in ws_lang_labels():
+            return jsonify({'ok': False, 'msg': __('This language is not available.')}), 400
+        try:
+            current_account.lang = Lang[lang]
+            db.session.commit()
+        except BaseException as err:
+            db.session.rollback()
+            return jsonify({'ok': False, 'msg': str(err)}), 500
+        return jsonify({'ok': True})
+
     @route('/save_profile', methods=['POST'])
     @login_required(roles={Role.super_admin, Role.admin, Role.agent, Role.custom})
     def save_profile(self):
@@ -458,6 +479,7 @@ class AccountAdmin(FlaskView):
         try:
             model.uuid = str(uuid_mod.uuid4())
             db.session.commit()
+            session['ws_uuid'] = str(model.uuid)
             try:
                 fresh = watashi.get_account_panel_link(model, request.host)
             except BaseException:

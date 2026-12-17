@@ -9,6 +9,7 @@ from flask_babel import Babel
 from flask_session import Session
 
 import datetime
+import secrets
 
 from dotenv import dotenv_values
 import os
@@ -23,6 +24,36 @@ WS_SPOKEN = ('en', 'fa', 'ru', 'zh')  # watashi v12.3.49dev: ru and zh have full
 
 
 
+WS_INSECURE_SECRETS = {'', 'asdsad', 'Pl3453Ch4ng3', 'changeme', 'secret', 'dev'}
+
+
+def ws_secret_key(app):
+    # watashi v12.3.100dev: the signing key was the same short literal on every
+    # install. A configured key still wins; otherwise one is generated once and
+    # kept beside the config so restarts and workers share it.
+    configured = str(app.config.get('SECRET_KEY') or os.environ.get('SECRET_KEY') or '').strip()
+    if configured and configured not in WS_INSECURE_SECRETS:
+        return configured
+    folder = os.path.join((os.environ.get('WATASHI_CONFIG_PATH') or '/opt/watashi-manager').rstrip('/'), 'watashi-panel')
+    path = os.path.join(folder, '.secret_key')
+    try:
+        with open(path, 'r') as handle:
+            saved = handle.read().strip()
+        if len(saved) >= 32:
+            return saved
+    except OSError:
+        pass
+    key = secrets.token_urlsafe(48)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as handle:
+            handle.write(key)
+    except OSError as problem:
+        logger.warning(f'the signing key could not be saved: {problem}')
+    return key
+
+
 def init_app(app):
         from watashipanel import auth
         app.config["PREFERRED_URL_SCHEME"] = "https"
@@ -31,7 +62,7 @@ def init_app(app):
         )
         
 
-        app.secret_key="asdsad"
+        app.secret_key = ws_secret_key(app)
         app.servers = {
             'name': 'current',
             'url': '',

@@ -119,8 +119,8 @@ try {
 try {
     // watashi v12.3.43dev: the star count was asked of GitHub on every page load.
     // GitHub answers one address 60 times an hour, and from a filtered network
-    // the call only hung. It is kept for six hours now and asked when the page
-    // is idle, so it never competes with the page itself.
+    // the call only hung. It is kept for six hours now and asked only when the
+    // Star button is clicked, so a page load never waits on GitHub.
     (function () {
         var el = document.getElementById('gh-star-count');
         if (!el) { return; }
@@ -131,6 +131,7 @@ try {
         var keep = function (n, t) {
             try { localStorage.setItem(KEY, JSON.stringify({ n: n, t: t })); } catch (e) { }
         };
+        var asked = false;
         var ask = function () {
             window.fetch('https://api.github.com/repos/mn-hacker/Watashi-Manager').then(function (res) { return res.json(); }).then(function (data) {
                 if (data && typeof data.stargazers_count === 'number') {
@@ -141,7 +142,10 @@ try {
                 }
             }).catch(function () { keep(hit && hit.n, Date.now() - HOLD + 30 * 60 * 1000); });
         };
-        if (window.requestIdleCallback) { window.requestIdleCallback(ask, { timeout: 4000 }); } else { window.setTimeout(ask, 1500); }
+        var btn = el.closest ? el.closest('a') : null;
+        if (btn) {
+            btn.addEventListener('click', function () { if (!asked) { asked = true; ask(); } });
+        }
     })();
 } catch (err) { if (window.console) { console.error(err); } }
 // ---- theme switch and phone menu (was the main script of the page) ----
@@ -1367,7 +1371,21 @@ try {
         var LANG_ORDER = ['fa', 'en', 'ru', 'zh'];
         function langName(code) { return LANG_LABEL[code] || code; }
         function savedLang() {
-            try { return localStorage.getItem('watashi-lang') || 'fa'; } catch (err) { return 'fa'; }
+            // the local pick first; with none, follow the server language
+            // (cookie, then the <html lang> the page was rendered with)
+            try {
+                var pick = localStorage.getItem('watashi-lang');
+                if (pick && LANG_LABEL[pick]) { return pick; }
+            } catch (err) { /* fall through to the server language */ }
+            var code = '';
+            try {
+                var m = document.cookie.match(/(?:^|;\s*)watashi_lang=([a-z]{2})/i);
+                if (m) { code = m[1].toLowerCase(); }
+            } catch (err) { }
+            if (!LANG_LABEL[code]) {
+                try { code = (document.documentElement.getAttribute('lang') || '').slice(0, 2).toLowerCase(); } catch (err) { }
+            }
+            return LANG_LABEL[code] ? code : 'fa';
         }
         function langState() {
             var tag = document.getElementById('wsProfLangState');
@@ -1378,6 +1396,26 @@ try {
             try { localStorage.setItem('watashi-lang', next); } catch (err) { /* keep for this view only */ }
             // the server-rendered panel picks the language up from this cookie
             document.cookie = 'watashi_lang=' + next + '; path=/; max-age=31536000; SameSite=Lax';
+            // keep the account's language in step, so the account page, the
+            // settings page and the quick setup show the same choice
+            try {
+                var at = window.location.pathname.indexOf('/admin');
+                if (at >= 0) {
+                    var base = window.location.pathname.slice(0, at + 6);
+                    if (!/\/$/.test(base)) { base += '/'; }
+                    window.fetch(base + 'account-admin/csrf', { credentials: 'same-origin' })
+                        .then(function (res) { return res.json(); })
+                        .then(function (tok) {
+                            var body = new URLSearchParams({ lang: next });
+                            return window.fetch(base + 'account-admin/set_lang', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': (tok && tok.csrf_token) || '' },
+                                body: body.toString()
+                            });
+                        }).catch(function () { /* the cookie above still carries the choice */ });
+                }
+            } catch (err) { /* the cookie above still carries the choice */ }
             langState();
             // the SPA re-renders the current page in the new language; the
             // server-rendered panel needs a reload to apply the cookie

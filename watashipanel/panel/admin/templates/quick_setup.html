@@ -400,6 +400,15 @@ html[dir="rtl"] .qs-ico { transform: scaleX(-1); }
         form.addEventListener('submit', function (ev) {
             var who = ev.submitter;
             if (who && who.name === 'qs_back') { return; }
+            // the language picked here leads the panel, the profile menu and
+            // the account page: keep the shell's picks in step
+            try {
+                var sel = document.getElementById('qs-admin_lang');
+                if (sel && sel.value) {
+                    localStorage.setItem('watashi-lang', sel.value);
+                    document.cookie = 'watashi_lang=' + sel.value + '; path=/; max-age=31536000; SameSite=Lax';
+                }
+            } catch (err) { }
             var go = form.querySelector('.qs-go');
             if (!go) { return; }
             go.classList.add('busy');

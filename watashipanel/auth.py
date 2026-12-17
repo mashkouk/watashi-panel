@@ -70,6 +70,7 @@ def logout_user():
         session.pop('_user_id')
     if '_admin_id' in session:
         session.pop('_admin_id')
+    session.pop('ws_uuid', None)
 
 
 def login_user(user: AdminUser | User, remember=False, duration=None, force=False, fresh=True):
@@ -89,6 +90,9 @@ def login_user(user: AdminUser | User, remember=False, duration=None, force=Fals
     else:
         session["_user_id"] = account_id
         session.pop("_admin_id", None)
+    # watashi v12.3.99dev: the session names the uuid it was opened for, so a
+    # changed uuid retires every session that still carries the old one.
+    session["ws_uuid"] = str(user.uuid or '')
     # session["_fresh"] = fresh
     # session["_id"] = current_app.login_manager._session_identifier_generator()  # type: ignore
 
@@ -185,6 +189,8 @@ def login_by_uuid(uuid,password:str, is_admin: bool)->bool:
     account = get_account_by_uuid(uuid, is_admin)
     if not account:
         return False
+    # watashi v12.3.100dev: a passworded account always needs its password,
+    # while an account with no password keeps entering by its uuid link alone.
     if account.password!=password:
         return False
     return login_user(account, force=True)
@@ -218,25 +224,31 @@ def auth_before_request():
             logout_user()
             return redirect(hurl_for('common_bp.LoginView:index', next=request.path))
 
-        # watashi v12.3.77dev: a panel link is the address of a panel — whoever
-        # opens it, its account takes over the session with its own permissions,
-        # whatever the previous session held. The two rules this replaces each
-        # fixed one scenario and re-created the other: a signed-in admin session
-        # outranking the uuid kept the owner inside their own panel when they
-        # opened another account's link, and a passworded link throwing a
-        # stranger to the sign in page read to the owner as "the agent sees
-        # everything". Neither guard is missed: a username+password sign in
-        # always lands on a uuid-less address (login.py redirects to
-        # /{proxy_path}/), so it is never undone here, and an unknown uuid above
-        # still never touches the session.
-        # an api call (telegram webhook, external client) is not a panel visit:
-        # the uuid link must serve it instead of bouncing it to /admin/
+        # watashi v12.3.99dev: the admin uuid link is the address of the panel,
+        # not its key. Opening it used to sign the owner in with no password
+        # asked, so anyone holding a copied link, a backup or a browser history
+        # entry was the super admin. The visitor is sent to the sign in page
+        # with the uuid filled in and still has to type the password; only a
+        # session that already belongs to this very account skips the form.
+        # An api call (telegram webhook, external client) is not a panel visit:
+        # the uuid link still serves it instead of bouncing it to /admin/.
         if is_admin_path and not hutils.flask.is_api_call(request.path):
-            next_url = request.url
-            next_url = next_url.replace(f'/{g.uuid}/', '/admin/')
-            next_url = next_url.replace("/admin/admin/", '/admin/')
-            if request.is_secure:
-                next_url = next_url.replace("http://", "https://")
+            stored_uuid = session.get('ws_uuid')
+            same_session = (session.get('_admin_id') == account.get_id()
+                            and (not stored_uuid or stored_uuid == str(account.uuid)))
+            # watashi v12.3.100dev: an account whose password was cleared on
+            # the server has no password to ask for; its uuid link opens the
+            # panel directly.
+            passwordless = not (getattr(account, 'password', '') or '').strip()
+            if same_session or passwordless:
+                next_url = request.url
+                next_url = next_url.replace(f'/{g.uuid}/', '/admin/')
+                next_url = next_url.replace("/admin/admin/", '/admin/')
+                if request.is_secure:
+                    next_url = next_url.replace("http://", "https://")
+            else:
+                logout_user()
+                return redirect(hurl_for('common_bp.LoginView:index', user=str(g.uuid)))
 
     elif apikey := (request.headers.get(API_KEY_HEADER) or request.headers.get(LEGACY_API_KEY_HEADER)):
         account = get_account_by_api_key(apikey, is_admin_path)
@@ -257,8 +269,12 @@ def auth_before_request():
         uname = request.authorization.username
         pword = request.authorization.password
         if not pword:
-            # print("NO PASSWORD so it is uuid")
-            account = get_account_by_uuid(uname, is_admin_path)
+            # watashi v12.3.100dev: a passwordless uuid header is only the api
+            # credential; it must not open the admin panel around the form.
+            if is_admin_path and not hutils.flask.is_api_call(request.path):
+                account = None
+            else:
+                account = get_account_by_uuid(uname, is_admin_path)
         else:
             account = AdminUser.by_username_password(uname, pword) if is_admin_path else User.by_username_password(uname, pword)
         if not account:
@@ -269,10 +285,16 @@ def auth_before_request():
         account = User.by_id(int(session_user.split("_")[1]))  # type: ignore
         if not account:
             return logout_redirect()
+        stored_uuid = session.get('ws_uuid')
+        if stored_uuid and stored_uuid != str(account.uuid):
+            return logout_redirect()
     elif (session_admin := session.get('_admin_id')) and is_admin_path:
         # print('session_admin', session_admin)
         account = AdminUser.by_id(int(session_admin.split("_")[1]))  # type: ignore
         if not account:
+            return logout_redirect()
+        stored_uuid = session.get('ws_uuid')
+        if stored_uuid and stored_uuid != str(account.uuid):
             return logout_redirect()
 
     if account:

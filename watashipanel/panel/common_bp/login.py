@@ -32,6 +32,17 @@ def ws_is_uuid(text):
     return bool(WS_UUID_SHAPE.match((text or '').strip()))
 
 
+def ws_safe_target(target):
+    # watashi v12.3.100dev: a redirect stays inside this panel. An outside
+    # address in ?redirect= or ?next= used to be sent on without a look.
+    target = (target or '').strip()
+    if not target.startswith('/') or target.startswith('//'):
+        return None
+    if '\\' in target or any(ord(ch) < 32 for ch in target):
+        return None
+    return target
+
+
 def ws_brand_title():
     return (hconfig(ConfigEnum.branding_title) or '').strip() or 'Watashi Manager'
 
@@ -306,6 +317,7 @@ class LoginView(FlaskView):
 
             # abort(401, "Unauthorized1")
 
+        redirect_arg = ws_safe_target(redirect_arg)
         if redirect_arg:
             return redirect(redirect_arg)
         if hutils.flask.is_admin_proxy_path() and hutils.flask.is_admin_role(current_account.role):
@@ -396,12 +408,12 @@ class LoginView(FlaskView):
     @ route("/l")
     def basic(self, path=None):
         if path:
-            redirect_arg = f"/{g.proxy_path}/{path}"
+            redirect_arg = ws_safe_target(f"/{g.proxy_path}/{path}")
         else:
-            redirect_arg = request.args.get('next')
+            redirect_arg = ws_safe_target(request.args.get('next'))
 
         if not current_account or (not request.headers.get('Authorization')):
-            username = request.authorization.username if request.authorization else g.uuid
+            username = (request.authorization.username if request.authorization else g.uuid) or ''
 
             loginurl = hurl_for('common_bp.LoginView:index', next=redirect_arg, user=username)
             if g.user_agent['is_browser'] and request.headers.get('Authorization') or (current_account and len(username) > 0 and current_account.username != username):

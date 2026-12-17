@@ -11,6 +11,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import subprocess
@@ -220,6 +221,12 @@ def _check_inputs(data, need_db=True, need_public=True):
         }
         if not db['user']:
             raise InstallError('Enter the MySQL user.')
+        if not re.match(r'^[A-Za-z0-9_]+$', db['name']):
+            raise InstallError('The database name may only contain letters, digits and _.')
+        if not re.match(r'^[A-Za-z0-9_.:-]+$', db['host']):
+            raise InstallError('The database host has an unexpected character.')
+        if not re.match(r'^[A-Za-z0-9_.-]+$', db['user']):
+            raise InstallError('The database user has an unexpected character.')
     return token, admin_id, public_url, db
 
 
@@ -354,8 +361,8 @@ def _ssh_run(data, command, stdin_data=None, timeout=240):
 def ssh_install(data, save_connection):
     token, admin_id, public_url, db = _check_inputs(data)
     install_dir = _val(data, 'install_dir', '/var/www/watashi-bot') or '/var/www/watashi-bot'
-    if not install_dir.startswith('/'):
-        raise InstallError('The install path must be absolute.')
+    if not re.match(r'^/[A-Za-z0-9_./-]+$', install_dir) or '..' in install_dir.split('/'):
+        raise InstallError('The install path must be an absolute path without spaces or special characters.')
     try:
         port = int(_val(data, 'web_port', str(DEFAULT_PORT)) or DEFAULT_PORT)
     except ValueError:
@@ -374,8 +381,8 @@ def ssh_install(data, save_connection):
             pack = fh.read()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    _ssh_run(data, 'mkdir -p ' + _php_quote(install_dir) + ' && rm -rf ' + _php_quote(install_dir + '/.git'))
-    _ssh_run(data, 'tar xzf - -C ' + _php_quote(install_dir), stdin_data=pack)
+    _ssh_run(data, 'mkdir -p ' + shlex.quote(install_dir) + ' && rm -rf ' + shlex.quote(install_dir + '/.git'))
+    _ssh_run(data, 'tar xzf - -C ' + shlex.quote(install_dir), stdin_data=pack)
     db_user, db_pass = db['user'], db['pass']
     hash_token = secrets.token_hex(24)
     username = _bot_username(token)
@@ -385,15 +392,15 @@ def ssh_install(data, save_connection):
         "<?php $p=new PDO('mysql:host=%s','%s','%s'); "
         "$p->exec('CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');"
         "echo 'DBOK';\n"
-    ) % (db['host'], db['user'], _php_quote(db['pass']), db['name'])
+    ) % (_php_quote(db['host']), _php_quote(db['user']), _php_quote(db['pass']), db['name'])
     # execute the database creation and table build on the remote host
     setup_b64 = __import__('base64').b64encode(setup.encode()).decode()
     _ssh_run(data, 'printf %%s ' + setup_b64 + ' | base64 -d > /tmp/ws_db.php && php /tmp/ws_db.php && rm -f /tmp/ws_db.php')
     import base64
-    _ssh_run(data, 'cat > ' + _php_quote(install_dir + '/config.php'), stdin_data=cfg.encode())
-    _ssh_run(data, 'cat > ' + _php_quote(install_dir + '/api/hash.txt'), stdin_data=hash_token.encode())
-    _ssh_run(data, 'grep -q "server_update" ' + _php_quote(install_dir + '/api/manage.php') + ' 2>/dev/null || cat > ' + _php_quote(install_dir + '/api/manage.php'), stdin_data=_manager_php())
-    out = _ssh_run(data, 'cd ' + _php_quote(install_dir) + ' && php table.php')
+    _ssh_run(data, 'cat > ' + shlex.quote(install_dir + '/config.php'), stdin_data=cfg.encode())
+    _ssh_run(data, 'cat > ' + shlex.quote(install_dir + '/api/hash.txt'), stdin_data=hash_token.encode())
+    _ssh_run(data, 'grep -q "server_update" ' + shlex.quote(install_dir + '/api/manage.php') + ' 2>/dev/null || cat > ' + shlex.quote(install_dir + '/api/manage.php'), stdin_data=_manager_php())
+    out = _ssh_run(data, 'cd ' + shlex.quote(install_dir) + ' && php table.php')
     if len(out) > 100000:
         pass
     import MySQLdb  # noqa: F401  (panel env has it; remote insert runs over ssh)
@@ -407,7 +414,7 @@ def ssh_install(data, save_connection):
         'printf "[Unit]\\nDescription=Watashi bot\\nAfter=network.target mysql.service\\n[Service]\\nWorkingDirectory=%s\\nExecStart=/usr/bin/php -S 0.0.0.0:%s -t %s\\nRestart=always\\n[Install]\\nWantedBy=multi-user.target\\n" > /etc/systemd/system/watashi-bot.service && '
         'systemctl daemon-reload && systemctl enable --now watashi-bot.service; '
         'else cd %s && (nohup php -S 0.0.0.0:%s -t %s >/tmp/watashi-bot.log 2>&1 &) ; fi; echo STARTED'
-    ) % (install_dir, port, install_dir, _php_quote(install_dir), port, install_dir)
+    ) % (install_dir, port, install_dir, shlex.quote(install_dir), port, install_dir)
     _ssh_run(data, start)
     result = _finish_install(token, admin_id, public_url, db_user, db['name'], hash_token)
     result['install_dir'] = install_dir
