@@ -292,14 +292,13 @@ class LoginView(FlaskView):
         force_arg = request.args.get('force')
         redirect_arg = request.args.get('redirect')
         username_arg = request.args.get('user') or ''
-        # watashi v12.2.60: force=1 means "show me the door". It used to be read
-        # into a variable and then ignored, so a session that could not be
-        # served here was handed to a page that bounced straight back to this
-        # address, and the browser walked that circle until it gave up with
-        # ERR_TOO_MANY_REDIRECTS. The session is dropped here instead.
+        # watashi v12.3.86dev: force=1 no longer ends a session. Guards stopped
+        # sending signed in accounts here (they are denied instead), so a
+        # forced visit with a live session is an admin who asked for the door
+        # while signed in: the usual rules below hand them the dashboard.
+        # The old logout here turned every denied page into a full sign out.
         if force_arg and current_account:
-            logout_user()
-            ws_door_log('a forced visit dropped a session that could not be served here')
+            ws_door_log('a forced visit from a signed in account, session kept')
         if not current_account:
             form=LoginForm()
             form.secret_textbox.data=form.secret_textbox.data or username_arg

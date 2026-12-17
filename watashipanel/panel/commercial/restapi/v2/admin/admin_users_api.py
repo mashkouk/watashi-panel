@@ -10,7 +10,7 @@ from watashipanel.models import AdminUser
 
 
 class AdminUsersApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent, Role.custom})]
 
     @app.output(AdminSchema(many=True))  # type: ignore
     def get(self):

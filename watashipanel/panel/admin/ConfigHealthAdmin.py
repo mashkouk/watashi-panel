@@ -131,8 +131,9 @@ def ws_worker(app, user, timeout, only):
 class ConfigHealthAdmin(FlaskView):
     """Config Health: every config, driven by the core that can run it."""
 
-    # the same door the cores and the nodes pages keep.
-    decorators = [login_required({Role.super_admin, Role.custom})]
+    # the same door the cores and the nodes pages keep. admin owns the
+    # proxies capability (v12.3.86dev), so this page serves that role too.
+    decorators = [login_required({Role.super_admin, Role.admin, Role.custom})]
 
     def index(self):
         state = ws_snapshot()

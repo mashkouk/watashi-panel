@@ -111,7 +111,9 @@ def init_app(app):
         
         app.config['SESSION_REDIS'] = redis.from_url(os.environ['REDIS_URI_MAIN'])
         app.config['SESSION_PERMANENT'] = True
-        app.config['PERMANENT_SESSION_LIFETIME'] = datetime.timedelta(days=10)
+        # watashi v12.3.86dev: a month, renewed on every request — an admin is
+        # signed out by their own hand only.
+        app.config['PERMANENT_SESSION_LIFETIME'] = datetime.timedelta(days=30)
         app.security_schemes = {  # equals to use config SECURITY_SCHEMES
             'Watashi-API-Key': {
                 'type': 'apiKey',

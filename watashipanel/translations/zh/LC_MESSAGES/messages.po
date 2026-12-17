@@ -6,15 +6,16 @@ msgstr ""
 "POT-Creation-Date: 2026-07-01 03:05+0330\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: zh\n"
 "Language-Team: zh <LL@li.org>\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Language: zh\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.16.0\n"
 
-msgid "[Admin only visible message:] You can change this message from settings"
+msgid ""
+"[Admin only visible message:] You can change this message from settings"
 msgstr "[管理员专用消息]：可通过设置自定义。"
 
 #, python-format
@@ -58,7 +59,8 @@ msgstr "<a href=\"%(user_link)s\"> %(user)s</a>"
 msgid "Access Denied!"
 msgstr "拒绝访问"
 
-msgid "Access log not found. Make sure access logging is enabled in xray config."
+msgid ""
+"Access log not found. Make sure access logging is enabled in xray config."
 msgstr "未找到访问日志。请确认 xray 配置中已启用访问日志。"
 
 msgid "Actions"
@@ -935,7 +937,9 @@ msgid "admin.define_mode"
 msgstr "🥇🥈🥉 定义管理模式"
 
 msgid "admin.incomplete_setup_warning"
-msgstr "看来你还没有完全安装系统。 <a class='btn btn-success' href='%(quick_setup)s'>单击此处</a>完成设置。"
+msgstr ""
+"看来你还没有完全安装系统。 <a class='btn btn-success' "
+"href='%(quick_setup)s'>单击此处</a>完成设置。"
 
 msgid "admin.menu.api"
 msgstr "应用程序编程接口"
@@ -1313,7 +1317,9 @@ msgid "config.cdn_forced_host.label"
 msgstr "🔂 强制配置使用以下 IP"
 
 msgid "config.cloudflare.description"
-msgstr "请按照<a href='https://watashi.cyou' target='_blank'>说明</a>并粘贴 Cloudflare API 密钥"
+msgstr ""
+"请按照<a href='https://watashi.cyou' target='_blank'>说明</a>并粘贴 Cloudflare API "
+"密钥"
 
 msgid "config.cloudflare.label"
 msgstr "🔑 Cloudflare API"
@@ -1477,13 +1483,16 @@ msgid "config.hwid_limit_default.label"
 msgstr "📱 默认最大设备数"
 
 msgid "config.hwid_limit_enable.description"
-msgstr "为每个用户启用设备（HWID）数量限制。需要能发送设备 ID 的客户端（如 Happ、v2RayTun、V2Box Pro）。超出限制的设备将无法获取订阅（404）。"
+msgstr ""
+"为每个用户启用设备（HWID）数量限制。需要能发送设备 ID 的客户端（如 Happ、v2RayTun、V2Box "
+"Pro）。超出限制的设备将无法获取订阅（404）。"
 
 msgid "config.hwid_limit_enable.label"
 msgstr "🔒 启用设备限制"
 
 msgid "config.hysteria.description"
-msgstr "Hysteria 是一款功能齐全的代理和中继工具，针对有损、不稳定的连接（例如卫星网络、拥挤的公共 Wi-Fi、从中国连接到国外服务器）进行了优化"
+msgstr ""
+"Hysteria 是一款功能齐全的代理和中继工具，针对有损、不稳定的连接（例如卫星网络、拥挤的公共 Wi-Fi、从中国连接到国外服务器）进行了优化"
 
 msgid "config.hysteria.label"
 msgstr "Hysteria"
@@ -1628,7 +1637,9 @@ msgid "config.mux_brutal_up_mbps.label"
 msgstr "⬆️ MUX Brutal 上传 (mbps)"
 
 msgid "config.mux_enable.description"
-msgstr "Mux 需要兼容的客户端。Hiddify Next 和 Singbox 中的 Mux 与 XRay 不兼容。 <a href=\"https://watashi.cyou\" target=\"_blank\">（阅读更多）</a>"
+msgstr ""
+"Mux 需要兼容的客户端。Hiddify Next 和 Singbox 中的 Mux 与 XRay 不兼容。 <a "
+"href=\"https://watashi.cyou\" target=\"_blank\">（阅读更多）</a>"
 
 msgid "config.mux_enable.label"
 msgstr "Ⓜ️ MUX（⚠️ 与某些客户端不兼容）"
@@ -1895,7 +1906,9 @@ msgid "config.shadowsocks.label"
 msgstr "Shadowsocks"
 
 msgid "config.shadowsocks2022_enable.description"
-msgstr "Shadowsocks 2022 是一种用于 TCP 和 UDP 流量的安全代理协议。代理流量与随机字节流无法区分，因此可以绕过依赖 DPI（深度数据包检测）的防火墙和互联网审查程序"
+msgstr ""
+"Shadowsocks 2022 是一种用于 TCP 和 UDP 流量的安全代理协议。代理流量与随机字节流无法区分，因此可以绕过依赖 "
+"DPI（深度数据包检测）的防火墙和互联网审查程序"
 
 msgid "config.shadowsocks2022_enable.label"
 msgstr "⭕️ Shadowsocks 2022"
@@ -1913,7 +1926,9 @@ msgid "config.shadowsocks2022_port.label"
 msgstr "↔️ Shadowsocks 2022 端口"
 
 msgid "config.shadowtls.description"
-msgstr "向防火墙公开真实的 tls 握手的代理。<inlang-LineFeed><inlang-LineFeed>它的工作原理类似于 Trojan，但不需要签名证书。防火墙将看到具有您选择的有效证书的真实 tls 握手。"
+msgstr ""
+"向防火墙公开真实的 tls 握手的代理。<inlang-LineFeed><inlang-LineFeed>它的工作原理类似于 "
+"Trojan，但不需要签名证书。防火墙将看到具有您选择的有效证书的真实 tls 握手。"
 
 msgid "config.shadowtls.label"
 msgstr "ShadowTLS"
@@ -1973,7 +1988,9 @@ msgid "config.ssfaketls_fakedomain.label"
 msgstr "🌍 SS FakeTLS 假域名"
 
 msgid "config.ssh.description"
-msgstr "ℹ️ SSH 代理，也称为 SSH 隧道或 SSH 端口转发，是一种通过不安全网络在两台计算机之间创建安全通信通道的安全方法。我们有一个与 ssh 服务器完全不同的特定应用程序，无法执行任何命令"
+msgstr ""
+"ℹ️ SSH 代理，也称为 SSH 隧道或 SSH 端口转发，是一种通过不安全网络在两台计算机之间创建安全通信通道的安全方法。我们有一个与 ssh "
+"服务器完全不同的特定应用程序，无法执行任何命令"
 
 msgid "config.ssh.label"
 msgstr "SSH 代理"
@@ -2093,7 +2110,9 @@ msgid "config.sub_full_singbox_enable.label"
 msgstr "config.sub_full_singbox_enable.label"
 
 msgid "config.sub_full_xray_json_enable.description"
-msgstr "XRay 全链路为 XRay 特定设置提供了全面的配置选项。这包括支持 XRay 协议的应用程序（例如 v2rayNG）中的自定义分段和多路复用 (mux)，以便对 XRay 代理设置进行精细控制。"
+msgstr ""
+"XRay 全链路为 XRay 特定设置提供了全面的配置选项。这包括支持 XRay 协议的应用程序（例如 v2rayNG）中的自定义分段和多路复用 "
+"(mux)，以便对 XRay 代理设置进行精细控制。"
 
 msgid "config.sub_full_xray_json_enable.label"
 msgstr "⚙️ XRay 完整配置链接"
@@ -2143,7 +2162,8 @@ msgid "config.telegram_fakedomain.label"
 msgstr "📺 Telegram 假域名"
 
 msgid "config.telegram_lib.description"
-msgstr "您可以在不同的 Telegram 库之间切换。请注意，只有Python可以在所有服务器上运行，其他服务器可能会出现一些问题。更改后测试代理。"
+msgstr ""
+"您可以在不同的 Telegram 库之间切换。请注意，只有Python可以在所有服务器上运行，其他服务器可能会出现一些问题。更改后测试代理。"
 
 msgid "config.telegram_lib.label"
 msgstr "🔢 Telegram 代理库"
@@ -2155,7 +2175,9 @@ msgid "config.tls.label"
 msgstr "TLS 设置"
 
 msgid "config.tls_fragment_enable.description"
-msgstr "在某些情况下，它可以绕过 SNI 黑名单系统。 <a href=\"https://watashi.cyou\" target=\"_blank\">（阅读更多）</a>"
+msgstr ""
+"在某些情况下，它可以绕过 SNI 黑名单系统。 <a href=\"https://watashi.cyou\" "
+"target=\"_blank\">（阅读更多）</a>"
 
 msgid "config.tls_fragment_enable.label"
 msgstr "⏯ TLS Fragment"
@@ -2330,13 +2352,17 @@ msgid "config.warp_sites.label"
 msgstr "🆚 其他 WARP 站点"
 
 msgid "config.wireguard.description"
-msgstr "WireGuard 是一种轻量级的基于 UDP 的协议，以其简单、高效和强大的安全性而闻名。它提供快速设置、透明代码，并因其在各种操作系统中的易用性而广受欢迎"
+msgstr ""
+"WireGuard 是一种轻量级的基于 UDP "
+"的协议，以其简单、高效和强大的安全性而闻名。它提供快速设置、透明代码，并因其在各种操作系统中的易用性而广受欢迎"
 
 msgid "config.wireguard.label"
 msgstr "🐉 WireGuard"
 
 msgid "config.wireguard_enable.description"
-msgstr "WireGuard 是基于 UDP 的协议。（⚠️ 它在<a href=\"https://github.com/hiddify/hiddify-next\" target=\"_blank\">Hiddify Next</a>中运行）"
+msgstr ""
+"WireGuard 是基于 UDP 的协议。（⚠️ 它在<a href=\"https://github.com/hiddify/hiddify-"
+"next\" target=\"_blank\">Hiddify Next</a>中运行）"
 
 msgid "config.wireguard_enable.label"
 msgstr "启用 WireGuard"
@@ -2417,7 +2443,8 @@ msgid "domain.changed_in_domain_warning"
 msgstr "⚠️ 您的域名已更改。请不要忘记复制管理链接，否则您将无法再访问面板"
 
 msgid "domain.description"
-msgstr "请仔细、正确地填写此字段。否则，代理将会遇到问题。请访问<a href='https://watashi.cyou'>帮助</a>了解如何创建子域。"
+msgstr ""
+"请仔细、正确地填写此字段。否则，代理将会遇到问题。请访问<a href='https://watashi.cyou'>帮助</a>了解如何创建子域。"
 
 msgid "domain.domain"
 msgstr "领域"
@@ -2623,7 +2650,10 @@ msgid "see the log in the bellow screen"
 msgstr "📑 查看以下屏幕中的日志"
 
 msgid "serverssh.password-login.warning"
-msgstr "您的服务器很容易受到滥用，因为您的 SSH 中启用了密码身份验证。为了保护您的服务器，请切换到密钥身份验证机制并关闭PasswordAuthentication。<a href='https://watashi.cyou'>阅读更多...</a>"
+msgstr ""
+"您的服务器很容易受到滥用，因为您的 SSH "
+"中启用了密码身份验证。为了保护您的服务器，请切换到密钥身份验证机制并关闭PasswordAuthentication。<a "
+"href='https://watashi.cyou'>阅读更多...</a>"
 
 msgid "singbox: ssh"
 msgstr "歌手盒：SSH"
@@ -2891,7 +2921,20 @@ msgid "user.home.tool.all-configs"
 msgstr "所有配置"
 
 msgid "user.home.tool.doh.help"
-msgstr "<h4>在浏览器上配置 DoH</h4><inlang-LineFeed>有多种浏览器兼容 DNS over HTTPS (DoH)。此协议允许<inlang-LineFeed>您对与 1.1.1.1 的连接进行加密，以保护您的 DNS 查询免受隐私入侵和篡改。<inlang-LineFeed><inlang-LineFeed>某些浏览器可能已经启用此设置。<inlang-LineFeed><br /><inlang-LineFeed><h5> ​​Mozilla Firefox</h5><inlang-LineFeed>选择<b>菜单</b>按钮 &gt;<b>设置</b>。在常规菜单中，向下滚动以访问<b>网络设置</b>。选择<b>设置</b>。选择<b>启用 HTTPS 上的 DNS</b> 。<inlang-LineFeed><br /><inlang-LineFeed>​<h5>谷歌浏览器</h5><inlang-LineFeed>选择浏览器中的<b>三点</b>菜单 &gt;<b>设置</b>。<inlang-LineFeed>选择<b>“隐私和安全”</b> &gt;“<b>安全”</b> 。<inlang-LineFeed>向下滚动并启用<b>使用安全 DNS</b> 。<inlang-LineFeed><br /><inlang-LineFeed><h5>​​微软 Edge</h5><inlang-LineFeed>选择浏览器中的<b>三点</b>菜单 &gt;<b>设置</b>。<inlang-LineFeed>选择<b>“隐私”、“搜索”和服务</b>，然后向下滚动到<b>“安全”</b> 。<inlang-LineFeed>启用<b>使用安全 DNS</b> 。<inlang-LineFeed>选择选择服务提供商。"
+msgstr ""
+"<h4>在浏览器上配置 DoH</h4><inlang-LineFeed>有多种浏览器兼容 DNS over HTTPS "
+"(DoH)。此协议允许<inlang-LineFeed>您对与 1.1.1.1 的连接进行加密，以保护您的 DNS "
+"查询免受隐私入侵和篡改。<inlang-LineFeed><inlang-LineFeed>某些浏览器可能已经启用此设置。<inlang-"
+"LineFeed><br /><inlang-LineFeed><h5> ​​Mozilla Firefox</h5><inlang-"
+"LineFeed>选择<b>菜单</b>按钮 "
+"&gt;<b>设置</b>。在常规菜单中，向下滚动以访问<b>网络设置</b>。选择<b>设置</b>。选择<b>启用 HTTPS 上的 DNS</b>"
+" 。<inlang-LineFeed><br /><inlang-LineFeed>​<h5>谷歌浏览器</h5><inlang-"
+"LineFeed>选择浏览器中的<b>三点</b>菜单 &gt;<b>设置</b>。<inlang-LineFeed>选择<b>“隐私和安全”</b> "
+"&gt;“<b>安全”</b> 。<inlang-LineFeed>向下滚动并启用<b>使用安全 DNS</b> 。<inlang-"
+"LineFeed><br /><inlang-LineFeed><h5>​​微软 Edge</h5><inlang-"
+"LineFeed>选择浏览器中的<b>三点</b>菜单 &gt;<b>设置</b>。<inlang-"
+"LineFeed>选择<b>“隐私”、“搜索”和服务</b>，然后向下滚动到<b>“安全”</b> 。<inlang-"
+"LineFeed>启用<b>使用安全 DNS</b> 。<inlang-LineFeed>选择选择服务提供商。"
 
 msgid "user.home.tool.doh.title"
 msgstr "HTTPS 上的 DNS"
@@ -2968,7 +3011,9 @@ msgid "user.user_links"
 msgstr "用户链接"
 
 msgid "vpn.notallowed"
-msgstr "请不要使用 VPN 访问此页面。您需要从国家/地区 %(expected_country)s 访问，但您当前正在从 %(your_country)s 访问。"
+msgstr ""
+"请不要使用 VPN 访问此页面。您需要从国家/地区 %(expected_country)s 访问，但您当前正在从 %(your_country)s "
+"访问。"
 
 msgid "weekly"
 msgstr "📅每周"
@@ -3241,7 +3286,9 @@ msgid "No data yet"
 msgstr "暂无数据"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Check the tunnel service and firewall on the relay server and make sure port 443 (and port 80 for SSL) are forwarded to this server."
+msgid ""
+"Check the tunnel service and firewall on the relay server and make sure port"
+" 443 (and port 80 for SSL) are forwarded to this server."
 msgstr "请检查中转服务器上的隧道服务和防火墙，确保端口 443（以及 SSL 所需的端口 80）已转发到此服务器。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
@@ -3249,11 +3296,18 @@ msgid "Nothing answered TLS on port 443"
 msgstr "443 端口上没有任何 TLS 响应"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Port 443 on the relay server answers with a different certificate than the one on this server. If you recently moved the panel to a new server, the tunnel on the relay server is still pointing to the old server IP, or the relay server is terminating TLS itself."
-msgstr "中转服务器的 443 端口使用了与此服务器不同的证书响应。如果面板最近迁移到新服务器，可能是中转服务器上的隧道仍指向旧 IP，或中转服务器自行终结了 TLS。"
+msgid ""
+"Port 443 on the relay server answers with a different certificate than the "
+"one on this server. If you recently moved the panel to a new server, the "
+"tunnel on the relay server is still pointing to the old server IP, or the "
+"relay server is terminating TLS itself."
+msgstr ""
+"中转服务器的 443 端口使用了与此服务器不同的证书响应。如果面板最近迁移到新服务器，可能是中转服务器上的隧道仍指向旧 IP，或中转服务器自行终结了 "
+"TLS。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Port 443 on the relay server forwards traffic to this server as expected."
+msgid ""
+"Port 443 on the relay server forwards traffic to this server as expected."
 msgstr "中转服务器的 443 端口按预期将流量转发到此服务器。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
@@ -3261,12 +3315,22 @@ msgid "Port 443 on the relay server is not responding"
 msgstr "中转服务器的 443 端口无响应"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Port 443 on the relay server is not responding, and port 80 is not forwarded to this server either. Fix the tunnel on the relay server so ports 443 and 80 reach this server, then ask again."
-msgstr "中转服务器的 443 端口无响应，端口 80 也未转发到此服务器。请修复中转服务器上的隧道，使 443 和 80 端口能到达此服务器，然后再申请。"
+msgid ""
+"Port 443 on the relay server is not responding, and port 80 is not forwarded"
+" to this server either. Fix the tunnel on the relay server so ports 443 and "
+"80 reach this server, then ask again."
+msgstr ""
+"中转服务器的 443 端口无响应，端口 80 也未转发到此服务器。请修复中转服务器上的隧道，使 443 和 80 端口能到达此服务器，然后再申请。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Port 443 on the relay server reaches this server, but validation over port 443 did not succeed and port 80 is not forwarded from the relay server to this server. Forward TCP port 80 from the relay server to this server as well, then ask again."
-msgstr "中转服务器的 443 端口能到达此服务器，但通过 443 的验证未成功，且 80 端口未从中转服务器转发。请将中转服务器的 TCP 80 端口也转发到此服务器，然后再申请。"
+msgid ""
+"Port 443 on the relay server reaches this server, but validation over port "
+"443 did not succeed and port 80 is not forwarded from the relay server to "
+"this server. Forward TCP port 80 from the relay server to this server as "
+"well, then ask again."
+msgstr ""
+"中转服务器的 443 端口能到达此服务器，但通过 443 的验证未成功，且 80 端口未从中转服务器转发。请将中转服务器的 TCP 80 "
+"端口也转发到此服务器，然后再申请。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
 msgid "The SSL certificate expires soon"
@@ -3285,23 +3349,35 @@ msgid "The SSL certificate is self-signed"
 msgstr "SSL 证书为自签名"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "The relay server is answering on port 443 with another server’s certificate (not forwarding traffic to this server). If you moved the panel to a new server, update the tunnel target IP on the relay server to this server’s IP and forward ports 80 and 443, then ask again."
-msgstr "中转服务器在 443 端口上使用另一个服务器的证书响应（未将流量转发到此服务器）。如果面板已迁移到新服务器，请将中转服务器上隧道的目标 IP 更新为此服务器的 IP，并转发 80 和 443 端口，然后再申请。"
+msgid ""
+"The relay server is answering on port 443 with another server’s certificate "
+"(not forwarding traffic to this server). If you moved the panel to a new "
+"server, update the tunnel target IP on the relay server to this server’s IP "
+"and forward ports 80 and 443, then ask again."
+msgstr ""
+"中转服务器在 443 端口上使用另一个服务器的证书响应（未将流量转发到此服务器）。如果面板已迁移到新服务器，请将中转服务器上隧道的目标 IP "
+"更新为此服务器的 IP，并转发 80 和 443 端口，然后再申请。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
 msgid "The relay tunnel does not point to this server"
 msgstr "中转隧道未指向此服务器"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "This domain is set to Relay mode, but its DNS record points to this server itself instead of the relay server."
+msgid ""
+"This domain is set to Relay mode, but its DNS record points to this server "
+"itself instead of the relay server."
 msgstr "此域名设置为 Relay 模式，但其 DNS 记录指向此服务器本身而不是中转服务器。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "This server could not complete a TLS handshake with the relay server on port 443, so the tunnel is down or port 443 is closed on the relay."
+msgid ""
+"This server could not complete a TLS handshake with the relay server on port"
+" 443, so the tunnel is down or port 443 is closed on the relay."
 msgstr "此服务器无法与中转服务器在 443 端口完成 TLS 握手——隧道已断开或中转服务器的 443 端口被关闭。"
 
 # watashi v12.3.47b: relay tunnel and ssl diagnostics
-msgid "Update the tunnel destination IP on the relay server to point to this server, then check again."
+msgid ""
+"Update the tunnel destination IP on the relay server to point to this "
+"server, then check again."
 msgstr "请更新中转服务器上隧道的目标 IP，使其指向此服务器，然后再次检查。"
 
 #. watashi v12.3.49dev quick-setup fill
@@ -3345,7 +3421,8 @@ msgid "Password"
 msgstr "密码"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "Pick the language of the panel and the country your users dial in from."
+msgid ""
+"Pick the language of the panel and the country your users dial in from."
 msgstr "选择面板语言以及用户接入所在的国家/地区。"
 
 #. watashi v12.3.49dev quick-setup fill
@@ -3373,23 +3450,33 @@ msgid "Step @N@ of @T@"
 msgstr "第 @N@ 步，共 @T@ 步"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "The direct domain has to point at this server. A CDN domain is optional and must point somewhere else."
+msgid ""
+"The direct domain has to point at this server. A CDN domain is optional and "
+"must point somewhere else."
 msgstr "直连域名必须指向此服务器。CDN 域名可选，且必须指向别处。"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "The last step installs the services again, so it takes a few minutes. Do not close this page while it works."
+msgid ""
+"The last step installs the services again, so it takes a few minutes. Do not"
+" close this page while it works."
 msgstr "最后一步会重新安装服务，需要几分钟。工作进行中请不要关闭此页面。"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "This password guards the whole panel. Eight characters is the floor, longer is better."
+msgid ""
+"This password guards the whole panel. Eight characters is the floor, longer "
+"is better."
 msgstr "此密码保护整个面板。至少八个字符，越长越好。"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "This wizard runs once. Everything you pick here can be changed later from the panel."
+msgid ""
+"This wizard runs once. Everything you pick here can be changed later from "
+"the panel."
 msgstr "此向导只运行一次。此处选择的所有内容之后都可以在面板中更改。"
 
 #. watashi v12.3.49dev quick-setup fill
-msgid "Turn on only the protocols you plan to hand out. Whatever is off here stays off on the server as well."
+msgid ""
+"Turn on only the protocols you plan to hand out. Whatever is off here stays "
+"off on the server as well."
 msgstr "只开启你打算分发的协议。此处未开启的协议在服务器上也将保持关闭。"
 
 #. watashi v12.3.49dev quick-setup fill
@@ -3442,7 +3529,8 @@ msgid "config.block_social.label"
 msgstr "📵 拦截社交媒体"
 
 msgid "config.ech_config.description"
-msgstr "ECH 的 DNS 配置。格式：server+dns，例如 cloudflare-ech.com+https://8.8.8.8/dns-query"
+msgstr ""
+"ECH 的 DNS 配置。格式：server+dns，例如 cloudflare-ech.com+https://8.8.8.8/dns-query"
 
 msgid "config.ech_config.label"
 msgstr "🔗 ECH 配置"
@@ -3567,7 +3655,9 @@ msgstr "仅用于订阅链接"
 msgid "Made up name"
 msgstr "虚构名称"
 
-msgid "Domains carry your users to this server. Keep at least one domain that points straight here, and one that hides behind a CDN."
+msgid ""
+"Domains carry your users to this server. Keep at least one domain that "
+"points straight here, and one that hides behind a CDN."
 msgstr "域名把用户带到此服务器。请至少保留一个直连域名和一个隐藏在 CDN 后的域名。"
 
 msgid "Straight here"
@@ -3651,7 +3741,9 @@ msgstr "伪装名称"
 msgid "Write the names apart with a comma. Each one must answer on port 443."
 msgstr "用逗号分隔名称。每个名称都必须在 443 端口响应。"
 
-msgid "This domain only hands out the subscription link, so it never carries traffic itself."
+msgid ""
+"This domain only hands out the subscription link, so it never carries "
+"traffic itself."
 msgstr "此域名只提供订阅链接，本身不承载流量。"
 
 msgid "What it hands to the users"
@@ -3746,7 +3838,8 @@ msgstr "域名响应自"
 msgid "This server answers from"
 msgstr "此服务器响应自"
 
-msgid "This is the only domain left. Without a domain nobody can reach the panel."
+msgid ""
+"This is the only domain left. Without a domain nobody can reach the panel."
 msgstr "这是最后一个域名。没有域名将无法访问面板。"
 
 #, python-format
@@ -3762,7 +3855,9 @@ msgstr "直连此服务器"
 msgid "Relay and fake"
 msgstr "中转与伪装"
 
-msgid "Your users reach this server through these domains. It is safer to keep one direct domain and one CDN domain at the same time."
+msgid ""
+"Your users reach this server through these domains. It is safer to keep one "
+"direct domain and one CDN domain at the same time."
 msgstr "用户通过这些域名访问此服务器。建议同时保留一个直连域名和一个 CDN 域名。"
 
 msgid "All domains"
@@ -3828,10 +3923,12 @@ msgstr "每次请求都从 DNS 读取 IP"
 msgid "Reality server names (SNI)"
 msgstr "Reality 服务器名称（SNI）"
 
-msgid "Separate the names with a comma. Every name must answer TLS on port 443."
+msgid ""
+"Separate the names with a comma. Every name must answer TLS on port 443."
 msgstr "用逗号分隔名称。每个名称都必须在 443 端口响应 TLS。"
 
-msgid "This domain only serves the subscription link and carries no user traffic."
+msgid ""
+"This domain only serves the subscription link and carries no user traffic."
 msgstr "此域名只提供订阅链接，不承载用户流量。"
 
 msgid "Subscription settings"
@@ -3840,7 +3937,9 @@ msgstr "订阅设置"
 msgid "Domains listed in the subscription of this domain"
 msgstr "列在此域名订阅中的域名"
 
-msgid "If you select nothing, only this domain is listed in its own subscription link."
+msgid ""
+"If you select nothing, only this domain is listed in its own subscription "
+"link."
 msgstr "如果不选择，其订阅链接中将只列出此域名。"
 
 msgid "Domain used for downloading config files"
@@ -3849,7 +3948,9 @@ msgstr "用于下载配置文件的域名"
 msgid "Configs this domain delivers"
 msgstr "此域名提供的配置"
 
-msgid "Switch a config off to stop this domain from delivering it. The config keeps running on the server."
+msgid ""
+"Switch a config off to stop this domain from delivering it. The config keeps"
+" running on the server."
 msgstr "关闭某个配置即可停止此域名提供该配置。该配置仍会在服务器上运行。"
 
 msgid "This domain is used in the links again."
@@ -3870,7 +3971,8 @@ msgstr "@N@ 分钟前检查"
 msgid "Checked @N@ hours ago"
 msgstr "@N@ 小时前检查"
 
-msgid "The panel keeps a check for 6 hours. Press check again for a new answer."
+msgid ""
+"The panel keeps a check for 6 hours. Press check again for a new answer."
 msgstr "面板保留检查结果 6 小时。再次点击“检查”获取新结果。"
 
 msgid "No mode matches what you typed."
@@ -3903,34 +4005,46 @@ msgstr "Reality gRPC"
 msgid "XTLS Direct (old)"
 msgstr "XTLS 直连（旧）"
 
-msgid "The DNS record of this domain must hold the IP of this server. Use it when the server IP is not blocked."
+msgid ""
+"The DNS record of this domain must hold the IP of this server. Use it when "
+"the server IP is not blocked."
 msgstr "此域名的 DNS 记录必须指向此服务器的 IP。当服务器 IP 未被封禁时使用。"
 
-msgid "The domain is proxied by a CDN such as Cloudflare, so its DNS record holds a CDN IP."
+msgid ""
+"The domain is proxied by a CDN such as Cloudflare, so its DNS record holds a"
+" CDN IP."
 msgstr "域名通过 CDN（如 Cloudflare）代理，其 DNS 记录指向 CDN 的 IP。"
 
-msgid "Same as CDN, and the panel keeps looking for a clean CDN IP on its own."
+msgid ""
+"Same as CDN, and the panel keeps looking for a clean CDN IP on its own."
 msgstr "与 CDN 相同，但面板会自动持续寻找干净的 CDN IP。"
 
-msgid "The domain belongs to a relay server that forwards the traffic to this server."
+msgid ""
+"The domain belongs to a relay server that forwards the traffic to this "
+"server."
 msgstr "域名属于将流量转发到此服务器的中转服务器。"
 
 msgid "The traffic of this domain arrives through a Cloudflare Worker."
 msgstr "此域名的流量经由 Cloudflare Worker 到达。"
 
-msgid "A name that exists only inside the configs. It needs no DNS record at all."
+msgid ""
+"A name that exists only inside the configs. It needs no DNS record at all."
 msgstr "仅存在于配置中的名称。不需要任何 DNS 记录。"
 
-msgid "The old Reality setup. Prefer Reality TCP, XHTTP or gRPC for new domains."
+msgid ""
+"The old Reality setup. Prefer Reality TCP, XHTTP or gRPC for new domains."
 msgstr "旧的 Reality 方案。新域名建议使用 Reality TCP、XHTTP 或 gRPC。"
 
-msgid "Reality over TCP. Here the domain is a foreign website used as a cover."
+msgid ""
+"Reality over TCP. Here the domain is a foreign website used as a cover."
 msgstr "基于 TCP 的 Reality。域名在这里是作为掩护的外部网站。"
 
-msgid "Reality over XHTTP. Here the domain is a foreign website used as a cover."
+msgid ""
+"Reality over XHTTP. Here the domain is a foreign website used as a cover."
 msgstr "基于 XHTTP 的 Reality。域名在这里是作为掩护的外部网站。"
 
-msgid "Reality over gRPC. Here the domain is a foreign website used as a cover."
+msgid ""
+"Reality over gRPC. Here the domain is a foreign website used as a cover."
 msgstr "基于 gRPC 的 Reality。域名在这里是作为掩护的外部网站。"
 
 msgid "The old XTLS setup, kept only for old client apps."
@@ -3954,7 +4068,8 @@ msgstr "此域名的证书尚未被浏览器信任。"
 msgid "No test needed"
 msgstr "无需检测"
 
-msgid "A fake name lives only inside the configs, so no DNS record is asked for it."
+msgid ""
+"A fake name lives only inside the configs, so no DNS record is asked for it."
 msgstr "伪装名称只存在于配置中，因此无需 DNS 记录。"
 
 msgid "A wildcard domain cannot be looked up by itself."
@@ -3972,16 +4087,22 @@ msgstr "请在管理 DNS 的地方为此域名添加 A 或 AAAA 记录。"
 msgid "The cover site points at this server"
 msgstr "伪装网站指向此服务器"
 
-msgid "A Reality cover site has to be a foreign website, but this name answers with the IP of this server."
+msgid ""
+"A Reality cover site has to be a foreign website, but this name answers with"
+" the IP of this server."
 msgstr "Reality 伪装网站必须是外部网站，但此名称响应的是此服务器的 IP。"
 
-msgid "Use a well known foreign website here, or choose a mode that belongs to your own domain."
+msgid ""
+"Use a well known foreign website here, or choose a mode that belongs to your"
+" own domain."
 msgstr "请在此处使用知名的外部网站，或选择适合自己域名的模式。"
 
 msgid "The cover site answers normally"
 msgstr "伪装网站响应正常"
 
-msgid "The IP of a cover site has nothing to do with this server, so a foreign address is the right answer here."
+msgid ""
+"The IP of a cover site has nothing to do with this server, so a foreign "
+"address is the right answer here."
 msgstr "伪装网站的 IP 与此服务器无关，因此外部地址是正确的。"
 
 msgid "The configs send these cover names:"
@@ -3990,7 +4111,9 @@ msgstr "配置中使用的伪装名称："
 msgid "The CDN proxy looks switched off"
 msgstr "CDN 代理似乎已关闭"
 
-msgid "This domain answers with the IP of this server, so the traffic does not go through the CDN."
+msgid ""
+"This domain answers with the IP of this server, so the traffic does not go "
+"through the CDN."
 msgstr "此域名响应的是此服务器的 IP，因此流量没有经过 CDN。"
 
 msgid "Switch the proxy on at your CDN, or change the mode to Direct."
@@ -4002,7 +4125,9 @@ msgstr "域名经由 Cloudflare 提供"
 msgid "The domain is served by another network"
 msgstr "域名由其他网络提供"
 
-msgid "The address of this domain belongs neither to this server nor to Cloudflare, which is allowed when another CDN sits in front."
+msgid ""
+"The address of this domain belongs neither to this server nor to Cloudflare,"
+" which is allowed when another CDN sits in front."
 msgstr "此域名的地址不属于此服务器也不属于 Cloudflare——若前面还有其他 CDN，这是允许的。"
 
 msgid "The relay domain points at this server"
@@ -4026,7 +4151,9 @@ msgstr "域名指向此服务器"
 msgid "Cloudflare answers for this domain"
 msgstr "域名由 Cloudflare 解析"
 
-msgid "This mode needs a straight connection, but Cloudflare answers for the domain."
+msgid ""
+"This mode needs a straight connection, but Cloudflare answers for the "
+"domain."
 msgstr "此模式需要直连，但域名由 Cloudflare 解析。"
 
 msgid "Switch the proxy off at Cloudflare, or change the mode to CDN."
@@ -4050,7 +4177,9 @@ msgstr "在链接中提供"
 msgid "It carries the decoy names"
 msgstr "承载伪装名称"
 
-msgid "When this is off, the domain stays in the panel but is left out of every link and config."
+msgid ""
+"When this is off, the domain stays in the panel but is left out of every "
+"link and config."
 msgstr "关闭后，域名保留在面板中，但不用于任何链接和配置。"
 
 msgid "You are not allowed to see the domains."
@@ -4062,7 +4191,8 @@ msgstr "此域名已不在该服务器上。"
 msgid "You are not allowed to change the domains."
 msgstr "您无权更改域名。"
 
-msgid "At least one domain has to stay on, otherwise nobody can reach the panel."
+msgid ""
+"At least one domain has to stay on, otherwise nobody can reach the panel."
 msgstr "至少要保留一个启用的域名，否则面板将无法访问。"
 
 msgid "Apply the settings so the change reaches the configs."
@@ -4101,29 +4231,40 @@ msgstr "此域名未在其他任何地方使用。"
 msgid "This mode is kept only for old clients. Pick a newer one when you can."
 msgstr "此模式仅为旧客户端保留。请尽量选择更新的模式。"
 
-msgid "Direct mode means you want to use your server directly (for usual use), CDN means that you use your server on behind of a CDN provider."
+msgid ""
+"Direct mode means you want to use your server directly (for usual use), CDN "
+"means that you use your server on behind of a CDN provider."
 msgstr "直连模式表示直接使用服务器（常规用途），CDN 表示服务器位于 CDN 提供商之后。"
 
-msgid "This can be used for giving your users a permanent non blockable links."
+msgid ""
+"This can be used for giving your users a permanent non blockable links."
 msgstr "可用于为用户提供永久不可封禁的链接。"
 
 #, python-format
-msgid "This domain is already used in the setting \"%(name)s\". Free it there first."
+msgid ""
+"This domain is already used in the setting \"%(name)s\". Free it there "
+"first."
 msgstr "此域名已被设置“%(name)s”使用。请先在那里解除。"
 
 #, python-format
-msgid "This domain is already a Reality server name (SNI) of the domain %(domain)s. Pick another domain or free it there first."
+msgid ""
+"This domain is already a Reality server name (SNI) of the domain %(domain)s."
+" Pick another domain or free it there first."
 msgstr "此域名已是域名 %(domain)s 的 Reality 服务器名称（SNI）。请选择其他域名或先在那里解除。"
 
 msgid "This domain is already in the panel. A domain can be added only once."
 msgstr "此域名已存在于面板中。域名只能添加一次。"
 
 #, python-format
-msgid "Domain IP=%(domain_ip)s is not matched with your ip=%(server_ip)s which is required in direct mode"
+msgid ""
+"Domain IP=%(domain_ip)s is not matched with your ip=%(server_ip)s which is "
+"required in direct mode"
 msgstr "域名 IP %(domain_ip)s 与您的 IP %(server_ip)s 不匹配，直连模式要求两者一致"
 
 #, python-format
-msgid "In CDN mode, Domain IP=%(domain_ip)s should be different to your ip=%(server_ip)s"
+msgid ""
+"In CDN mode, Domain IP=%(domain_ip)s should be different to your "
+"ip=%(server_ip)s"
 msgstr "CDN 模式下，域名 IP %(domain_ip)s 应与您的 IP %(server_ip)s 不同"
 
 msgid "The change is saved. Press the button so it reaches the configs."
@@ -4234,7 +4375,9 @@ msgstr "此名称显示在用户应用的配置旁边。"
 msgid "Security layer"
 msgstr "安全层"
 
-msgid "The protocol, the transport and the family of a proxy are fixed. Only the parts below can be changed."
+msgid ""
+"The protocol, the transport and the family of a proxy are fixed. Only the "
+"parts below can be changed."
 msgstr "代理的协议、传输和所属类别是固定的。只有以下部分可以修改。"
 
 msgid "Advanced parameters"
@@ -4264,7 +4407,9 @@ msgstr "名称不能为空。"
 msgid "Bring back the default proxies"
 msgstr "恢复默认代理"
 
-msgid "This puts back every proxy the panel ships with, for the ones that were deleted or renamed. What you turned on or off stays as it is."
+msgid ""
+"This puts back every proxy the panel ships with, for the ones that were "
+"deleted or renamed. What you turned on or off stays as it is."
 msgstr "这将恢复面板自带的所有代理（用于被删除或改名的）。已启用/禁用状态保持不变。"
 
 msgid "Nothing was missing. Every default proxy is already here."
@@ -4288,7 +4433,9 @@ msgstr "协议"
 msgid "Every proxy at once"
 msgstr "所有代理同时"
 
-msgid "One press turns every proxy below on. The next press turns every one of them off."
+msgid ""
+"One press turns every proxy below on. The next press turns every one of them"
+" off."
 msgstr "一次点击启用以下所有代理，再次点击全部关闭。"
 
 msgid "Protocols on"
@@ -4315,7 +4462,9 @@ msgstr "现在所有代理都已启用。"
 msgid "Every proxy is off now."
 msgstr "现在所有代理都已禁用。"
 
-msgid "The proxies that leave the server straight stand on one side, the ones that travel through a CDN on the other."
+msgid ""
+"The proxies that leave the server straight stand on one side, the ones that "
+"travel through a CDN on the other."
 msgstr "直连出去的代理在一边，经过 CDN 的在另一边。"
 
 msgid "Tools"
@@ -4324,7 +4473,10 @@ msgstr "工具"
 msgid "The full tunnel page is on the way"
 msgstr "完整的隧道页面即将推出"
 
-msgid "What you see here is an early build. The complete tunnel manager, with more kinds of tunnel and finer settings, arrives in the next releases of the panel."
+msgid ""
+"What you see here is an early build. The complete tunnel manager, with more "
+"kinds of tunnel and finer settings, arrives in the next releases of the "
+"panel."
 msgstr "您看到的是早期版本。完整的隧道管理器（包含更多隧道类型和更精细的设置）将在面板的后续版本中推出。"
 
 msgid "Rathole tunnels already work on this page."
@@ -4534,13 +4686,18 @@ msgstr "下载备份"
 msgid "Keep a backup before you change anything big"
 msgstr "在做大改动之前先保留备份"
 
-msgid "A backup file holds every setting, user, admin, and domain of this panel. With it, the whole panel can be brought back on this server or on a fresh one."
+msgid ""
+"A backup file holds every setting, user, admin, and domain of this panel. "
+"With it, the whole panel can be brought back on this server or on a fresh "
+"one."
 msgstr "备份文件包含面板的所有设置、用户、管理员和域名。用它可以在本服务器或新服务器上恢复整个面板。"
 
 msgid "Backup & Restore"
 msgstr "备份与恢复"
 
-msgid "Everything on this panel is written into one json file that you keep somewhere safe."
+msgid ""
+"Everything on this panel is written into one json file that you keep "
+"somewhere safe."
 msgstr "面板中的所有内容都会写入一个 json 文件，请妥善保管。"
 
 msgid "Last backup taken from this browser"
@@ -4549,13 +4706,17 @@ msgstr "此浏览器的上次备份"
 msgid "Never"
 msgstr "从未"
 
-msgid "The file carries the keys of every user, so keep it as private as a password."
+msgid ""
+"The file carries the keys of every user, so keep it as private as a "
+"password."
 msgstr "文件中包含所有用户的密钥，请像密码一样保密保管。"
 
 msgid "Restore from Backup"
 msgstr "从备份恢复"
 
-msgid "Hand the panel a file you saved before, and choose what should come back from it."
+msgid ""
+"Hand the panel a file you saved before, and choose what should come back "
+"from it."
 msgstr "向面板提供之前保存的文件，并选择要恢复的内容。"
 
 msgid "Drop your backup file here"
@@ -4597,13 +4758,17 @@ msgstr "文件中的主管理员将替换当前登录的管理员。"
 msgid "Restore now"
 msgstr "立即恢复"
 
-msgid "At the end of a restore the panel installs itself again, so it goes quiet for a few minutes and you may have to sign in once more."
+msgid ""
+"At the end of a restore the panel installs itself again, so it goes quiet "
+"for a few minutes and you may have to sign in once more."
 msgstr "恢复结束时面板会重新安装自身，期间会静默几分钟，可能需要重新登录。"
 
 msgid "Restore from this file?"
 msgstr "从此文件恢复？"
 
-msgid "What is on the panel now is written over by what is in the file. This cannot be undone."
+msgid ""
+"What is on the panel now is written over by what is in the file. This cannot"
+" be undone."
 msgstr "面板上当前的内容将被文件内容覆盖。此操作无法撤销。"
 
 msgid "Yes, restore it"
@@ -4612,7 +4777,9 @@ msgstr "是的，恢复"
 msgid "The backup is being restored"
 msgstr "正在恢复"
 
-msgid "The panel is working on the file. Please keep this page open until it is finished."
+msgid ""
+"The panel is working on the file. Please keep this page open until it is "
+"finished."
 msgstr "面板正在处理文件。请保持此页面打开直到完成。"
 
 msgid "Starting"
@@ -4666,13 +4833,17 @@ msgstr "恢复完成。"
 msgid "The restore did not finish"
 msgstr "恢复未完成"
 
-msgid "Something went wrong in the middle. Open the whole log to see the last lines."
+msgid ""
+"Something went wrong in the middle. Open the whole log to see the last "
+"lines."
 msgstr "中途出现了错误。请打开完整日志查看最后的输出。"
 
 msgid "The restore is finished"
 msgstr "恢复完成"
 
-msgid "The panel was installed again with the restored data. Open the panel and sign in."
+msgid ""
+"The panel was installed again with the restored data. Open the panel and "
+"sign in."
 msgstr "面板已用恢复的数据重新安装。请打开面板并登录。"
 
 msgid "The panel is busy installing, so it does not answer for a while."
@@ -4693,7 +4864,10 @@ msgstr "恢复已开始。"
 msgid "Panel settings"
 msgstr "面板设置"
 
-msgid "Everything the panel runs on lives here. Pick a section on the side, change what you need, then press Save changes at the bottom. Nothing is written until you save."
+msgid ""
+"Everything the panel runs on lives here. Pick a section on the side, change "
+"what you need, then press Save changes at the bottom. Nothing is written "
+"until you save."
 msgstr "面板运行所需的一切都在这里。在侧边选择一个分区，修改所需内容，然后点击底部的“保存更改”。保存之前不会写入任何内容。"
 
 msgid "Search in settings"
@@ -4717,7 +4891,9 @@ msgstr "需要“应用更改”"
 msgid "We filled this in for you"
 msgstr "我们已为您填写此项"
 
-msgid "Settings marked with a badge only take effect after you apply the changes on the server."
+msgid ""
+"Settings marked with a badge only take effect after you apply the changes on"
+" the server."
 msgstr "带有标记的设置只有在服务器上应用更改后才会生效。"
 
 msgid "No domain has been added yet."
@@ -4837,7 +5013,9 @@ msgstr "管理员区域的行为方式。"
 msgid "The name, the link and the free text your users see."
 msgstr "用户看到的名称、链接和自由文本。"
 
-msgid "How much traffic and how many days a new user gets, and what happens when the limit is reached."
+msgid ""
+"How much traffic and how many days a new user gets, and what happens when "
+"the limit is reached."
 msgstr "新用户获得多少流量和天数，以及达到限制后会发生什么。"
 
 msgid "Turn each proxy type on or off and set the paths they use."
@@ -4849,10 +5027,14 @@ msgstr "证书以及客户端与服务器之间的安全层。"
 msgid "Plain connections without a certificate."
 msgstr "不使用证书的普通连接。"
 
-msgid "Small tricks that break the traffic into pieces so filtering tools have a harder time."
+msgid ""
+"Small tricks that break the traffic into pieces so filtering tools have a "
+"harder time."
 msgstr "把流量打碎成小块的小技巧，让过滤工具更难识别。"
 
-msgid "Carry several connections inside one, which makes things faster on a busy line."
+msgid ""
+"Carry several connections inside one, which makes things faster on a busy "
+"line."
 msgstr "在一条连接内承载多个连接，在繁忙线路上更快。"
 
 msgid "Reality keys and the fake sites the traffic hides behind."
@@ -4888,7 +5070,9 @@ msgstr "@F@ 必须是 UUID。点击骰子按钮可生成新的。"
 msgid "@F@ may only hold English letters and digits, with no slash or space."
 msgstr "@F@ 只能包含英文字母和数字，不能有斜杠或空格。"
 
-msgid "@F@ must be a port band like 61001-62000: the first port smaller than the second, both between 1024 and 65535."
+msgid ""
+"@F@ must be a port band like 61001-62000: the first port smaller than the "
+"second, both between 1024 and 65535."
 msgstr "@F@ 必须是端口区间，例如 61001-62000：第一个端口小于第二个端口，两者都在 1024 到 65535 之间。"
 
 msgid "@F@ must be a port number, or several of them split by a comma."
@@ -4900,16 +5084,22 @@ msgstr "@F@ 只能填写数字。"
 msgid "@F@ must be two numbers with a dash between them, for example 10-20."
 msgstr "@F@ 必须是两个用连字符连接的数字，例如 10-20。"
 
-msgid "Ports 80 and 443 belong to the panel itself, so no other service can take them. Please pick a different port."
+msgid ""
+"Ports 80 and 443 belong to the panel itself, so no other service can take "
+"them. Please pick a different port."
 msgstr "80 和 443 端口属于面板本身，其他服务不能占用。请选择其他端口。"
 
 msgid "Port @P@ is already given to @F@. Please pick a different port."
 msgstr "端口 @P@ 已分配给“@F@”。请选择其他端口。"
 
-msgid "The admin path, the user path and the shared path must all be different from each other."
+msgid ""
+"The admin path, the user path and the shared path must all be different from"
+" each other."
 msgstr "管理员路径、用户路径和共享路径必须互不相同。"
 
-msgid "Everything else was saved. These settings kept their old value because what was typed is not valid: @LIST@"
+msgid ""
+"Everything else was saved. These settings kept their old value because what "
+"was typed is not valid: @LIST@"
 msgstr "其余内容已保存。由于输入无效，以下设置保留了旧值：@LIST@"
 
 msgid "Could not copy. Please select the text and copy it by hand."
@@ -4945,7 +5135,9 @@ msgstr "您打开面板的网址，以及您的用户打开的网址。"
 msgid "Address of each protocol"
 msgstr "每个协议的地址"
 
-msgid "The piece of address each protocol is served on. Change these only if a link stopped working."
+msgid ""
+"The piece of address each protocol is served on. Change these only if a link"
+" stopped working."
 msgstr "每个协议服务的地址部分。仅在链接失效时才修改。"
 
 msgid "Ports the server listens on"
@@ -4957,7 +5149,9 @@ msgstr "服务器在哪些端口上响应。"
 msgid "DNS and Cloudflare"
 msgstr "DNS 与 Cloudflare"
 
-msgid "Where domain names are looked up, and the key that lets the panel manage your Cloudflare records."
+msgid ""
+"Where domain names are looked up, and the key that lets the panel manage "
+"your Cloudflare records."
 msgstr "域名在哪里解析，以及让面板管理 Cloudflare 记录的密钥。"
 
 msgid "Server protection"
@@ -5008,7 +5202,9 @@ msgstr "磁盘剩余空间"
 msgid "Apply saved settings"
 msgstr "应用已保存的设置"
 
-msgid "Writes everything you saved into the running services. Run this after you change a setting, a domain or a proxy."
+msgid ""
+"Writes everything you saved into the running services. Run this after you "
+"change a setting, a domain or a proxy."
 msgstr "将保存的所有内容写入运行中的服务。更改设置、域名或代理后请运行。"
 
 msgid "Safe"
@@ -5038,7 +5234,9 @@ msgstr "是的，应用"
 msgid "Restart the services"
 msgstr "重启服务"
 
-msgid "Stops and starts the proxy services again without touching any setting. A good first move when something stopped answering."
+msgid ""
+"Stops and starts the proxy services again without touching any setting. A "
+"good first move when something stopped answering."
 msgstr "不改动任何设置，停止并重新启动代理服务。当某些服务失去响应时的首选操作。"
 
 msgid "Restart"
@@ -5065,7 +5263,9 @@ msgstr "是的，重启"
 msgid "Push the user list"
 msgstr "推送用户列表"
 
-msgid "Hands the current list of users to the running services. Use it when a new user cannot connect yet but the settings are already fine."
+msgid ""
+"Hands the current list of users to the running services. Use it when a new "
+"user cannot connect yet but the settings are already fine."
 msgstr "将当前用户列表传送给运行中的服务。当设置正常但新用户无法连接时使用。"
 
 msgid "Push users"
@@ -5089,7 +5289,9 @@ msgstr "是的，推送"
 msgid "Read the usage counters"
 msgstr "读取用量计数器"
 
-msgid "Collects how much traffic each user has spent since the last read, and saves it in the panel."
+msgid ""
+"Collects how much traffic each user has spent since the last read, and saves"
+" it in the panel."
 msgstr "收集自上次读取以来每个用户消耗的流量，并保存到面板。"
 
 msgid "Read now"
@@ -5098,7 +5300,8 @@ msgstr "立即读取"
 msgid "Read the usage counters now?"
 msgstr "现在读取用量计数器？"
 
-msgid "The panel asks every service how much each user spent and stores the answer."
+msgid ""
+"The panel asks every service how much each user spent and stores the answer."
 msgstr "面板会询问每个服务每个用户的用量，并保存结果。"
 
 msgid "User usage numbers are brought up to date."
@@ -5113,7 +5316,9 @@ msgstr "是的，读取"
 msgid "Read WireGuard usage"
 msgstr "读取 WireGuard 用量"
 
-msgid "Collects the traffic WireGuard users have spent. This one is only needed while WireGuard is switched on."
+msgid ""
+"Collects the traffic WireGuard users have spent. This one is only needed "
+"while WireGuard is switched on."
 msgstr "收集 WireGuard 用户的流量。仅在启用 WireGuard 时需要。"
 
 msgid "Read the WireGuard usage now?"
@@ -5128,7 +5333,9 @@ msgstr "WireGuard 用量数据会更新。"
 msgid "Check every service"
 msgstr "检查所有服务"
 
-msgid "Asks the server which services are alive and prints the answer on the log screen."
+msgid ""
+"Asks the server which services are alive and prints the answer on the log "
+"screen."
 msgstr "向服务器询问哪些服务存活，并将结果输出到日志屏幕。"
 
 msgid "Run the check"
@@ -5149,7 +5356,9 @@ msgstr "是的，检查"
 msgid "Open the log reader"
 msgstr "打开日志查看器"
 
-msgid "The log reader sits at the bottom of this page. Pick any log file and watch it fill in live."
+msgid ""
+"The log reader sits at the bottom of this page. Pick any log file and watch "
+"it fill in live."
 msgstr "日志查看器位于本页底部。选择任意日志文件，实时查看内容更新。"
 
 msgid "Go to the logs"
@@ -5158,7 +5367,9 @@ msgstr "前往日志"
 msgid "Update the panel"
 msgstr "更新面板"
 
-msgid "Fetches the newest panel release and installs it. Your settings, users and domains are kept."
+msgid ""
+"Fetches the newest panel release and installs it. Your settings, users and "
+"domains are kept."
 msgstr "下载最新版本的面板并安装。设置、用户和域名都会保留。"
 
 msgid "Takes a while"
@@ -5191,7 +5402,9 @@ msgstr "是的，更新"
 msgid "Reinstall everything"
 msgstr "重新安装全部"
 
-msgid "Installs the panel and all services again from scratch. Only reach for this when nothing else helped."
+msgid ""
+"Installs the panel and all services again from scratch. Only reach for this "
+"when nothing else helped."
 msgstr "从头重新安装面板和所有服务。只在其他方法都无效时使用。"
 
 msgid "Heavy"
@@ -5206,7 +5419,9 @@ msgstr "重新安装"
 msgid "Reinstall the whole panel?"
 msgstr "重新安装整个面板？"
 
-msgid "Every service is set up again from the beginning. This is the longest and heaviest job on this page."
+msgid ""
+"Every service is set up again from the beginning. This is the longest and "
+"heaviest job on this page."
 msgstr "每个服务都从头重新配置。这是此页面上最漫长、最繁重的任务。"
 
 msgid "All services are installed again."
@@ -5227,7 +5442,9 @@ msgstr "是的，重装"
 msgid "New Reality keys"
 msgstr "新的 Reality 密钥"
 
-msgid "Makes a fresh Reality key pair. Use it when you think the old keys became known."
+msgid ""
+"Makes a fresh Reality key pair. Use it when you think the old keys became "
+"known."
 msgstr "生成新的 Reality 密钥对。当认为旧密钥已泄露时使用。"
 
 msgid "Users must resubscribe"
@@ -5242,7 +5459,9 @@ msgstr "生成新密钥"
 msgid "Make a new Reality key pair?"
 msgstr "生成新的 Reality 密钥对？"
 
-msgid "The panel writes a new private and public key and asks you to apply the settings afterwards."
+msgid ""
+"The panel writes a new private and public key and asks you to apply the "
+"settings afterwards."
 msgstr "面板会生成新的私钥和公钥，之后请您应用设置。"
 
 msgid "A new Reality key pair is stored."
@@ -5260,7 +5479,9 @@ msgstr "是的，生成新密钥"
 msgid "Find a Reality friendly site"
 msgstr "寻找适合 Reality 的网站"
 
-msgid "Tries a list of well known sites and shows which of them your server can borrow as a Reality front."
+msgid ""
+"Tries a list of well known sites and shows which of them your server can "
+"borrow as a Reality front."
 msgstr "尝试一组知名网站，显示哪些可被服务器用作 Reality 伪装。"
 
 msgid "Only looks"
@@ -5275,7 +5496,9 @@ msgstr "开始测试"
 msgid "Test sites for Reality now?"
 msgstr "现在为 Reality 测试网站？"
 
-msgid "Nothing on the server is changed. The result is shown right here on this page."
+msgid ""
+"Nothing on the server is changed. The result is shown right here on this "
+"page."
 msgstr "服务器上不会更改任何内容。结果直接显示在此页面。"
 
 msgid "A handful of sites are pinged from this server."
@@ -5302,7 +5525,8 @@ msgstr "查看服务器当前正在做什么的方式。"
 msgid "Update and install"
 msgstr "更新与安装"
 
-msgid "Longer jobs that rebuild the panel. Read the warning before you start one."
+msgid ""
+"Longer jobs that rebuild the panel. Read the warning before you start one."
 msgstr "会重建面板的耗时任务。运行前请阅读警告。"
 
 msgid "Keys and probing"
@@ -5311,7 +5535,9 @@ msgstr "密钥与探测"
 msgid "Reality keys and the site test that goes with them."
 msgstr "Reality 密钥及配套的网站测试。"
 
-msgid "Every job the server can run for you, in one place. Each card says what it does before it does it."
+msgid ""
+"Every job the server can run for you, in one place. Each card says what it "
+"does before it does it."
 msgstr "服务器可以为您执行的所有任务都在一处。每张卡片都会先说明要做什么。"
 
 msgid "Panel"
@@ -5437,7 +5663,9 @@ msgstr "WireGuard 计数器读取失败。请查看日志。"
 msgid "The panel is restarting itself"
 msgstr "面板正在重启自身"
 
-msgid "This job restarts the panel too, so this page loses touch with it for a few seconds. Stay here, it picks up on its own."
+msgid ""
+"This job restarts the panel too, so this page loses touch with it for a few "
+"seconds. Stay here, it picks up on its own."
 msgstr "此任务也会重启面板，因此页面会与其失联几秒。请留在本页，它会自动恢复。"
 
 msgid "Services"
@@ -5455,7 +5683,8 @@ msgstr "当前状态"
 msgid "These services did not come up"
 msgstr "以下服务未能启动"
 
-msgid "Run these commands over SSH on the server to see why, then start them again:"
+msgid ""
+"Run these commands over SSH on the server to see why, then start them again:"
 msgstr "请通过 SSH 在服务器上执行这些命令查看原因，然后再次启动："
 
 msgid "Copy the commands"
@@ -5470,13 +5699,17 @@ msgstr "重新读取"
 msgid "The panel is not answering yet"
 msgstr "面板尚未响应"
 
-msgid "The services are coming back one by one. The button below opens again the moment the panel answers."
+msgid ""
+"The services are coming back one by one. The button below opens again the "
+"moment the panel answers."
 msgstr "服务正在逐个恢复。面板响应后下方按钮即可使用。"
 
 msgid "The panel is back."
 msgstr "面板已恢复。"
 
-msgid "The panel is not ready yet. This page opens the button as soon as it answers."
+msgid ""
+"The panel is not ready yet. This page opens the button as soon as it "
+"answers."
 msgstr "面板尚未就绪。面板响应后此页面会立即启用按钮。"
 
 msgid "Restarting the services one by one..."
@@ -5503,13 +5736,19 @@ msgstr "启动中"
 msgid "Down"
 msgstr "已停止"
 
-msgid "The services are restarting one by one. The panel restarts itself as well, so this page loses touch with it for a few seconds and then picks up on its own."
+msgid ""
+"The services are restarting one by one. The panel restarts itself as well, "
+"so this page loses touch with it for a few seconds and then picks up on its "
+"own."
 msgstr "服务正在逐个重启。面板也会重启自身，因此页面会与其失联几秒，然后自动恢复。"
 
-msgid "The state of every service is being read. The table below fills in as soon as the file lands."
+msgid ""
+"The state of every service is being read. The table below fills in as soon "
+"as the file lands."
 msgstr "正在读取每个服务的状态。收到响应后下方表格会自动填充。"
 
-msgid "The panel itself restarts too, so it stops answering for a few seconds."
+msgid ""
+"The panel itself restarts too, so it stops answering for a few seconds."
 msgstr "面板自身也会重启，因此会短暂失去响应几秒。"
 
 msgid "The result page waits for the panel and opens the way back on its own."
@@ -5530,7 +5769,9 @@ msgstr "所有用户的计数器已更新。"
 msgid "No new traffic had been spent since the last read, so nothing changed."
 msgstr "自上次读取以来没有新流量，无任何变化。"
 
-msgid "The panel could not finish reading the counters. The message below came back from the panel."
+msgid ""
+"The panel could not finish reading the counters. The message below came back"
+" from the panel."
 msgstr "面板未能完成计数器读取。下面是面板返回的消息。"
 
 msgid "Users whose usage moved"
@@ -5752,7 +5993,8 @@ msgstr "复制此列"
 msgid "Every link of this column was copied"
 msgstr "此列的所有链接已复制"
 
-msgid "No single config is ready right now. The links above are enough to connect."
+msgid ""
+"No single config is ready right now. The links above are enough to connect."
 msgstr "当前没有单独配置可用。上方链接已足够连接。"
 
 msgid "No app has been chosen by the panel owner yet."
@@ -5791,7 +6033,9 @@ msgstr "WireGuard 配置"
 msgid "Install @APP@ with the button below."
 msgstr "点击下方按钮安装 @APP@。"
 
-msgid "Press the copy button of the Auto Connect card, then add that link inside the app as a new subscription."
+msgid ""
+"Press the copy button of the Auto Connect card, then add that link inside "
+"the app as a new subscription."
 msgstr "点击“自动连接”卡片的复制按钮，然后在应用中将该链接添加为新订阅。"
 
 msgid "Refresh the list, pick a server and press connect."
@@ -5927,7 +6171,9 @@ msgid "config.separate_tunnel_configs.label"
 msgstr "独立隧道配置（WireGuard / AmneziaWG）"
 
 msgid "config.separate_tunnel_configs.description"
-msgstr "WireGuard 和 AmneziaWG 配置已从订阅链接中分离，在独立页面以 .conf 文件和二维码形式提供。这样可以保持订阅格式完整，因为没有任何客户端应用能同时建立隧道和代理。"
+msgstr ""
+"WireGuard 和 AmneziaWG 配置已从订阅链接中分离，在独立页面以 .conf "
+"文件和二维码形式提供。这样可以保持订阅格式完整，因为没有任何客户端应用能同时建立隧道和代理。"
 
 msgid "config.usage_update_interval.label"
 msgstr "用量更新间隔（秒）"
@@ -5939,18 +6185,25 @@ msgid "config.port_hop_enable.label"
 msgstr "UDP 端口跳跃"
 
 msgid "config.port_hop_enable.description"
-msgstr "客户端不再使用单一固定端口，而是把数据包分散到整个 UDP 端口范围，服务器再将它们全部映射回真正的 hysteria2 端口，因此仅封禁单个端口已无法使配置失效。仅适用于 hysteria2，支持程度因应用而异。"
+msgstr ""
+"客户端不再使用单一固定端口，而是把数据包分散到整个 UDP 端口范围，服务器再将它们全部映射回真正的 hysteria2 "
+"端口，因此仅封禁单个端口已无法使配置失效。仅适用于 hysteria2，支持程度因应用而异。"
 
 msgid "config.port_hop_range.label"
 msgstr "端口跳跃范围"
 
 msgid "config.port_hop_range.description"
-msgstr "客户端分散使用的范围，写作 61001-62000。默认范围刻意高于面板分配的所有随机端口（11000-60000），也高于内核临时端口范围（至 60999），因此结构上不可能冲突。如果该范围与此服务器已使用的端口重叠，端口跳跃会保持关闭，而不会被悄悄截断。"
+msgstr ""
+"客户端分散使用的范围，写作 61001-62000。默认范围刻意高于面板分配的所有随机端口（11000-60000），也高于内核临时端口范围（至 "
+"60999），因此结构上不可能冲突。如果该范围与此服务器已使用的端口重叠，端口跳跃会保持关闭，而不会被悄悄截断。"
 
 msgid "Back up now"
 msgstr "立即备份"
 
-msgid "Writes a fresh backup of the database and sends it to every admin who connected the Telegram bot. The automatic backup follows the hours you chose in the Telegram settings."
+msgid ""
+"Writes a fresh backup of the database and sends it to every admin who "
+"connected the Telegram bot. The automatic backup follows the hours you chose"
+" in the Telegram settings."
 msgstr "写入新的数据库备份并发送给已连接 Telegram 机器人的每位管理员。自动备份遵循 Telegram 设置中选择的小时间隔。"
 
 msgid "Back up"
@@ -5959,7 +6212,9 @@ msgstr "创建备份"
 msgid "Write a backup now?"
 msgstr "现在创建备份？"
 
-msgid "Nothing on the server changes. A json file is written into the backup folder."
+msgid ""
+"Nothing on the server changes. A json file is written into the backup "
+"folder."
 msgstr "服务器上没有任何变化。会在备份文件夹写入一个 json 文件。"
 
 msgid "A json backup is written."
@@ -5988,10 +6243,14 @@ msgstr "备份写入失败。请查看日志。"
 msgid "Send a test notification"
 msgstr "发送测试通知"
 
-msgid "Sends one short Telegram message to every admin who connected the bot, so you can see whether the notifications really work."
+msgid ""
+"Sends one short Telegram message to every admin who connected the bot, so "
+"you can see whether the notifications really work."
 msgstr "向已连接机器人的每位管理员发送一条简短的 Telegram 消息，让您确认通知确实可用。"
 
-msgid "Open the bot and press start first, otherwise Telegram has nobody to send to."
+msgid ""
+"Open the bot and press start first, otherwise Telegram has nobody to send "
+"to."
 msgstr "请先打开机器人并点击“启动”，否则 Telegram 没有可发送的对象。"
 
 msgid "Send the test"
@@ -6023,7 +6282,8 @@ msgstr "未发送任何消息：%(why)s"
 msgid "The test message could not be sent. Please look at the log."
 msgstr "测试消息发送失败。请查看日志。"
 
-msgid "Success! Please wait around 5 minutes to make sure everything is updated."
+msgid ""
+"Success! Please wait around 5 minutes to make sure everything is updated."
 msgstr "成功！请等待约 5 分钟以确保一切更新完毕。"
 
 msgid "This uuid already belongs to another user."
@@ -6032,7 +6292,9 @@ msgstr "此 UUID 已属于另一个用户。"
 msgid "The panel moved to its new address"
 msgstr "面板已迁移到新地址"
 
-msgid "The setup replaced the address you are using. The work on the server keeps going. Open the panel on its new address:"
+msgid ""
+"The setup replaced the address you are using. The work on the server keeps "
+"going. Open the panel on its new address:"
 msgstr "安装程序替换了您正在使用的地址。服务器上的工作仍在继续。请通过新地址打开面板："
 
 msgid "The new address is answering."
@@ -6056,7 +6318,9 @@ msgstr "测试通道"
 msgid "Enforce device limit"
 msgstr "强制设备限制"
 
-msgid "When this is on, the device limit applies to this user even if the global switch is off."
+msgid ""
+"When this is on, the device limit applies to this user even if the global "
+"switch is off."
 msgstr "启用后，即使全局开关关闭，此用户也会受设备限制。"
 
 msgid "Tunnel Configs"
@@ -6086,8 +6350,14 @@ msgstr "最大分片数，例如 3-6。留空或 0 表示不限。"
 msgid "Check for new releases"
 msgstr "检查新版本"
 
-msgid "Every change here is checked before it is used: the download is verified against its sha256, the binary is asked for its version, and if the service does not come back up the previous core is put back on its own. The versions marked as tested are the ones this panel was built against."
-msgstr "这里的每次更改在使用前都会经过检查：下载文件通过 sha256 校验，二进制会报告版本号，如果服务未能启动，会自动恢复原来的内核。标记为“已测试”的版本是构建此面板所用的版本。"
+msgid ""
+"Every change here is checked before it is used: the download is verified "
+"against its sha256, the binary is asked for its version, and if the service "
+"does not come back up the previous core is put back on its own. The versions"
+" marked as tested are the ones this panel was built against."
+msgstr ""
+"这里的每次更改在使用前都会经过检查：下载文件通过 sha256 "
+"校验，二进制会报告版本号，如果服务未能启动，会自动恢复原来的内核。标记为“已测试”的版本是构建此面板所用的版本。"
 
 msgid "Installed"
 msgstr "已安装"
@@ -6134,7 +6404,9 @@ msgstr "内核管理器的返回内容"
 msgid "Install a specific version"
 msgstr "安装指定版本"
 
-msgid "The version is downloaded, verified, tried, and only then put in place. A version outside the tested range is your own call."
+msgid ""
+"The version is downloaded, verified, tried, and only then put in place. A "
+"version outside the tested range is your own call."
 msgstr "版本会先下载、校验、试用，然后才安装。测试范围之外的版本由您自行决定。"
 
 msgid "for example 26.7.28"
@@ -6200,10 +6472,15 @@ msgstr "测试版"
 msgid "Installed, version unknown"
 msgstr "已安装，版本未知"
 
-msgid "This core is past the stable line. A test build can carry bugs, so roll it back if anything looks wrong."
+msgid ""
+"This core is past the stable line. A test build can carry bugs, so roll it "
+"back if anything looks wrong."
 msgstr "此内核已超出稳定版本。测试版可能带有 bug，如发现异常请回滚。"
 
-msgid "The vendor marks almost every release as a test build, so this panel installs the stable line on its own and a test build only ever arrives by hand."
+msgid ""
+"The vendor marks almost every release as a test build, so this panel "
+"installs the stable line on its own and a test build only ever arrives by "
+"hand."
 msgstr "供应商几乎将每个版本都标记为测试版，因此面板会自动安装稳定版本，测试版只能手动安装。"
 
 msgid "That channel is not one this page knows."
@@ -6218,7 +6495,8 @@ msgstr "可选，未安装"
 msgid "Not installed (optional)"
 msgstr "未安装（可选）"
 
-msgid "This core is installed only when the feature that needs it is switched on."
+msgid ""
+"This core is installed only when the feature that needs it is switched on."
 msgstr "只有启用需要此内核的功能时才会安装。"
 
 msgid "All configs"
@@ -6236,7 +6514,9 @@ msgstr "复制此配置"
 msgid "Tunnel files"
 msgstr "隧道文件"
 
-msgid "WireGuard and AmneziaWG are files, not links: no v2ray app can run them beside the other configs."
+msgid ""
+"WireGuard and AmneziaWG are files, not links: no v2ray app can run them "
+"beside the other configs."
 msgstr "WireGuard 和 AmneziaWG 是文件而不是链接：没有任何 v2ray 应用能把它们与其他配置一起运行。"
 
 msgid "Download the file"
@@ -6278,7 +6558,9 @@ msgstr "手动打开"
 msgid "Back to proxies"
 msgstr "返回代理"
 
-msgid "Every config the panel hands out is listed there with its own ping, so a config that never answers usually has a broken setting"
+msgid ""
+"Every config the panel hands out is listed there with its own ping, so a "
+"config that never answers usually has a broken setting"
 msgstr "面板分发的每个配置都会连同延迟一起列出，因此从不响应的配置通常意味着某项设置有误"
 
 msgid ""
@@ -6322,10 +6604,14 @@ msgstr ""
 "套餐类别：{}\\\n"
 
 #, python-format
-msgid "Domain (%(domain)s)-> IP=%(domain_ip)s is not matched with your ip=%(server_ip)s which is required in direct mode"
+msgid ""
+"Domain (%(domain)s)-> IP=%(domain_ip)s is not matched with your "
+"ip=%(server_ip)s which is required in direct mode"
 msgstr "域名 %(domain)s -> IP %(domain_ip)s 与您的 IP %(server_ip)s 不匹配，直连模式要求两者一致"
 
-msgid "From when the user package will be started? Empty for start from first connection"
+msgid ""
+"From when the user package will be started? Empty for start from first "
+"connection"
 msgstr "用户套餐从何时开始计算？留空表示从首次连接开始"
 
 msgid "INCOMING SPEED.description"
@@ -6334,7 +6620,8 @@ msgstr "INCOMING SPEED.description"
 msgid "INCOMING SPEED.label"
 msgstr "INCOMING SPEED.label"
 
-msgid "If monthly is enabled, the usage will be reset after 30 days from this date."
+msgid ""
+"If monthly is enabled, the usage will be reset after 30 days from this date."
 msgstr "如果启用了按月重置，用量将在此日期 30 天后重置。"
 
 #, python-format
@@ -6342,13 +6629,18 @@ msgid ""
 "If the application do not open automatically, please click <a class='btn btn-primary copy-link'\n"
 "                    href='%(sub)s'>this universal link</a> to copy and paste it on\n"
 "                your application, or:"
-msgstr "如果应用没有自动打开，请点击 <a class='btn btn-primary copy-link'\\n                    href='%(sub)s'>此通用链接</a> 复制并粘贴到应用中，或者："
+msgstr ""
+"如果应用没有自动打开，请点击 <a class='btn btn-primary copy-link'\\n                    "
+"href='%(sub)s'>此通用链接</a> 复制并粘贴到应用中，或者："
 
 #, python-format
-msgid "It seems that you are using default domain (%(domain)s) which is not recommended."
+msgid ""
+"It seems that you are using default domain (%(domain)s) which is not "
+"recommended."
 msgstr "您似乎正在使用默认域名（%(domain)s），不建议这样做。"
 
-msgid "Join our Watashi Telegram channel to get the latest updates on Watashi."
+msgid ""
+"Join our Watashi Telegram channel to get the latest updates on Watashi."
 msgstr "加入我们的 Watashi Telegram 频道，及时了解最新更新。"
 
 msgid "Load average:.description"
@@ -6399,10 +6691,14 @@ msgstr "Panel Usage.description"
 msgid "Panel Usage.label"
 msgstr "Panel Usage.label"
 
-msgid "Please connect your telegram account to the panel to be informed about latest news."
+msgid ""
+"Please connect your telegram account to the panel to be informed about "
+"latest news."
 msgstr "请将您的 Telegram 账户连接到面板，以便及时了解最新消息。"
 
-msgid "Please understand that parent panel is under test and the plan and the condition of use maybe change at anytime."
+msgid ""
+"Please understand that parent panel is under test and the plan and the "
+"condition of use maybe change at anytime."
 msgstr "请注意，父面板尚处于测试阶段，套餐和使用条款可能随时更改。"
 
 msgid "Real-time performance monitoring.description"
@@ -6484,11 +6780,15 @@ msgid "XRAY UPTIME.label"
 msgstr "XRAY UPTIME.label"
 
 #, python-format
-msgid "You can download a json formated of configurations by clicking <a href='%(link)s' class='btn btn-primary'>here</a>"
+msgid ""
+"You can download a json formated of configurations by clicking <a "
+"href='%(link)s' class='btn btn-primary'>here</a>"
 msgstr "点击 <a href='%(link)s' class='btn btn-primary'>这里</a> 可下载 json 格式的配置"
 
 #, python-format
-msgid "You have too much users! You can have only %(active)s active users and %(total)s users"
+msgid ""
+"You have too much users! You can have only %(active)s active users and "
+"%(total)s users"
 msgstr "您的用户太多了！最多只能有 %(active)s 个活跃用户，共 %(total)s 个用户"
 
 msgid ""
@@ -6665,22 +6965,30 @@ msgstr "已恢复 @N@ 个代理，@M@ 个写入失败：@WHY@"
 msgid "managed by the CDN"
 msgstr "由 CDN 管理"
 
-msgid "This name belongs to a CDN, so the CDN keeps its certificate. The panel does not ask an authority for it."
+msgid ""
+"This name belongs to a CDN, so the CDN keeps its certificate. The panel does"
+" not ask an authority for it."
 msgstr "此名称属于 CDN，因此证书由 CDN 保管。面板不会向证书颁发机构申请。"
 
 msgid "The certificate of this domain is kept by the CDN, not by this server."
 msgstr "此域名的证书由 CDN 保管，而不是此服务器。"
 
 #, python-format
-msgid "Your user limit leaves room for only %(left)s more users, so that many were created."
+msgid ""
+"Your user limit leaves room for only %(left)s more users, so that many were "
+"created."
 msgstr "您的用户配额只够再添加 %(left)s 个用户，因此只创建了这么多。"
 
 #, python-format
-msgid "Your traffic quota has room for only %(left)s GB, so a %(need)s GB user does not fit."
+msgid ""
+"Your traffic quota has room for only %(left)s GB, so a %(need)s GB user does"
+" not fit."
 msgstr "您的流量配额只剩 %(left)s GB，无法创建 %(need)s GB 的用户。"
 
 #, python-format
-msgid "Your traffic quota leaves room for only %(left)s more users, so that many were created."
+msgid ""
+"Your traffic quota leaves room for only %(left)s more users, so that many "
+"were created."
 msgstr "您的流量配额只够再创建 %(left)s 个用户，因此只创建了这么多。"
 
 msgid "Config Health"
@@ -6750,10 +7058,15 @@ msgstr "未在 %(path)s 找到 xray 内核。"
 msgid "The sing-box core was not found at %(path)s."
 msgstr "未在 %(path)s 找到 sing-box 内核。"
 
-msgid "Pick an account and press the button. The configs are tested one at a time, so a full run takes a couple of minutes."
+msgid ""
+"Pick an account and press the button. The configs are tested one at a time, "
+"so a full run takes a couple of minutes."
 msgstr "选择账户并点击按钮。配置会逐个测试，完整测试需要几分钟。"
 
-msgid "Every config is started on the core that can run it and asked for one page. Green means the config itself is sound, measured from this server; it does not promise the config gets through a filter."
+msgid ""
+"Every config is started on the core that can run it and asked for one page. "
+"Green means the config itself is sound, measured from this server; it does "
+"not promise the config gets through a filter."
 msgstr "每个配置都会在能运行它的内核上启动并请求一个页面。绿色表示配置本身有效（从此服务器测量）；这不保证它能穿透过滤。"
 
 msgid "Account"
@@ -6777,11 +7090,17 @@ msgstr "在 Telegram 中打开"
 msgid "Open in a browser"
 msgstr "在浏览器中打开"
 
-msgid "Press the button on the device where you use Telegram. The bot links that chat to your admin account, and only then can it answer you."
+msgid ""
+"Press the button on the device where you use Telegram. The bot links that "
+"chat to your admin account, and only then can it answer you."
 msgstr "请在您使用 Telegram 的设备上点击按钮。机器人会将该聊天与您的管理员账户绑定，之后才能回复您。"
 
-msgid "Telegram is told to deliver every message to @DOMAIN@. If the bot stays silent on this server, run watashi-panel-cli tgbot-doctor."
-msgstr "Telegram 已被指示将所有消息发送到 @DOMAIN@。如果机器人在此服务器上没有反应，请运行 watashi-panel-cli tgbot-doctor。"
+msgid ""
+"Telegram is told to deliver every message to @DOMAIN@. If the bot stays "
+"silent on this server, run watashi-panel-cli tgbot-doctor."
+msgstr ""
+"Telegram 已被指示将所有消息发送到 @DOMAIN@。如果机器人在此服务器上没有反应，请运行 watashi-panel-cli tgbot-"
+"doctor。"
 
 msgid "The start link was copied."
 msgstr "启动链接已复制。"
@@ -6798,8 +7117,13 @@ msgstr "接收"
 msgid "Sent"
 msgstr "发送"
 
-msgid "This is what the network card itself counted. Every byte a user spends passes it twice, once coming in and once going out, and the server's own updates and backups are counted here too. It being around twice the users' total is normal, not a mistake."
-msgstr "这是网卡本身统计的数据。用户的每个字节都会经过它两次（一次进、一次出），服务器自身的更新和备份也计入其中。数值约为用户总流量的两倍是正常现象，并非错误。"
+msgid ""
+"This is what the network card itself counted. Every byte a user spends "
+"passes it twice, once coming in and once going out, and the server's own "
+"updates and backups are counted here too. It being around twice the users' "
+"total is normal, not a mistake."
+msgstr ""
+"这是网卡本身统计的数据。用户的每个字节都会经过它两次（一次进、一次出），服务器自身的更新和备份也计入其中。数值约为用户总流量的两倍是正常现象，并非错误。"
 
 msgid "testing now"
 msgstr "正在测试"
@@ -6807,25 +7131,37 @@ msgstr "正在测试"
 msgid "the other core answered this one"
 msgstr "此配置由另一个内核响应"
 
-msgid "The job keeps running on the server. This page picks up again by itself the moment the panel answers, there is no need to refresh it."
+msgid ""
+"The job keeps running on the server. This page picks up again by itself the "
+"moment the panel answers, there is no need to refresh it."
 msgstr "任务会在服务器上继续运行。面板恢复响应后此页面会自动恢复，无需刷新。"
 
 msgid "The job ended with an error (code {code})."
 msgstr "任务以错误结束（代码 {code}）。"
 
-msgid "The update is running on the server. The panel goes away for a few minutes in the middle of it; this page keeps following the log and says when it is over."
+msgid ""
+"The update is running on the server. The panel goes away for a few minutes "
+"in the middle of it; this page keeps following the log and says when it is "
+"over."
 msgstr "更新正在服务器上运行。期间面板会短暂消失；此页面会持续跟随日志并在结束时告知。"
 
-msgid "A certificate was issued but could not be put in place. The log below says why."
+msgid ""
+"A certificate was issued but could not be put in place. The log below says "
+"why."
 msgstr "证书已签发，但无法安装。下方日志说明了原因。"
 
 msgid "A domain longer than 64 characters cannot get a certificate."
 msgstr "超过 64 个字符的域名无法获取证书。"
 
-msgid "A new certificate is asked for this domain right now, even if the current one still looks valid. Use it after moving to a new server, restoring a backup or fixing the DNS record."
+msgid ""
+"A new certificate is asked for this domain right now, even if the current "
+"one still looks valid. Use it after moving to a new server, restoring a "
+"backup or fixing the DNS record."
 msgstr "正在为此域名重新申请证书，即使当前证书仍然有效。适用于迁移到新服务器、恢复备份或修复 DNS 记录之后。"
 
-msgid "Another certificate request for this domain was still running. Try again in a few minutes."
+msgid ""
+"Another certificate request for this domain was still running. Try again in "
+"a few minutes."
 msgstr "此域名的另一个证书申请仍在进行中。请几分钟后重试。"
 
 msgid "Ask again"
@@ -6837,7 +7173,10 @@ msgstr "立即为此域名申请新的 SSL 证书"
 msgid "Asking the certificate authority..."
 msgstr "正在向证书颁发机构申请…"
 
-msgid "Every request counts against the limits of the authority (Let's Encrypt allows five for the same domain in a week), so do not repeat it without a reason."
+msgid ""
+"Every request counts against the limits of the authority (Let's Encrypt "
+"allows five for the same domain in a week), so do not repeat it without a "
+"reason."
 msgstr "每次申请都会消耗颁发机构的限额（Let's Encrypt 一个域名一周最多五次），请勿无谓重复。"
 
 msgid "Get SSL"
@@ -6852,7 +7191,9 @@ msgstr "正在获取 SSL…"
 msgid "New SSL certificate"
 msgstr "新的 SSL 证书"
 
-msgid "No authority issued a certificate. The domain keeps its previous certificate, or a self-signed one. The log below says why."
+msgid ""
+"No authority issued a certificate. The domain keeps its previous "
+"certificate, or a self-signed one. The log below says why."
 msgstr "没有任何颁发机构签发证书。域名会保留原来的证书或自签名证书。下方日志说明了原因。"
 
 msgid "Not trusted"
@@ -6870,10 +7211,13 @@ msgstr "证书是从本服务器本地读取的。"
 msgid "The current certificate is still good, so nothing was asked."
 msgstr "当前证书仍然有效，因此未申请新证书。"
 
-msgid "The last attempt failed a short while ago, so nothing was asked this time."
+msgid ""
+"The last attempt failed a short while ago, so nothing was asked this time."
 msgstr "上次尝试刚失败不久，因此这次未再申请。"
 
-msgid "The last check says this domain does not point at this server. The request fails until the DNS record is fixed."
+msgid ""
+"The last check says this domain does not point at this server. The request "
+"fails until the DNS record is fixed."
 msgstr "上次检查显示此域名未指向此服务器。在 DNS 记录修复之前申请都会失败。"
 
 msgid "The last request stopped before it finished."
@@ -6891,13 +7235,16 @@ msgstr "新证书已就位。有效期 @N@ 天。"
 msgid "The request ended without saying how. The log below may tell."
 msgstr "请求结束但未说明原因。下方日志可能提供线索。"
 
-msgid "This can take a few minutes. You can close this window, the request goes on."
+msgid ""
+"This can take a few minutes. You can close this window, the request goes on."
 msgstr "这可能需要几分钟。可以关闭此窗口，申请会继续进行。"
 
 msgid "This certificate is self-signed, so the clients refuse it."
 msgstr "此证书为自签名，客户端会拒绝它。"
 
-msgid "This domain does not point at this server, so no authority could check it. Point it at this server, wait a few minutes, then ask again."
+msgid ""
+"This domain does not point at this server, so no authority could check it. "
+"Point it at this server, wait a few minutes, then ask again."
 msgstr "此域名未指向此服务器，因此没有颁发机构能验证它。请将域名指向此服务器，等待几分钟后再申请。"
 
 msgid "This domain has no DNS record, so no authority could check it."
@@ -6906,13 +7253,18 @@ msgstr "此域名没有 DNS 记录，因此没有颁发机构能验证它。"
 msgid "This is not a name an authority issues certificates for."
 msgstr "这不是证书颁发机构为其签发证书的名称。"
 
-msgid "This name is served by another server or a CDN, so no certificate was asked for."
+msgid ""
+"This name is served by another server or a CDN, so no certificate was asked "
+"for."
 msgstr "此名称由其他服务器或 CDN 提供，因此未申请证书。"
 
-msgid "This server does not ask an authority for the certificate of this domain."
+msgid ""
+"This server does not ask an authority for the certificate of this domain."
 msgstr "此服务器不会为此域名的证书申请颁发机构。"
 
-msgid "This server holds only a self-signed certificate for this domain, and the clients refuse it."
+msgid ""
+"This server holds only a self-signed certificate for this domain, and the "
+"clients refuse it."
 msgstr "此服务器上此域名只有自签名证书，客户端会拒绝它。"
 
 msgid "config.advanced_mode.label"
@@ -6931,25 +7283,34 @@ msgstr "开启后，高级模式下创建的 inbounds 会在简单模式下继�
 msgid "Parent API"
 msgstr "父面板 API"
 
-msgid "The half of the matrix mode the parent panel answers. A row for the panel key is called with the key of the child, which the parent knows once the child registers."
+msgid ""
+"The half of the matrix mode the parent panel answers. A row for the panel "
+"key is called with the key of the child, which the parent knows once the "
+"child registers."
 msgstr "矩阵模式中由父面板应答的一半。标为“面板密钥”的行使用子面板的密钥调用；子面板注册后父面板就会记住该密钥。"
 
 msgid "Child API"
 msgstr "子面板 API"
 
-msgid "The half of the matrix mode the child panel answers. A row for the panel key is called with the key of the parent, which the child holds once it registers."
+msgid ""
+"The half of the matrix mode the child panel answers. A row for the panel key"
+" is called with the key of the parent, which the child holds once it "
+"registers."
 msgstr "矩阵模式中由子面板应答的一半。标为“面板密钥”的行使用父面板的密钥调用；子面板注册后即持有该密钥。"
 
 msgid "Panel key"
 msgstr "面板密钥"
 
-msgid "Reads the app asking and answers in the format that app understands. A browser gets the customer page, an app its config. The one link to hand out."
+msgid ""
+"Reads the app asking and answers in the format that app understands. A "
+"browser gets the customer page, an app its config. The one link to hand out."
 msgstr "读取请求的应用并以它理解的格式应答。浏览器得到客户页面，应用得到自己的配置。就是要交给用户的那个链接。"
 
 msgid "The customer page"
 msgstr "客户页面"
 
-msgid "The page a customer opens in a browser to pick an app and copy their links."
+msgid ""
+"The page a customer opens in a browser to pick an app and copy their links."
 msgstr "客户在浏览器中打开的页面，用于选择应用并复制自己的链接。"
 
 msgid "Text links"
@@ -6967,61 +7328,86 @@ msgstr "整个配置文件，格式为 Xray 客户端可导入的 JSON。"
 msgid "Only the proxies"
 msgstr "仅代理"
 
-msgid "Just the proxies block, for a profile of their own. clash/meta/proxies.yml for Mihomo."
+msgid ""
+"Just the proxies block, for a profile of their own. clash/meta/proxies.yml "
+"for Mihomo."
 msgstr "仅 YAML 的 proxies 部分，适合自己维护配置文件的用户。Mihomo 用 clash/meta/proxies.yml。"
 
-msgid "The whole profile as sing-box json. singbox/ is the same file under a shorter name."
+msgid ""
+"The whole profile as sing-box json. singbox/ is the same file under a "
+"shorter name."
 msgstr "整个配置文件的 sing-box JSON。singbox/ 是同一文件的简短地址。"
 
 msgid "Sing-Box with ssh"
 msgstr "Sing-Box（含 SSH）"
 
-msgid "The sing-box json with the ssh tunnels of the account added. Answers that the ssh server is disabled when it is off."
+msgid ""
+"The sing-box json with the ssh tunnels of the account added. Answers that "
+"the ssh server is disabled when it is off."
 msgstr "在 sing-box JSON 中加入该账号的 SSH 隧道。若 SSH 服务器已关闭，会返回相应提示。"
 
 msgid "Echo the user agent"
 msgstr "回显 User-Agent"
 
-msgid "Debug: answers with the user agent the panel saw. Handy to check what an app sends."
+msgid ""
+"Debug: answers with the user agent the panel saw. Handy to check what an app"
+" sends."
 msgstr "调试：返回面板看到的 User-Agent。方便检查应用发送的内容。"
 
 msgid "Does this child exist"
 msgstr "该子面板是否存在"
 
-msgid "A child asks with its unique id before it registers; the answer is whether the parent already holds such a child."
+msgid ""
+"A child asks with its unique id before it registers; the answer is whether "
+"the parent already holds such a child."
 msgstr "子面板在注册前用自己的唯一 ID 询问；回答是父面板是否已存在该子面板。"
 
 msgid "Register a child"
 msgstr "注册子面板"
 
-msgid "The child hands over its whole panel: admins, customers, domains, configs and proxies. The parent answers with its own customers and admins, so both sides start even."
+msgid ""
+"The child hands over its whole panel: admins, customers, domains, configs "
+"and proxies. The parent answers with its own customers and admins, so both "
+"sides start even."
 msgstr "子面板交出其整个面板：管理员、客户、域名、配置和代理。父面板返回自己的客户和管理员，使双方数据对齐。"
 
 msgid "Sync a child"
 msgstr "同步子面板"
 
-msgid "The child pushes the domains, configs and proxies it holds; the parent answers with the full list of customers and admins. At least one of the three lists is required."
+msgid ""
+"The child pushes the domains, configs and proxies it holds; the parent "
+"answers with the full list of customers and admins. At least one of the "
+"three lists is required."
 msgstr "子面板推送其域名、配置和代理；父面板返回完整的客户和管理员列表。三个列表至少需要一个。"
 
 msgid "Push the usage"
 msgstr "推送用量"
 
-msgid "The child reports what every customer has spent; the parent adds only the increase and answers with the usage it now holds."
+msgid ""
+"The child reports what every customer has spent; the parent adds only the "
+"increase and answers with the usage it now holds."
 msgstr "子面板上报每个客户的消耗；父面板只累加增量并返回其当前记录的用量。"
 
 msgid "Register with a parent"
 msgstr "向父面板注册"
 
-msgid "Makes this panel a child of a parent. parent_panel is the address of the parent, apikey the key of an owner there. The panel must be standalone or a child already."
+msgid ""
+"Makes this panel a child of a parent. parent_panel is the address of the "
+"parent, apikey the key of an owner there. The panel must be standalone or a "
+"child already."
 msgstr "将本面板设为某父面板的子面板。parent_panel 是父面板地址，apikey 是其所有者的密钥。面板须为独立模式或已是子面板。"
 
 msgid "Sync now"
 msgstr "立即同步"
 
-msgid "Pulls everything the parent holds and rewrites the local data with it. The parent may call it, and so may an owner of this panel."
+msgid ""
+"Pulls everything the parent holds and rewrites the local data with it. The "
+"parent may call it, and so may an owner of this panel."
 msgstr "拉取父面板的全部数据并重写本地数据。父面板可以调用，本面板的所有者也可以。"
 
-msgid "Runs the status command on this panel and answers ok. The parent calls it to see whether the child is alive."
+msgid ""
+"Runs the status command on this panel and answers ok. The parent calls it to"
+" see whether the child is alive."
 msgstr "在本面板上运行 status 命令并返回 ok。父面板调用它以确认子面板存活。"
 
 msgid "Restarts the services of this panel."
@@ -7033,7 +7419,9 @@ msgstr "应用配置"
 msgid "Rebuilds the running config from the database, without a full install."
 msgstr "从数据库重建运行中的配置，无需完整安装。"
 
-msgid "Runs the installer again. With full set, it installs everything from the start."
+msgid ""
+"Runs the installer again. With full set, it installs everything from the "
+"start."
 msgstr "再次运行安装程序。设为 full 时从头安装全部内容。"
 
 msgid "Refresh the usage"
@@ -7066,7 +7454,10 @@ msgstr "未知运营商"
 msgid "Turn on the device limit"
 msgstr "开启设备限制"
 
-msgid "This page tracks every device on its own, even with the device limit off. The parts below only work while the limit is on: blocking extra devices, the \"device not supported\" lockout and the over-limit marks."
+msgid ""
+"This page tracks every device on its own, even with the device limit off. "
+"The parts below only work while the limit is on: blocking extra devices, the"
+" \"device not supported\" lockout and the over-limit marks."
 msgstr "本页面独立追踪每台设备，即使关闭设备限制也能正常工作。仅在开启限制时生效的功能：拦截超额设备、「应用程序不受支持」锁定以及超限标记。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7082,7 +7473,9 @@ msgid "A port is needed."
 msgstr "需要填写端口。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
-msgid "After Iran setup, create a Kharej tunnel below using the same port and token."
+msgid ""
+"After Iran setup, create a Kharej tunnel below using the same port and "
+"token."
 msgstr "配置好伊朗端后，请用相同的端口和令牌在下方创建境外端隧道。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7094,7 +7487,8 @@ msgid "Build"
 msgstr "创建"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
-msgid "Change what you need; the file is written again and the tunnel restarted."
+msgid ""
+"Change what you need; the file is written again and the tunnel restarted."
 msgstr "按需修改；文件会重新写入并重启隧道。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7122,7 +7516,8 @@ msgid "Every tunnel on this server stops."
 msgstr "此服务器上的所有隧道都会停止。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
-msgid "Make sure both servers use the same tunnel port, config ports, and token."
+msgid ""
+"Make sure both servers use the same tunnel port, config ports, and token."
 msgstr "请确保两台服务器的隧道端口、配置端口和令牌完全一致。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7150,7 +7545,8 @@ msgid "The address of this part could not be built."
 msgstr "无法生成这一部分的地址。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
-msgid "The config is deleted and the tunnel stops for good. This cannot be undone."
+msgid ""
+"The config is deleted and the tunnel stops for good. This cannot be undone."
 msgstr "配置会被删除，隧道将永久停止，且无法撤销。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7166,7 +7562,8 @@ msgid "The tunnel stops for a moment and starts again. Open connections drop."
 msgstr "隧道会短暂停止后重新启动，已建立的连接会断开。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
-msgid "This server is the Iran side: it waits for the Kharej server to connect."
+msgid ""
+"This server is the Iran side: it waits for the Kharej server to connect."
 msgstr "这台服务器是伊朗端：等待境外服务器连接。"
 
 #: ../watashipanel/panel/admin/templates/tunnel_management.html
@@ -7225,7 +7622,10 @@ msgstr "是"
 msgid "Remove"
 msgstr "删除"
 
-msgid "A node is an exit this server can send traffic through. Nothing goes through a node unless you say so here, and the local sites keep going through it so the real address of this server stays out of sight."
+msgid ""
+"A node is an exit this server can send traffic through. Nothing goes through"
+" a node unless you say so here, and the local sites keep going through it so"
+" the real address of this server stays out of sight."
 msgstr "节点是本服务器可以转发流量的出口。除非你在这里指定，否则流量不会经过节点；本地网站也会经由节点访问，以隐藏服务器的真实地址。"
 
 msgid "AI services"
@@ -7306,7 +7706,9 @@ msgstr "本节点的引擎设置"
 msgid "Every connection of every user leaves through this node."
 msgstr "所有用户的所有连接都经由本节点。"
 
-msgid "Every connection of every user leaves through this node. It is the slowest of the choices and the easiest to notice."
+msgid ""
+"Every connection of every user leaves through this node. It is the slowest "
+"of the choices and the easiest to notice."
 msgstr "所有用户的所有连接都经由本节点。这是最慢、也最容易被察觉的选项。"
 
 msgid "Everything"
@@ -7315,7 +7717,9 @@ msgstr "全部"
 msgid "Everything else leaves this server directly."
 msgstr "其余流量直接由本服务器发出。"
 
-msgid "Everything that goes through it will leave this server directly, with the real address of this server."
+msgid ""
+"Everything that goes through it will leave this server directly, with the "
+"real address of this server."
 msgstr "经过它的流量都将以本服务器的真实地址直接发出。"
 
 msgid "Exit IP"
@@ -7330,13 +7734,20 @@ msgstr "Google"
 msgid "IP version"
 msgstr "IP 版本"
 
-msgid "Iranian sites go through the node on purpose, so the real address of this server never touches them and never gets blocked. Switched off they are refused instead, never sent out directly."
+msgid ""
+"Iranian sites go through the node on purpose, so the real address of this "
+"server never touches them and never gets blocked. Switched off they are "
+"refused instead, never sent out directly."
 msgstr "伊朗网站会特意经由节点访问，使服务器真实地址不暴露、不被封。关闭后会直接拒绝，而不是直连。"
 
-msgid "It has to be a plain http address, an IP for preference. Measured on this panel: an https address here keeps the node from ever coming up."
+msgid ""
+"It has to be a plain http address, an IP for preference. Measured on this "
+"panel: an https address here keeps the node from ever coming up."
 msgstr "必须是纯 http 地址，最好用 IP。本面板实测：这里填 https 地址节点会无法启动。"
 
-msgid "Latin letters, digits, - or _. This name becomes the exit choice of the inbounds."
+msgid ""
+"Latin letters, digits, - or _. This name becomes the exit choice of the "
+"inbounds."
 msgstr "仅限拉丁字母、数字、- 或 _。此名称将成为入站的出口选项。"
 
 msgid "Local sites"
@@ -7375,14 +7786,22 @@ msgstr "仅我选择的内容"
 msgid "OpenAI and the sites that sit next to it."
 msgstr "OpenAI 及其相关网站。"
 
-msgid "Optional. With a key the node runs as WARP+, which is usually faster. Leave it empty to go back to the free account."
+msgid ""
+"Optional. With a key the node runs as WARP+, which is usually faster. Leave "
+"it empty to go back to the free account."
 msgstr "可选。填入密钥后节点以 WARP+ 运行，通常更快。留空则回到免费账户。"
 
-msgid "Paste the conf a provider or your own peer server gave you; the node becomes a real exit the inbounds can pick."
+msgid ""
+"Paste the conf a provider or your own peer server gave you; the node becomes"
+" a real exit the inbounds can pick."
 msgstr "粘贴服务商或你自己的对端服务器给出的 conf；节点将成为入站可选的真实出口。"
 
-msgid "Paste the whole conf; PrivateKey, Address and the Peer Endpoint are needed. Everything else (DNS, MTU, keepalive, PresharedKey) is read and kept too."
-msgstr "粘贴完整 conf；需要 PrivateKey、Address 与 Peer Endpoint。其余项（DNS、MTU、keepalive、PresharedKey）也会读取并保留。"
+msgid ""
+"Paste the whole conf; PrivateKey, Address and the Peer Endpoint are needed. "
+"Everything else (DNS, MTU, keepalive, PresharedKey) is read and kept too."
+msgstr ""
+"粘贴完整 conf；需要 PrivateKey、Address 与 Peer "
+"Endpoint。其余项（DNS、MTU、keepalive、PresharedKey）也会读取并保留。"
 
 msgid "Pick IPv4 if this server has no working IPv6."
 msgstr "如果本服务器 IPv6 不可用，请选择 IPv4。"
@@ -7483,8 +7902,12 @@ msgstr "隧道地址"
 msgid "WARP in WARP (gool)"
 msgstr "WARP in WARP (gool)"
 
-msgid "WARP in WARP takes one more hop and is usually the steadier of the two. Psiphon lets you pick which country the traffic comes out of. MASQUE rides HTTP/3 on port 443, the hardest of the four to block."
-msgstr "WARP in WARP 多一跳，通常更稳定。Psiphon 可选择出口国家。MASQUE 走 443 端口的 HTTP/3，是四者中最难封锁的。"
+msgid ""
+"WARP in WARP takes one more hop and is usually the steadier of the two. "
+"Psiphon lets you pick which country the traffic comes out of. MASQUE rides "
+"HTTP/3 on port 443, the hardest of the four to block."
+msgstr ""
+"WARP in WARP 多一跳，通常更稳定。Psiphon 可选择出口国家。MASQUE 走 443 端口的 HTTP/3，是四者中最难封锁的。"
 
 msgid "What does this rule-set cover"
 msgstr "本规则集覆盖什么"
@@ -7504,7 +7927,9 @@ msgstr "出口位置"
 msgid "WireGuard nodes"
 msgstr "WireGuard 节点"
 
-msgid "With this on, the engine looks for a reachable address by itself every time it starts, which is also what makes a new exit IP possible."
+msgid ""
+"With this on, the engine looks for a reachable address by itself every time "
+"it starts, which is also what makes a new exit IP possible."
 msgstr "开启后，引擎每次启动都会自动寻找可达地址，这也是更换出口 IP 的前提。"
 
 msgid "Working"
@@ -7643,7 +8068,8 @@ msgid "The engine cannot use that country."
 msgstr "引擎无法使用该国家。"
 
 #, python-format
-msgid "The node %(n)s was removed. Apply the configs to let the cores forget it."
+msgid ""
+"The node %(n)s was removed. Apply the configs to let the cores forget it."
 msgstr "节点 %(n)s 已删除。应用配置让内核忘掉它。"
 
 #, python-format
@@ -7669,7 +8095,9 @@ msgstr "节点没有响应。"
 msgid "The node is coming up again with the new settings."
 msgstr "节点正以新设置重新启动。"
 
-msgid "The node name is 1-32 latin letters, digits, - or _ and starts with a letter or a digit."
+msgid ""
+"The node name is 1-32 latin letters, digits, - or _ and starts with a letter"
+" or a digit."
 msgstr "节点名称由 1–32 个拉丁字母、数字、- 或 _ 组成，并以字母或数字开头。"
 
 msgid "The node refused this change."
@@ -7678,14 +8106,18 @@ msgstr "节点拒绝了这次更改。"
 msgid "The node state could not be read."
 msgstr "无法读取节点状态。"
 
-msgid "The readiness address has to be a plain http address, for example http://1.1.1.1"
+msgid ""
+"The readiness address has to be a plain http address, for example "
+"http://1.1.1.1"
 msgstr "就绪检测地址必须是普通 http 地址，例如 http://1.1.1.1"
 
 msgid "The routing of this node was saved."
 msgstr "该节点的路由已保存。"
 
 #, python-format
-msgid "The routing of this node was saved: %(n)s rule(s) now hand their traffic to it."
+msgid ""
+"The routing of this node was saved: %(n)s rule(s) now hand their traffic to "
+"it."
 msgstr "该节点路由已保存：现在有 %(n)s 条规则把流量交给它。"
 
 msgid "The speed test could not read its own numbers."
@@ -7757,28 +8189,41 @@ msgstr "SSH 隧道"
 msgid "soon"
 msgstr "即将"
 
-msgid "Paste an existing WireGuard config. The editor this opens today is the one you already use."
+msgid ""
+"Paste an existing WireGuard config. The editor this opens today is the one "
+"you already use."
 msgstr "粘贴现有的 WireGuard 配置，打开的就是平时使用的编辑器。"
 
-msgid "A .ovpn profile or user and password; a local tun exit that joins the routing rules."
+msgid ""
+"A .ovpn profile or user and password; a local tun exit that joins the "
+"routing rules."
 msgstr ".ovpn 文件或用户名密码；接入路由规则的本地 tun 出口。"
 
-msgid "A plain SOCKS proxy by host, port and user. The core sends traffic out through it directly."
+msgid ""
+"A plain SOCKS proxy by host, port and user. The core sends traffic out "
+"through it directly."
 msgstr "按主机、端口和用户配置的 SOCKS 代理，内核直接把流量发出去。"
 
-msgid "A plain HTTP proxy by host, port and user. The core sends traffic out through it directly."
+msgid ""
+"A plain HTTP proxy by host, port and user. The core sends traffic out "
+"through it directly."
 msgstr "按主机、端口和用户配置的 HTTP 代理，内核直接把流量发出去。"
 
-msgid "A separate Psiphon process with a local socks exit; no key or file needed."
+msgid ""
+"A separate Psiphon process with a local socks exit; no key or file needed."
 msgstr "独立的 Psiphon 进程，本地 socks 出口，无需密钥或文件。"
 
 msgid "A local tor process with its own socks port; bridges are optional."
 msgstr "本地 tor 进程，独立 socks 端口，网桥可选。"
 
-msgid "Windscribe, Surfshark and their kind: sign in once, then grow a WireGuard node per location."
+msgid ""
+"Windscribe, Surfshark and their kind: sign in once, then grow a WireGuard "
+"node per location."
 msgstr "Windscribe、Surfshark 等：登录一次，按地区生成 WireGuard 节点。"
 
-msgid "A socks exit over ssh, by host, port and key; useful where nothing else passes."
+msgid ""
+"A socks exit over ssh, by host, port and key; useful where nothing else "
+"passes."
 msgstr "通过 ssh 的 socks 出口，按主机、端口和密钥；在没有其他通路时使用。"
 
 msgid "This kind is on its way. Its editor ships with the next steps."
@@ -7854,7 +8299,9 @@ msgstr "删除已过期用户"
 msgid "Delete these users permanently?"
 msgstr "要永久删除这些用户吗？"
 
-msgid "Deletes users whose expiry passed more than the given days ago. Users who expired yesterday stay."
+msgid ""
+"Deletes users whose expiry passed more than the given days ago. Users who "
+"expired yesterday stay."
 msgstr "删除过期已超过指定天数的用户；昨天刚过期的用户会保留。"
 
 msgid "Digits only 4821"
@@ -7932,7 +8379,9 @@ msgstr "卡片上选择的站点将通过此节点的地址出口。"
 msgid "Multi-location"
 msgstr "多地区"
 
-msgid "Make configs of its own for this node; each one sends every site, or only the picked ones, through the node."
+msgid ""
+"Make configs of its own for this node; each one sends every site, or only "
+"the picked ones, through the node."
 msgstr "为此节点创建独立配置；每个配置将所有站点或仅所选站点通过该节点。"
 
 msgid "DNS"
@@ -7947,13 +8396,17 @@ msgstr "保活（秒）"
 msgid "The domain of this node"
 msgstr "此节点的域名"
 
-msgid "The domain stays out of every normal config: the Domains page lists it with a badge of its node."
+msgid ""
+"The domain stays out of every normal config: the Domains page lists it with "
+"a badge of its node."
 msgstr "此域名不会出现在普通配置中；域名页面会以节点标签显示它。"
 
 msgid "Save settings"
 msgstr "保存设置"
 
-msgid "Each config is a separate address of this node. It is offered on the node's domain and port, and the Inbounds page never lists it."
+msgid ""
+"Each config is a separate address of this node. It is offered on the node's "
+"domain and port, and the Inbounds page never lists it."
 msgstr "每个配置都是此节点的独立地址。它在节点的域名和端口上提供，入站页面不会列出它。"
 
 msgid "Port"
@@ -7977,7 +8430,8 @@ msgstr "先保存节点，再设置。"
 msgid "Pick at least one role for the node."
 msgstr "请至少为节点选择一个角色。"
 
-msgid "No config yet. Add one, and its address is served on the node's domain."
+msgid ""
+"No config yet. Add one, and its address is served on the node's domain."
 msgstr "还没有配置。添加一个，其地址将在节点域名上提供。"
 
 msgid "Remove this config of the node?"
@@ -7998,7 +8452,9 @@ msgstr "MTU 是 576 到 1500 之间的数字。"
 msgid "The keepalive is a number of seconds, 0 turns it off."
 msgstr "保活是秒数，0 表示关闭。"
 
-msgid "This node is not a multi-location node. Turn that role on in its settings first."
+msgid ""
+"This node is not a multi-location node. Turn that role on in its settings "
+"first."
 msgstr "此节点不是多地区节点。请先在设置中开启该角色。"
 
 msgid "This config does not belong to this node."
@@ -8015,14 +8471,17 @@ msgid "The config could not be saved. The log has the reason."
 msgstr "无法保存配置。原因见日志。"
 
 #, python-format
-msgid "The config of the node %(n)s was saved. Apply the configs to put it to work."
+msgid ""
+"The config of the node %(n)s was saved. Apply the configs to put it to work."
 msgstr "节点 %(n)s 的配置已保存。应用配置后生效。"
 
 msgid "The config was removed. Apply the configs to let the cores forget it."
 msgstr "配置已删除。应用配置让内核忘记它。"
 
 #, python-format
-msgid "The settings of the node %(n)s were saved. Apply the configs to put them to work."
+msgid ""
+"The settings of the node %(n)s were saved. Apply the configs to put them to "
+"work."
 msgstr "节点 %(n)s 的设置已保存。应用配置后生效。"
 
 msgid "This is a config of a node. Change it on the Nodes page."
@@ -8077,7 +8536,9 @@ msgstr "WARP 链路延迟 %(ms)s 毫秒；未能读取下载速度。"
 msgid "The speed test got no answer through WARP. Is it on?"
 msgstr "测速未能通过 WARP 得到响应，它开启了吗？"
 
-msgid "Delete this node? Whoever was routed through it falls back to the server address."
+msgid ""
+"Delete this node? Whoever was routed through it falls back to the server "
+"address."
 msgstr "删除此节点？经过它的流量将回退到服务器地址。"
 
 msgid "Removing the node..."
@@ -8092,7 +8553,10 @@ msgstr "节点实时日志"
 msgid "Copy an active config"
 msgstr "复制启用中的配置"
 
-msgid "Pick an inbound of the Inbounds page: this node gets its own copy of it, with the same protocol, transport and security, on a free port, and only its exit goes through this node."
+msgid ""
+"Pick an inbound of the Inbounds page: this node gets its own copy of it, "
+"with the same protocol, transport and security, on a free port, and only its"
+" exit goes through this node."
 msgstr "选择入站页面中的一个入站：此节点会得到它的一份副本，协议、传输与安全层完全相同，使用空闲端口，只有它的出口经过此节点。"
 
 msgid "Active config"
@@ -8123,7 +8587,9 @@ msgstr "请先保存节点，再回到这里为它复制配置。"
 msgid "Config type"
 msgstr "配置类型"
 
-msgid "The kinds the panel builds for the proxies that are on. The address of this config stays the node's own."
+msgid ""
+"The kinds the panel builds for the proxies that are on. The address of this "
+"config stays the node's own."
 msgstr "面板为已启用的代理自动构建的类型。此配置的地址仍使用节点自身的域名。"
 
 msgid "Pick a type from the list."
@@ -8147,10 +8613,14 @@ msgstr "检查 AmneziaWG 隧道"
 msgid "Check the AmneziaWG tunnel now?"
 msgstr "现在就检查 AmneziaWG 隧道？"
 
-msgid "Reads the unit, the interface, the listening port, the firewall rule and every peer's last handshake, then says where the packets stop."
+msgid ""
+"Reads the unit, the interface, the listening port, the firewall rule and "
+"every peer's last handshake, then says where the packets stop."
 msgstr "读取服务单元、接口、监听端口、防火墙规则以及每个 peer 的最后一次握手，并指出数据包在哪里停住。"
 
-msgid "The real state of the AmneziaWG tunnel is being read. The table below fills in as soon as the file lands."
+msgid ""
+"The real state of the AmneziaWG tunnel is being read. The table below fills "
+"in as soon as the file lands."
 msgstr "正在读取 AmneziaWG 隧道的真实状态。文件一到，下面的表格就会填好。"
 
 msgid "The real state of the tunnel is written to the log screen."
@@ -8165,7 +8635,9 @@ msgstr "管理员及其密钥和各自的用户份额。"
 msgid "Convert Backup"
 msgstr "转换备份"
 
-msgid "Turn this backup into the format of another panel, and back. It is not ready yet."
+msgid ""
+"Turn this backup into the format of another panel, and back. It is not ready"
+" yet."
 msgstr "把这份备份转换成其他面板的格式，也可反向转换。尚未就绪。"
 
 msgid "system package"
@@ -8192,43 +8664,59 @@ msgstr "这不是面板测试所用的版本。"
 msgid "Read a log file (form body)"
 msgstr "读取日志文件（表单提交）"
 
-msgid "The same file as the row above, read from a form body instead of the query string. Both methods answer the same html."
+msgid ""
+"The same file as the row above, read from a form body instead of the query "
+"string. Both methods answer the same html."
 msgstr "与上一行相同的文件，但参数来自表单正文而非查询字符串。两种方式返回相同的 html。"
 
 msgid "Clash (plain)"
 msgstr "Clash（普通）"
 
-msgid "The yaml profile for plain Clash. clash/{type}.yml takes the same type names, and clash/meta/{type}.yml gives the Mihomo version."
-msgstr "普通 Clash 的 yaml 配置。clash/{type}.yml 使用相同的类型名，clash/meta/{type}.yml 给出 Mihomo 版本。"
+msgid ""
+"The yaml profile for plain Clash. clash/{type}.yml takes the same type "
+"names, and clash/meta/{type}.yml gives the Mihomo version."
+msgstr ""
+"普通 Clash 的 yaml 配置。clash/{type}.yml 使用相同的类型名，clash/meta/{type}.yml 给出 Mihomo"
+" 版本。"
 
 msgid "Mihomo by its own address"
 msgstr "按独立地址取 Mihomo"
 
-msgid "The same yaml as clash/meta/all.yml, for clients that ask for a mihomo link directly."
+msgid ""
+"The same yaml as clash/meta/all.yml, for clients that ask for a mihomo link "
+"directly."
 msgstr "与 clash/meta/all.yml 相同的 yaml，给直接请求 mihomo 链接的客户端。"
 
 msgid "Tunnel configs"
 msgstr "隧道配置"
 
-msgid "The wireguard, amnezia and mieru tunnels of the account in one answer, for the page that installs them."
+msgid ""
+"The wireguard, amnezia and mieru tunnels of the account in one answer, for "
+"the page that installs them."
 msgstr "账户的 wireguard、amnezia 和 mieru 隧道一次返回，供安装页面使用。"
 
 msgid "The offline page"
 msgstr "离线页面"
 
-msgid "The page a customer is shown when this panel cannot reach the core or the network."
+msgid ""
+"The page a customer is shown when this panel cannot reach the core or the "
+"network."
 msgstr "当面板无法连接内核或网络时向客户显示的页面。"
 
 msgid "Customer API with the uuid in the address"
 msgstr "地址里带 uuid 的客户 API"
 
-msgid "The customer API also answers under the customer uuid instead of the Watashi-API-Key header. Same rows as the Customer API group, no header."
+msgid ""
+"The customer API also answers under the customer uuid instead of the "
+"Watashi-API-Key header. Same rows as the Customer API group, no header."
 msgstr "客户 API 也可用客户 uuid 代替 Watashi-API-Key 头来调用。行与“客户 API”分组相同，无需请求头。"
 
 msgid "Add or change an admin"
 msgstr "新增或修改管理员"
 
-msgid "One call for both. uuid is required, so the caller decides it. mode is super_admin, admin or agent."
+msgid ""
+"One call for both. uuid is required, so the caller decides it. mode is "
+"super_admin, admin or agent."
 msgstr "两种操作共用一次调用。uuid 必填，由调用方决定。mode 为 super_admin、admin 或 agent。"
 
 msgid "Remove an admin"
@@ -8240,19 +8728,27 @@ msgstr "uuid 放在查询字符串里。"
 msgid "The telegram webhook"
 msgstr "Telegram webhook"
 
-msgid "Telegram posts every update here when the bot of this panel runs on a webhook instead of polling. Only reachable under the owner uuid in the address; the token is checked by the panel."
-msgstr "当面板的机器人使用 webhook 而不是轮询时，Telegram 会把每次更新发送到这里。仅在地址中带有所有者 uuid 时可访问；令牌由面板校验。"
+msgid ""
+"Telegram posts every update here when the bot of this panel runs on a "
+"webhook instead of polling. Only reachable under the owner uuid in the "
+"address; the token is checked by the panel."
+msgstr ""
+"当面板的机器人使用 webhook 而不是轮询时，Telegram 会把每次更新发送到这里。仅在地址中带有所有者 uuid 时可访问；令牌由面板校验。"
 
 msgid "The screens behind the panel"
 msgstr "面板自身的页面接口"
 
-msgid "The json the panel’s own screens read. Not a public contract: it may change with any release, so write against the groups above."
+msgid ""
+"The json the panel’s own screens read. Not a public contract: it may change "
+"with any release, so write against the groups above."
 msgstr "面板自身页面读取的 json。不是公开契约：任何版本都可能变化，请按上面的分组写代码。"
 
 msgid "Devices seen"
 msgstr "出现过的设备"
 
-msgid "The devices and browsers the customers came in with, for the monitoring screen."
+msgid ""
+"The devices and browsers the customers came in with, for the monitoring "
+"screen."
 msgstr "客户使用的设备和浏览器，供监控页面使用。"
 
 msgid "Who is online"
@@ -8264,25 +8760,31 @@ msgstr "此刻已连接的客户，以及数量。"
 msgid "The log of one customer"
 msgstr "单个客户的日志"
 
-msgid "What this customer connected to, for the log panel of the monitoring screen."
+msgid ""
+"What this customer connected to, for the log panel of the monitoring screen."
 msgstr "该客户连接过什么，供监控页面的日志面板使用。"
 
 msgid "Tunnel state"
 msgstr "隧道状态"
 
-msgid "The tunnels of the panel and whether each one is up, for the tunnel screen."
+msgid ""
+"The tunnels of the panel and whether each one is up, for the tunnel screen."
 msgstr "面板的隧道以及各自是否在线，供隧道页面使用。"
 
 msgid "The spec file"
 msgstr "规范文件"
 
-msgid "The machine-readable list the panel has always drawn, plus the old page that shows it."
+msgid ""
+"The machine-readable list the panel has always drawn, plus the old page that"
+" shows it."
 msgstr "面板一直提供的机器可读列表，以及展示它的旧页面。"
 
 msgid "The OpenAPI file"
 msgstr "OpenAPI 文件"
 
-msgid "Every rest address with its fields, as json. A client generator or Postman can read it."
+msgid ""
+"Every rest address with its fields, as json. A client generator or Postman "
+"can read it."
 msgstr "所有 rest 地址及其字段，json 格式。客户端生成器或 Postman 可读取。"
 
 msgid "The raw OpenAPI page"
@@ -8291,7 +8793,9 @@ msgstr "原始 OpenAPI 页面"
 msgid "The old page in the browser: the same file, drawn with a try-it form."
 msgstr "浏览器里的旧页面：同一个文件，带“试一试”表单。"
 
-msgid "Sends a message through the bot of the panel, then the usage text of that customer. id is a name, a uuid or a telegram id."
+msgid ""
+"Sends a message through the bot of the panel, then the usage text of that "
+"customer. id is a name, a uuid or a telegram id."
 msgstr "通过面板机器人发送消息，随后发送该客户的使用量文本。id 可以是名称、uuid 或 Telegram id。"
 
 msgid "Personalization"
@@ -8306,13 +8810,17 @@ msgstr "恢复默认"
 msgid "Make the panel yours"
 msgstr "让面板成为你的样子"
 
-msgid "Every change shows at once and is kept on your account, so every browser you sign in with opens the same way. Nobody else's panel changes."
+msgid ""
+"Every change shows at once and is kept on your account, so every browser you"
+" sign in with opens the same way. Nobody else's panel changes."
 msgstr "每项更改立即生效并保存在你的账户里，因此你在任何浏览器登录都会看到同样的外观。其他人的面板不受影响。"
 
 msgid "Appearance"
 msgstr "外观"
 
-msgid "The light or dark of the whole panel. The switch in the header changes it too."
+msgid ""
+"The light or dark of the whole panel. The switch in the header changes it "
+"too."
 msgstr "整个面板的浅色或深色主题。顶部的开关也能切换。"
 
 msgid "Dark"
@@ -8336,7 +8844,9 @@ msgstr "随系统设置变化"
 msgid "Colour palette"
 msgstr "配色方案"
 
-msgid "The colours of the buttons, links, charts and highlights. Light and dark both follow it."
+msgid ""
+"The colours of the buttons, links, charts and highlights. Light and dark "
+"both follow it."
 msgstr "按钮、链接、图表和高亮的颜色。浅色与深色主题都会跟随。"
 
 msgid "Watashi Violet"
@@ -8414,7 +8924,9 @@ msgstr "任何语言下菜单都在左侧"
 msgid "Mouse pointer"
 msgstr "鼠标指针"
 
-msgid "Hover a tile to try it. The pointer is drawn by your system, so it never lags; touch screens keep their own."
+msgid ""
+"Hover a tile to try it. The pointer is drawn by your system, so it never "
+"lags; touch screens keep their own."
 msgstr "把鼠标移到方块上即可试用。指针由系统绘制，所以不会卡顿；触屏设备保留自带指针。"
 
 msgid "System"
@@ -8513,22 +9025,28 @@ msgstr "已保存"
 msgid "The change is shown, but it could not be saved."
 msgstr "更改已显示，但未能保存。"
 
-msgid "A Telegram username (@name), a t.me link, a web address or an email address."
+msgid ""
+"A Telegram username (@name), a t.me link, a web address or an email address."
 msgstr "Telegram 用户名（@name）、t.me 链接、网址或邮箱地址。"
 
 msgid "A short line at the very bottom."
 msgstr "页面最底部的一行短句。"
 
-msgid "A sketch of the page with your words and colours. The real page also shows the links and the apps of each user."
+msgid ""
+"A sketch of the page with your words and colours. The real page also shows "
+"the links and the apps of each user."
 msgstr "用你的文字和颜色绘出的页面草图。真实页面还会显示每位用户的链接和应用。"
 
-msgid "A square picture looks best. It is made small in your browser before it is saved."
+msgid ""
+"A square picture looks best. It is made small in your browser before it is "
+"saved."
 msgstr "正方形图片效果最好。保存前会在你的浏览器中缩小。"
 
 msgid "Address and user name"
 msgstr "地址与用户名"
 
-msgid "Also the title of the browser tab. The last word wears the accent colour."
+msgid ""
+"Also the title of the browser tab. The last word wears the accent colour."
 msgstr "也是浏览器标签页的标题。最后一个词会使用强调色。"
 
 msgid "Changes show here at once"
@@ -8609,7 +9127,9 @@ msgstr "「由…提供」一行"
 msgid "Short link"
 msgstr "短链接"
 
-msgid "Shown in the notice box on top of the page. Plain text; line breaks are kept."
+msgid ""
+"Shown in the notice box on top of the page. Plain text; line breaks are "
+"kept."
 msgstr "显示在页面顶部的公告框中。纯文本；保留换行。"
 
 msgid "Subscription links"
@@ -8651,10 +9171,17 @@ msgstr "VPN 应用为此订阅显示的名称。"
 msgid "The rhythm of the package"
 msgstr "套餐节奏"
 
-msgid "This is the page your users open from their link. What you pick here is the starting point of every admin under you; whatever they leave empty comes from here. The name, the support link and the support text are the branding settings of the Settings page."
-msgstr "这是用户通过自己的链接打开的页面。你在这里的选择是下级每位管理员的起点；他们留空的内容都来自这里。名称、支持链接和支持文字来自设置页面的品牌设置。"
+msgid ""
+"This is the page your users open from their link. What you pick here is the "
+"starting point of every admin under you; whatever they leave empty comes "
+"from here. The name, the support link and the support text are the branding "
+"settings of the Settings page."
+msgstr ""
+"这是用户通过自己的链接打开的页面。你在这里的选择是下级每位管理员的起点；他们留空的内容都来自这里。名称、支持链接和支持文字来自设置页面的品牌设置。"
 
-msgid "This is the page your users open from their link. Whatever you leave empty is taken from @NAME@, the admin above you, so you only change what you want."
+msgid ""
+"This is the page your users open from their link. Whatever you leave empty "
+"is taken from @NAME@, the admin above you, so you only change what you want."
 msgstr "这是用户通过自己的链接打开的页面。你留空的内容都取自 @NAME@（你的上级管理员），所以你只需修改想改的部分。"
 
 msgid "This one cannot be used."
@@ -8692,7 +9219,6 @@ msgstr "链接"
 
 msgid "Guide"
 msgstr "指南"
-
 
 msgid "Apps"
 msgstr "应用"
@@ -8732,3 +9258,402 @@ msgstr "折叠"
 
 msgid "Pick your device, download the app and import with one tap."
 msgstr "选择你的设备，下载应用，一键导入。"
+
+msgid "A token is saved"
+msgstr "已保存令牌"
+
+msgid "API token"
+msgstr "API 令牌"
+
+msgid "Balance"
+msgstr "余额"
+
+msgid "Bot account"
+msgstr "机器人账号"
+
+msgid "Bot address"
+msgstr "机器人地址"
+
+msgid "Bot connection"
+msgstr "机器人连接"
+
+msgid "Bot status"
+msgstr "机器人状态"
+
+msgid "Bot users"
+msgstr "机器人用户"
+
+msgid "Bot users list"
+msgstr "机器人用户列表"
+
+msgid "Chat id"
+msgstr "会话 ID"
+
+msgid "Connect the bot first."
+msgstr "请先连接机器人。"
+
+msgid "Connect the panel to your Telegram bot and see how it is doing."
+msgstr "将面板连接到您的 Telegram 机器人并查看其运行情况。"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Connected."
+msgstr "已连接。"
+
+msgid "Disconnect"
+msgstr "断开连接"
+
+msgid "Disconnected."
+msgstr "已断开连接。"
+
+msgid "Enter a chat id and a message."
+msgstr "请输入会话 ID 和消息内容。"
+
+msgid "Enter a valid address starting with http:// or https://."
+msgstr "请输入以 http:// 或 https:// 开头的有效地址。"
+
+msgid "Enter the bot API token."
+msgstr "请输入机器人的 API 令牌。"
+
+msgid "Hello from the panel"
+msgstr "来自面板的问候"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Key"
+msgstr "密钥"
+
+msgid "Last check"
+msgstr "上次检查"
+
+msgid "Message"
+msgstr "消息"
+
+msgid "No panels yet."
+msgstr "暂无面板。"
+
+msgid "No users found."
+msgstr "未找到用户。"
+
+msgid "Not connected yet"
+msgstr "尚未连接"
+
+msgid "Nothing to save."
+msgstr "没有可保存的内容。"
+
+msgid "Nothing to send."
+msgstr "没有可发送的内容。"
+
+msgid "Number"
+msgstr "号码"
+
+msgid "Orders"
+msgstr "订单"
+
+msgid "Panels"
+msgstr "面板"
+
+msgid "Panels of the bot"
+msgstr "机器人的面板"
+
+msgid "Products"
+msgstr "商品"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Search by id, name or number"
+msgstr "按 ID、名称或号码搜索"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Send a test message"
+msgstr "发送测试消息"
+
+msgid "Test connection"
+msgstr "测试连接"
+
+msgid "The address of the bot folder or its api/manage.php file"
+msgstr "机器人文件夹或其 api/manage.php 文件的地址"
+
+msgid "The bot answered with an error."
+msgstr "机器人返回了错误。"
+
+msgid "The bot did not answer correctly."
+msgstr "机器人返回的内容不正确。"
+
+msgid "The bot did not answer."
+msgstr "机器人未响应。"
+
+msgid "The bot refused this token."
+msgstr "机器人拒绝了这个令牌。"
+
+msgid "The message was sent."
+msgstr "消息已发送。"
+
+msgid "The value in the bot's api/hash.txt file"
+msgstr "机器人 api/hash.txt 文件中的值"
+
+msgid "This page went stale, please reload it and try again."
+msgstr "页面已过期，请重新加载后再试。"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "Version"
+msgstr "版本"
+
+msgid ""
+"Install and manage the Telegram bot from here: bot files are downloaded from"
+" GitHub at install time."
+msgstr "在此安装和管理 Telegram 机器人：机器人文件会在安装时从 GitHub 下载。"
+
+msgid "Checking this server..."
+msgstr "正在检查此服务器…"
+
+msgid "Install or connect the bot"
+msgstr "安装或连接机器人"
+
+msgid "On this server"
+msgstr "在此服务器上"
+
+msgid "Another server (SSH)"
+msgstr "另一台服务器 (SSH)"
+
+msgid "Shared host (FTP)"
+msgstr "共享主机 (FTP)"
+
+msgid "Manual connection"
+msgstr "手动连接"
+
+msgid "Bot token from BotFather"
+msgstr "来自 BotFather 的机器人令牌"
+
+msgid "Admin Telegram id"
+msgstr "管理员 Telegram ID"
+
+msgid "Public address of the bot"
+msgstr "机器人的公开地址"
+
+msgid "Install path"
+msgstr "安装路径"
+
+msgid "Web port"
+msgstr "Web 端口"
+
+msgid "MySQL host"
+msgstr "MySQL 主机"
+
+msgid "Database name"
+msgstr "数据库名称"
+
+msgid "MySQL admin user"
+msgstr "MySQL 管理员用户"
+
+msgid "MySQL admin password"
+msgstr "MySQL 管理员密码"
+
+msgid "Install on this server"
+msgstr "安装到本服务器"
+
+msgid "Remove local install"
+msgstr "移除本地安装"
+
+msgid "SSH port"
+msgstr "SSH 端口"
+
+msgid "SSH user"
+msgstr "SSH 用户"
+
+msgid "SSH password"
+msgstr "SSH 密码"
+
+msgid "Or private key"
+msgstr "或私钥"
+
+msgid "Paste the private key here"
+msgstr "在此粘贴私钥"
+
+msgid "MySQL host (on that server)"
+msgstr "MySQL 主机（在那台服务器上）"
+
+msgid "MySQL user"
+msgstr "MySQL 用户"
+
+msgid "MySQL password"
+msgstr "MySQL 密码"
+
+msgid "Install on that server"
+msgstr "安装到那台服务器"
+
+msgid "FTP host"
+msgstr "FTP 主机"
+
+msgid "FTP port"
+msgstr "FTP 端口"
+
+msgid "FTP user"
+msgstr "FTP 用户"
+
+msgid "FTP password"
+msgstr "FTP 密码"
+
+msgid "Remote folder"
+msgstr "远程文件夹"
+
+msgid "MySQL host (at the host)"
+msgstr "MySQL 主机（主机上）"
+
+msgid "Install on the host"
+msgstr "安装到主机"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Payments"
+msgstr "付款"
+
+msgid "Discounts"
+msgstr "折扣"
+
+msgid "Pending payments"
+msgstr "待处理付款"
+
+msgid "Price"
+msgstr "价格"
+
+msgid "Volume (GB)"
+msgstr "流量 (GB)"
+
+msgid "Location"
+msgstr "位置"
+
+msgid "Days"
+msgstr "天数"
+
+msgid "Category"
+msgstr "分类"
+
+msgid "Agent only"
+msgstr "仅代理"
+
+msgid "No"
+msgstr "否"
+
+msgid "New product"
+msgstr "新产品"
+
+msgid "Volume"
+msgstr "流量"
+
+msgid "No products yet."
+msgstr "还没有产品。"
+
+msgid "Search by invoice, user or product"
+msgstr "按发票、用户或产品搜索"
+
+msgid "Invoice"
+msgstr "发票"
+
+msgid "Product"
+msgstr "产品"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "No orders yet."
+msgstr "还没有订单。"
+
+msgid "Filter by status (empty for all)"
+msgstr "按状态筛选（留空显示全部）"
+
+msgid "Order"
+msgstr "订单"
+
+msgid "Amount"
+msgstr "金额"
+
+msgid "Method"
+msgstr "方式"
+
+msgid "No payments yet."
+msgstr "还没有付款。"
+
+msgid "Code"
+msgstr "代码"
+
+msgid "Price / percent"
+msgstr "价格 / 百分比"
+
+msgid "Usage limit"
+msgstr "使用限制"
+
+msgid "New code"
+msgstr "新代码"
+
+msgid "Limit"
+msgstr "限制"
+
+msgid "No discounts yet."
+msgstr "还没有折扣。"
+
+msgid "API key / username"
+msgstr "API 密钥 / 用户名"
+
+msgid "Leave empty when editing to keep the saved key"
+msgstr "编辑时留空以保留已保存的密钥"
+
+msgid "Agent"
+msgstr "代理"
+
+msgid "New panel"
+msgstr "新面板"
+
+msgid "Bot settings"
+msgstr "机器人设置"
+
+msgid "Send a message"
+msgstr "发送消息"
+
+msgid "Installed on this server (stopped)"
+msgstr "已安装在此服务器（已停止）"
+
+msgid "Installed and running on this server"
+msgstr "已安装并在此服务器上运行"
+
+msgid "Not installed on this server"
+msgstr "未安装在此服务器"
+
+msgid "Removed."
+msgstr "已移除。"
+
+msgid "Block"
+msgstr "封禁"
+
+msgid "No settings found."
+msgstr "未找到设置。"
+
+msgid ""
+"Remove the bot files and its service from this server? The database stays."
+msgstr "从此服务器移除机器人文件及其服务？数据库将保留。"
+
+msgid "Amount in toman (negative subtracts, 0 sets the balance)"
+msgstr "金额（土曼，负数扣减，0 设为该余额）"
+
+msgid "Message text"
+msgstr "消息文本"
+
+msgid "Delete this product?"
+msgstr "删除此产品？"
+
+msgid "Delete this order record?"
+msgstr "删除此订单记录？"
+
+msgid "Delete this discount?"
+msgstr "删除此折扣？"
+
+msgid "Delete this panel?"
+msgstr "删除此面板？"

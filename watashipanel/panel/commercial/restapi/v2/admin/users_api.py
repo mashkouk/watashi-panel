@@ -12,7 +12,7 @@ from . import has_permission
 
 
 class UsersApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent, Role.custom})]
 
     @app.output(UserSchema(many=True))  # type: ignore
     def get(self):

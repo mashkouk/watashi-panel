@@ -124,6 +124,9 @@ WS_ENDPOINT_CAPS = (
     # watashi v12.3.44dev: the designer of the user page only changes the page of
     # the admin's own customers, so it asks what the account page asks too
     ('admin.UserPageAdmin:', 'account'),
+    # watashi v12.3.66dev: the bot page changes the panel's own bot connection,
+    # so it asks for the settings capability
+    ('admin.BotAdmin:', 'settings'),
     ('flask.user.', 'users'),
     ('flask.adminuser.', 'admins'),
     ('flask.domain.', 'domains'),

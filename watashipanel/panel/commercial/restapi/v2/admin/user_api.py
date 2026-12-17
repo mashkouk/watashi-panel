@@ -15,7 +15,7 @@ from .schema import UserSchema, PostUserSchema, PatchUserSchema, SuccessfulSchem
 
 
 class UserApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent, Role.custom})]
 
     @app.output(UserSchema)  # type: ignore
     def get(self, uuid):

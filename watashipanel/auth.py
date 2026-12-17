@@ -154,8 +154,12 @@ def login_required2(roles: set[Role] | None = None, node_auth: bool = False):
                 return redirect_to_login()  # type: ignore
             if roles and not Child.node:
                 account_role = current_account.role
+                # watashi v12.3.86dev: a signed in account whose role does not
+                # fit this page is denied, not thrown out. The old redirect to
+                # the door carried force=1, and the door then wiped the whole
+                # session — the reported "saving a config signs me out".
                 if account_role not in roles:
-                    return redirect_to_login()  # type: ignore
+                    return ws_access_denied()  # type: ignore
             if current_account and not Child.node:
                 # one gate for every page: the mode of the account decides
                 from flask import request
@@ -225,7 +229,9 @@ def auth_before_request():
         # always lands on a uuid-less address (login.py redirects to
         # /{proxy_path}/), so it is never undone here, and an unknown uuid above
         # still never touches the session.
-        if is_admin_path:
+        # an api call (telegram webhook, external client) is not a panel visit:
+        # the uuid link must serve it instead of bouncing it to /admin/
+        if is_admin_path and not hutils.flask.is_api_call(request.path):
             next_url = request.url
             next_url = next_url.replace(f'/{g.uuid}/', '/admin/')
             next_url = next_url.replace("/admin/admin/", '/admin/')
@@ -318,6 +324,13 @@ def ws_at_login_page() -> bool:
 def redirect_to_login():
     if hutils.flask.is_api_call(request.path):
         json_abort(403, 'Unathorized')
+    # watashi v12.3.86dev: an admin still holding a session belongs on the
+    # panel, not on the door. Guards used to walk a signed in account here
+    # with force=1 and the door ended the session, so one refused page signed
+    # the admin out. Denied access and a lost session are different things;
+    # only the second one is the door's business.
+    if session.get('_admin_id') and not ws_at_login_page():
+        return ws_access_denied()  # type: ignore
     # watashi v12.2.60: the loop breaker. Every refused visit used to be sent
     # to LoginView:index, including the visits that were already sitting on
     # LoginView:index, so the browser walked the same 302 until it gave up

@@ -477,7 +477,8 @@ def init_app(app: APIFlask):
         if request.endpoint == 'static' or request.endpoint == "videos":
             return
 
-        if g.user_agent['is_bot']:
+        # the telegram webhook arrives with a bot user agent; only that path is let in
+        if g.user_agent['is_bot'] and "/api/v1/tgbot/" not in request.path:
             abort(400, "invalid")
 
         g.proxy_path = hutils.flask.get_proxy_path_from_url(request.url)

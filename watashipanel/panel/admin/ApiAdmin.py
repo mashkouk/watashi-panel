@@ -19,7 +19,9 @@ from watashipanel.panel.admin import ws_api_book
 
 
 class ApiAdmin(FlaskView):
-    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
+    # the api page asks the account capability, which every mode carries
+    # (v12.3.86dev): custom was refused here and the refusal signed them out.
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent, Role.custom})]
 
     @route('/')
     def index(self):

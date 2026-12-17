@@ -113,6 +113,9 @@ def init_app(app):
     # watashi v12.3.44dev: the designer of the user page
     from .UserPageAdmin import UserPageAdmin
     UserPageAdmin.register(admin_bp, route_base="/userpage")
+    # watashi v12.3.66dev: the Telegram bot page
+    from .BotAdmin import BotAdmin
+    BotAdmin.register(admin_bp, route_base="/bot")
 
     # admin_bp.add_url_rule('/admin/quicksetup/',endpoint="quicksetup",view_func=QuickSetup.index,methods=["GET"])
     # admin_bp.add_url_rule('/admin/quicksetup/',endpoint="quicksetup-save", view_func=QuickSetup.save,methods=["POST"])

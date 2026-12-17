@@ -37,6 +37,7 @@ SPA_PAGES = {
     'api': 'admin.ApiAdmin:index',
     'personalize': 'admin.PersonalizeAdmin:index',
     'userpage': 'admin.UserPageAdmin:index',
+    'bot': 'admin.BotAdmin:index',
     # The wizard that runs after the first sign in. It has no menu door, but it
     # is a page like the others: without it here the first thing a new admin saw
     # was the old layout.
@@ -61,6 +62,7 @@ SPA_CAPS = {
     'cores': 'settings',
     'api': 'account',
     'quicksetup': 'settings',
+    'bot': 'settings',
 }
 
 

@@ -1,0 +1,836 @@
+{# watashi v12.3.66dev: the Telegram bot page. Install the bot from GitHub on
+   this server, an SSH server or an FTP host, and manage it through its API. #}
+{% extends 'theme_layout.html' %}
+{% set active_page = 'bot' %}
+{% block title %}{{ _('Telegram bot') }} - Watashi Manager{% endblock %}
+
+
+{% block body %}
+<style>
+	.bt-wrap { display: flex; flex-direction: column; gap: 20px; direction: inherit; }
+	.bt-banner { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; color: var(--text-main); font-size: 13px; line-height: 1.9; }
+	.bt-banner i { color: var(--primary-blue, #3b82f6); font-size: 18px; flex-shrink: 0; }
+	.bt-head { display: flex; justify-content: flex-start; margin: 0 0 14px; }
+	.bt-head .bt-hdr { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+	.bt-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 12px; font-weight: 600; color: var(--text-muted); }
+	.bt-pill.on { color: #10b981; border-color: rgba(16, 185, 129, 0.35); }
+	.bt-pill.bad { color: #ef4444; border-color: rgba(239, 68, 68, 0.35); }
+	.bt-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; min-width: 0; box-shadow: var(--card-shadow, none); }
+	.bt-title { font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0 0 14px; display: flex; align-items: center; gap: 9px; }
+	.bt-title i { color: rgb(var(--ws-a-600)); }
+	.bt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+	.bt-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.bt-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.bt-field.full { grid-column: 1 / -1; }
+	.bt-field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+	.bt-field input, .bt-field select, .bt-field textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-main, transparent); color: var(--text-main); font-size: 13px; direction: ltr; text-align: left; box-sizing: border-box; }
+	.bt-field input:focus, .bt-field select:focus, .bt-field textarea:focus { outline: none; border-color: rgb(var(--ws-a-600)); }
+	.bt-field.rtl input { direction: inherit; text-align: start; }
+	.bt-hint { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+	.bt-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+	.bt-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-main); background: var(--bg-card); transition: border-color 0.2s ease, background-color 0.2s ease; }
+	.bt-btn i { color: rgb(var(--ws-a-600)); }
+	.bt-btn:hover { border-color: rgb(var(--ws-a-600)); background: rgba(var(--ws-a-600) / 0.08); }
+	.bt-btn.green { background: #047857; color: #fff; border-color: transparent; }
+	.bt-btn.green i { color: #fff; }
+	.bt-btn.danger { background: transparent; color: #b91c1c; border-color: rgba(185, 28, 28, 0.45); }
+	.bt-btn.danger i { color: #b91c1c; }
+	html[data-theme="dark"] .bt-btn.danger, html[data-theme="dark"] .bt-btn.danger i { color: #fca5a5; border-color: rgba(252, 165, 165, 0.45); }
+	.bt-btn.small { padding: 7px 11px; font-size: 12px; border-radius: 8px; }
+	.bt-btn:disabled { opacity: 0.5; cursor: default; }
+	.bt-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; min-height: 18px; }
+	.bt-note.ok { color: #10b981; }
+	.bt-note.bad { color: #ef4444; }
+	.bt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+	.bt-tab { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+	.bt-tab i { color: rgb(var(--ws-a-600)); }
+	.bt-tab.on { border-color: rgb(var(--ws-a-600)); color: var(--text-main); background: rgba(var(--ws-a-600) / 0.1); }
+	.bt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+	.bt-stat { background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.bt-stat span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+	.bt-stat b { font-size: 22px; color: var(--text-main); line-height: 1.2; }
+	.bt-who { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+	.bt-who b { color: var(--text-main); font-weight: 600; }
+	.bt-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 10px; }
+	.bt-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px; }
+	.bt-table th, .bt-table td { padding: 10px 12px; text-align: start; border-bottom: 1px solid var(--border-color); color: var(--text-main); white-space: nowrap; }
+	.bt-table th { font-size: 11px; color: var(--text-muted); font-weight: 600; background: rgba(148, 163, 184, 0.08); }
+	.bt-table tr:last-child td { border-bottom: none; }
+	.bt-table td.bt-url { max-width: 220px; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: left; }
+	.bt-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+	.bt-empty { padding: 18px; text-align: center; font-size: 12px; color: var(--text-muted); }
+	.bt-search { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+	.bt-search input, .bt-search select { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-main, transparent); color: var(--text-main); font-size: 13px; }
+	.bt-send { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+	.bt-hidden { display: none !important; }
+	.bt-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border-color); }
+	@media (max-width: 900px) { .bt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bt-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 640px) {
+		.bt-grid, .bt-grid.three { grid-template-columns: minmax(0, 1fr); }
+		.bt-send { grid-template-columns: minmax(0, 1fr); }
+		.bt-card { padding: 16px; }
+	}
+</style>
+
+<div class="bt-wrap">
+	<div class="bt-banner">
+		<i class="fa-solid fa-robot"></i>
+		<span>{{ _('Install and manage the Telegram bot from here: bot files are downloaded from GitHub at install time.') }}</span>
+	</div>
+
+	<div class="bt-head">
+		<div class="bt-hdr">
+			<span class="bt-pill" id="btPillTop"><i class="fa-solid fa-plug"></i> <span>{{ _('Not connected yet') }}</span></span>
+			<span class="bt-pill" id="btLocalPill"><i class="fa-solid fa-server"></i> <span>{{ _('Checking this server...') }}</span></span>
+			<button type="button" class="btn btn-primary" id="btRefreshTop"><i class="fa-solid fa-rotate"></i> <span class="btn-text">{{ _('Refresh') }}</span></button>
+		</div>
+	</div>
+
+	<div class="bt-card" id="btInstallCard">
+		<h3 class="bt-title"><i class="fa-solid fa-cloud-arrow-down"></i> {{ _('Install or connect the bot') }}</h3>
+		<div class="bt-tabs" id="btModeTabs">
+			<button type="button" class="bt-tab on" data-mode="local"><i class="fa-solid fa-server"></i> {{ _('On this server') }}</button>
+			<button type="button" class="bt-tab" data-mode="ssh"><i class="fa-solid fa-terminal"></i> {{ _('Another server (SSH)') }}</button>
+			<button type="button" class="bt-tab" data-mode="ftp"><i class="fa-solid fa-folder-open"></i> {{ _('Shared host (FTP)') }}</button>
+			<button type="button" class="bt-tab" data-mode="manual"><i class="fa-solid fa-link"></i> {{ _('Manual connection') }}</button>
+		</div>
+
+		<div id="btPane-local" class="bt-pane">
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Bot token from BotFather') }}</label><input type="text" id="btToken" placeholder="123456:ABC..." autocomplete="off" spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('Admin Telegram id') }}</label><input type="text" id="btAdminId" placeholder="123456789" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Public address of the bot') }}</label><input type="url" id="btPublicUrl" placeholder="https://bot.example.com" autocomplete="off" spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('Install path') }}</label><input type="text" id="btInstallDir" value="/opt/watashi-manager/watashi-bot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Web port') }}</label><input type="text" id="btWebPort" value="8089" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL host') }}</label><input type="text" id="btDbHost" value="localhost" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Database name') }}</label><input type="text" id="btDbName" value="watashibot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL admin user') }}</label><input type="text" id="btDbUser" value="root" dir="ltr" autocomplete="off"></div>
+				<div class="bt-field"><label>{{ _('MySQL admin password') }}</label><input type="password" id="btDbPass" autocomplete="new-password"></div>
+			</div>
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btInstallLocal"><i class="fa-solid fa-download"></i> {{ _('Install on this server') }}</button>
+				<button type="button" class="bt-btn danger bt-hidden" id="btUninstall"><i class="fa-solid fa-trash"></i> {{ _('Remove local install') }}</button>
+			</div>
+			<div class="bt-note" id="btLocalNote" aria-live="polite"></div>
+		</div>
+
+		<div id="btPane-ssh" class="bt-pane bt-hidden">
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Bot token from BotFather') }}</label><input type="text" id="btSshToken" placeholder="123456:ABC..." spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('Admin Telegram id') }}</label><input type="text" id="btSshAdminId" placeholder="123456789" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Public address of the bot') }}</label><input type="url" id="btSshPublicUrl" placeholder="https://bot.example.com" spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('Server address') }}</label><input type="text" id="btSshHost" placeholder="1.2.3.4" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('SSH port') }}</label><input type="text" id="btSshPort" value="22" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('SSH user') }}</label><input type="text" id="btSshUser" value="root" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('SSH password') }}</label><input type="password" id="btSshPass" autocomplete="new-password"></div>
+				<div class="bt-field"><label>{{ _('Or private key') }}</label><textarea id="btSshKey" rows="3" placeholder="{{ _('Paste the private key here') }}"></textarea></div>
+				<div class="bt-field"><label>{{ _('Install path') }}</label><input type="text" id="btSshDir" value="/var/www/watashi-bot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Web port') }}</label><input type="text" id="btSshWebPort" value="8089" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL host (on that server)') }}</label><input type="text" id="btSshDbHost" value="localhost" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Database name') }}</label><input type="text" id="btSshDbName" value="watashibot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL user') }}</label><input type="text" id="btSshDbUser" value="root" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL password') }}</label><input type="password" id="btSshDbPass" autocomplete="new-password"></div>
+			</div>
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btInstallSsh"><i class="fa-solid fa-download"></i> {{ _('Install on that server') }}</button>
+			</div>
+			<div class="bt-note" id="btSshNote" aria-live="polite"></div>
+		</div>
+
+		<div id="btPane-ftp" class="bt-pane bt-hidden">
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Bot token from BotFather') }}</label><input type="text" id="btFtpToken" placeholder="123456:ABC..." spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('Admin Telegram id') }}</label><input type="text" id="btFtpAdminId" placeholder="123456789" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Public address of the bot') }}</label><input type="url" id="btFtpPublicUrl" placeholder="https://example.com/bot" spellcheck="false"></div>
+				<div class="bt-field"><label>{{ _('FTP host') }}</label><input type="text" id="btFtpHost" placeholder="ftp.example.com" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('FTP port') }}</label><input type="text" id="btFtpPort" value="21" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('FTP user') }}</label><input type="text" id="btFtpUser" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('FTP password') }}</label><input type="password" id="btFtpPass" autocomplete="new-password"></div>
+				<div class="bt-field"><label>{{ _('Remote folder') }}</label><input type="text" id="btFtpDir" value="/public_html/bot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL host (at the host)') }}</label><input type="text" id="btFtpDbHost" value="localhost" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Database name') }}</label><input type="text" id="btFtpDbName" value="watashibot" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL user') }}</label><input type="text" id="btFtpDbUser" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL password') }}</label><input type="password" id="btFtpDbPass" autocomplete="new-password"></div>
+			</div>
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btInstallFtp"><i class="fa-solid fa-download"></i> {{ _('Install on the host') }}</button>
+			</div>
+			<div class="bt-note" id="btFtpNote" aria-live="polite"></div>
+		</div>
+
+		<div id="btPane-manual" class="bt-pane bt-hidden">
+			<div class="bt-grid">
+				<div class="bt-field"><label>{{ _('Bot address') }}</label><input type="url" id="btUrl" placeholder="https://bot.example.com" autocomplete="off" spellcheck="false"><span class="bt-hint">{{ _('The address of the bot folder or its api/manage.php file') }}</span></div>
+				<div class="bt-field"><label>{{ _('API token') }}</label><input type="password" id="btToken2" placeholder="••••••••" autocomplete="new-password" spellcheck="false"><span class="bt-hint" id="btTokenHint">{{ _('The value in the bot\'s api/hash.txt file') }}</span></div>
+			</div>
+			<div class="bt-acts">
+				<button type="button" class="bt-btn" id="btSave"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+				<button type="button" class="bt-btn green" id="btTest"><i class="fa-solid fa-plug-circle-check"></i> {{ _('Test connection') }}</button>
+				<button type="button" class="bt-btn danger bt-hidden" id="btOff"><i class="fa-solid fa-plug-circle-xmark"></i> {{ _('Disconnect') }}</button>
+			</div>
+			<div class="bt-note" id="btNote" aria-live="polite"></div>
+		</div>
+	</div>
+
+	<div id="btManage" class="bt-wrap bt-hidden">
+		<div class="bt-card">
+			<div class="bt-tabs" id="btNavTabs" style="margin-bottom:0">
+				<button type="button" class="bt-tab on" data-tab="overview"><i class="fa-solid fa-chart-simple"></i> {{ _('Overview') }}</button>
+				<button type="button" class="bt-tab" data-tab="users"><i class="fa-solid fa-users"></i> {{ _('Users') }}</button>
+				<button type="button" class="bt-tab" data-tab="products"><i class="fa-solid fa-box"></i> {{ _('Products') }}</button>
+				<button type="button" class="bt-tab" data-tab="invoices"><i class="fa-solid fa-receipt"></i> {{ _('Orders') }}</button>
+				<button type="button" class="bt-tab" data-tab="payments"><i class="fa-solid fa-credit-card"></i> {{ _('Payments') }}</button>
+				<button type="button" class="bt-tab" data-tab="discounts"><i class="fa-solid fa-tags"></i> {{ _('Discounts') }}</button>
+				<button type="button" class="bt-tab" data-tab="panels"><i class="fa-solid fa-server"></i> {{ _('Panels') }}</button>
+				<button type="button" class="bt-tab" data-tab="settings"><i class="fa-solid fa-gear"></i> {{ _('Settings') }}</button>
+				<button type="button" class="bt-tab" data-tab="message"><i class="fa-solid fa-paper-plane"></i> {{ _('Message') }}</button>
+			</div>
+		</div>
+
+		<div class="bt-card bt-pane-mg" id="btTab-overview">
+			<h3 class="bt-title"><i class="fa-solid fa-chart-simple"></i> {{ _('Bot status') }}</h3>
+			<div class="bt-stats">
+				<div class="bt-stat"><span>{{ _('Bot users') }}</span><b id="btUsers">—</b></div>
+				<div class="bt-stat"><span>{{ _('Panels') }}</span><b id="btPanelsCount">—</b></div>
+				<div class="bt-stat"><span>{{ _('Products') }}</span><b id="btProductsCount">—</b></div>
+				<div class="bt-stat"><span>{{ _('Orders') }}</span><b id="btServices">—</b></div>
+				<div class="bt-stat"><span>{{ _('Pending payments') }}</span><b id="btPayPending">—</b></div>
+				<div class="bt-stat"><span>{{ _('Discounts') }}</span><b id="btDiscountCount">—</b></div>
+				<div class="bt-stat"><span>{{ _('Admins') }}</span><b id="btAdminCount">—</b></div>
+				<div class="bt-stat"><span>{{ _('Version') }}</span><b id="btVersion">—</b></div>
+			</div>
+			<div class="bt-who">
+				<span>{{ _('Bot account') }}: <b id="btAccount">—</b></span>
+				<span>{{ _('Last check') }}: <b id="btTime">—</b></span>
+			</div>
+			<div class="bt-note" id="btStatusNote"></div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-users">
+			<h3 class="bt-title"><i class="fa-solid fa-users"></i> {{ _('Bot users list') }}</h3>
+			<div class="bt-search">
+				<input type="search" id="btUserSearch" placeholder="{{ _('Search by id, name or number') }}">
+				<button type="button" class="bt-btn" id="btUserSearchBtn"><i class="fa-solid fa-magnifying-glass"></i> {{ _('Search') }}</button>
+			</div>
+			<div class="bt-table-wrap">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('ID') }}</th><th>{{ _('Name') }}</th><th>{{ _('Number') }}</th><th>{{ _('Balance') }}</th><th>{{ _('Status') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+					<tbody id="btUsersBody"><tr><td colspan="6" class="bt-empty">{{ _('Connect the bot first.') }}</td></tr></tbody>
+				</table>
+			</div>
+			<div class="bt-note" id="btUsersNote"></div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-products">
+			<h3 class="bt-title"><i class="fa-solid fa-box"></i> {{ _('Products') }}</h3>
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Name') }}</label><input type="text" id="btProdName"></div>
+				<div class="bt-field"><label>{{ _('Price') }}</label><input type="text" id="btProdPrice" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Volume (GB)') }}</label><input type="text" id="btProdVolume" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Location') }}</label><input type="text" id="btProdLocation" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Days') }}</label><input type="text" id="btProdTime" value="30" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Category') }}</label><input type="text" id="btProdCategory" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Status') }}</label><select id="btProdStatus"><option value="active">{{ _('Active') }}</option><option value="inactive">{{ _('Disabled') }}</option></select></div>
+				<div class="bt-field"><label>{{ _('Agent only') }}</label><select id="btProdAgent"><option value="f">{{ _('No') }}</option><option value="t">{{ _('Yes') }}</option></select></div>
+				<div class="bt-field"><label>{{ _('Note') }}</label><input type="text" id="btProdNote"></div>
+			</div>
+			<input type="hidden" id="btProdId" value="">
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btProdSave"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+				<button type="button" class="bt-btn" id="btProdClear"><i class="fa-solid fa-plus"></i> {{ _('New product') }}</button>
+			</div>
+			<div class="bt-note" id="btProdNote"></div>
+			<div class="bt-table-wrap" style="margin-top:14px">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('ID') }}</th><th>{{ _('Name') }}</th><th>{{ _('Price') }}</th><th>{{ _('Volume') }}</th><th>{{ _('Location') }}</th><th>{{ _('Days') }}</th><th>{{ _('Status') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+					<tbody id="btProductsBody"><tr><td colspan="8" class="bt-empty">{{ _('No products yet.') }}</td></tr></tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-invoices">
+			<h3 class="bt-title"><i class="fa-solid fa-receipt"></i> {{ _('Orders') }}</h3>
+			<div class="bt-search">
+				<input type="search" id="btInvSearch" placeholder="{{ _('Search by invoice, user or product') }}">
+				<button type="button" class="bt-btn" id="btInvSearchBtn"><i class="fa-solid fa-magnifying-glass"></i> {{ _('Search') }}</button>
+			</div>
+			<div class="bt-table-wrap">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('Invoice') }}</th><th>{{ _('User') }}</th><th>{{ _('Product') }}</th><th>{{ _('Price') }}</th><th>{{ _('Volume') }}</th><th>{{ _('Location') }}</th><th>{{ _('Time') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+					<tbody id="btInvoicesBody"><tr><td colspan="8" class="bt-empty">{{ _('No orders yet.') }}</td></tr></tbody>
+				</table>
+			</div>
+			<div class="bt-note" id="btInvNote"></div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-payments">
+			<h3 class="bt-title"><i class="fa-solid fa-credit-card"></i> {{ _('Payments') }}</h3>
+			<div class="bt-search">
+				<input type="text" id="btPayStatus" placeholder="{{ _('Filter by status (empty for all)') }}">
+				<button type="button" class="bt-btn" id="btPayBtn"><i class="fa-solid fa-magnifying-glass"></i> {{ _('Show') }}</button>
+			</div>
+			<div class="bt-table-wrap">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('ID') }}</th><th>{{ _('User') }}</th><th>{{ _('Order') }}</th><th>{{ _('Amount') }}</th><th>{{ _('Method') }}</th><th>{{ _('Status') }}</th><th>{{ _('Time') }}</th></tr></thead>
+					<tbody id="btPaymentsBody"><tr><td colspan="7" class="bt-empty">{{ _('No payments yet.') }}</td></tr></tbody>
+				</table>
+			</div>
+			<div class="bt-note" id="btPayNote"></div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-discounts">
+			<h3 class="bt-title"><i class="fa-solid fa-tags"></i> {{ _('Discounts') }}</h3>
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Code') }}</label><input type="text" id="btDiscCode" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Price / percent') }}</label><input type="text" id="btDiscPrice" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Usage limit') }}</label><input type="text" id="btDiscLimit" value="0" dir="ltr"></div>
+			</div>
+			<input type="hidden" id="btDiscId" value="">
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btDiscSave"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+				<button type="button" class="bt-btn" id="btDiscClear"><i class="fa-solid fa-plus"></i> {{ _('New code') }}</button>
+			</div>
+			<div class="bt-note" id="btDiscNote"></div>
+			<div class="bt-table-wrap" style="margin-top:14px">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('ID') }}</th><th>{{ _('Code') }}</th><th>{{ _('Price / percent') }}</th><th>{{ _('Limit') }}</th><th>{{ _('Used') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+					<tbody id="btDiscountsBody"><tr><td colspan="6" class="bt-empty">{{ _('No discounts yet.') }}</td></tr></tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-panels">
+			<h3 class="bt-title"><i class="fa-solid fa-server"></i> {{ _('Panels of the bot') }}</h3>
+			<div class="bt-grid three">
+				<div class="bt-field"><label>{{ _('Name') }}</label><input type="text" id="btPanelName"></div>
+				<div class="bt-field"><label>{{ _('Type') }}</label><input type="text" id="btPanelType" placeholder="marzban" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('Address') }}</label><input type="url" id="btPanelUrl" placeholder="https://panel.example.com:8000" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('API key / username') }}</label><input type="text" id="btPanelKey" dir="ltr"><span class="bt-hint">{{ _('Leave empty when editing to keep the saved key') }}</span></div>
+				<div class="bt-field"><label>{{ _('Password') }}</label><input type="password" id="btPanelPass" autocomplete="new-password"></div>
+				<div class="bt-field"><label>{{ _('Agent') }}</label><select id="btPanelAgent"><option value="f">{{ _('No') }}</option><option value="t">{{ _('Yes') }}</option></select></div>
+			</div>
+			<input type="hidden" id="btPanelId" value="">
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btPanelSave"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+				<button type="button" class="bt-btn" id="btPanelClear"><i class="fa-solid fa-plus"></i> {{ _('New panel') }}</button>
+			</div>
+			<div class="bt-note" id="btPanelNote"></div>
+			<div class="bt-table-wrap" style="margin-top:14px">
+				<table class="bt-table">
+					<thead><tr><th>{{ _('ID') }}</th><th>{{ _('Name') }}</th><th>{{ _('Type') }}</th><th>{{ _('Address') }}</th><th>{{ _('Status') }}</th><th>{{ _('Key') }}</th><th>{{ _('Actions') }}</th></tr></thead>
+					<tbody id="btPanelsBody"><tr><td colspan="7" class="bt-empty">{{ _('No panels yet.') }}</td></tr></tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-settings">
+			<h3 class="bt-title"><i class="fa-solid fa-gear"></i> {{ _('Bot settings') }}</h3>
+			<div class="bt-grid three" id="btSettingsForm"><div class="bt-empty bt-field full">{{ _('Loading...') }}</div></div>
+			<div class="bt-acts">
+				<button type="button" class="bt-btn green" id="btSettingsSave"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+			</div>
+			<div class="bt-note" id="btSettingsNote"></div>
+		</div>
+
+		<div class="bt-card bt-pane-mg bt-hidden" id="btTab-message">
+			<h3 class="bt-title"><i class="fa-solid fa-paper-plane"></i> {{ _('Send a message') }}</h3>
+			<div class="bt-send">
+				<div class="bt-field"><label>{{ _('Chat id') }}</label><input type="text" id="btChat" placeholder="123456789" dir="ltr"></div>
+				<div class="bt-field rtl"><label>{{ _('Message') }}</label><input type="text" id="btText" placeholder="{{ _('Hello from the panel') }}"></div>
+				<button type="button" class="bt-btn" id="btSend"><i class="fa-solid fa-paper-plane"></i> {{ _('Send') }}</button>
+			</div>
+			<div class="bt-note" id="btSendNote" aria-live="polite"></div>
+		</div>
+	</div>
+</div>
+
+<script>
+(function () {
+	var W = {
+		notConnected: {{ _('Not connected yet') | tojson }},
+		connected: {{ _('Connected') | tojson }},
+		failed: {{ _('That did not work.') | tojson }},
+		saved: {{ _('Saved.') | tojson }},
+		disconnected: {{ _('Disconnected.') | tojson }},
+		sendOk: {{ _('The message was sent.') | tojson }},
+		loading: {{ _('Loading...') | tojson }},
+		noUsers: {{ _('No users found.') | tojson }},
+		noPanels: {{ _('No panels yet.') | tojson }},
+		noProducts: {{ _('No products yet.') | tojson }},
+		noOrders: {{ _('No orders yet.') | tojson }},
+		noPayments: {{ _('No payments yet.') | tojson }},
+		noDiscounts: {{ _('No discounts yet.') | tojson }},
+		needBoth: {{ _('Enter a chat id and a message.') | tojson }},
+		connectedFirst: {{ _('Connect the bot first.') | tojson }},
+		installedOff: {{ _('Installed on this server (stopped)') | tojson }},
+		installedOn: {{ _('Installed and running on this server') | tojson }},
+		notInstalled: {{ _('Not installed on this server') | tojson }},
+		removed: {{ _('Removed.') | tojson }},
+		ok: {{ _('Done.') | tojson }}
+	};
+	var CSRF = {{ ws_layout_csrf() | tojson }};
+	function $(id) { return document.getElementById(id); }
+	function esc(s) {
+		return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+		});
+	}
+	function post(url, body) {
+		var opts = {
+			method: 'POST', credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch', 'Accept': 'application/json', 'X-CSRFToken': CSRF },
+			body: JSON.stringify(body || {})
+		};
+		var run = window.wsPost ? window.wsPost(url, opts) : fetch(url, opts);
+		return run.then(function (res) { return res.json().catch(function () { return {}; }); });
+	}
+	function get(url) {
+		return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' } })
+			.then(function (res) { return res.json().catch(function () { return {}; }); });
+	}
+	function note(el, text, kind) { el.textContent = text || ''; el.className = 'bt-note' + (kind ? ' ' + kind : ''); }
+	function connected() { return !!window.__btConnected; }
+	function act(name, extra) {
+		var body = extra || {};
+		body.action = name;
+		return post("{{ hurl_for('admin.BotAdmin:action') }}", body);
+	}
+	function msgOf(r, fallback) {
+		if (!r) { return fallback || W.failed; }
+		if (r.ok === false && !r.status) { return r.msg || fallback || W.failed; }
+		if (r.status === false) { return r.msg || fallback || W.failed; }
+		return (r.msg && r.msg !== 'ok' && r.msg !== 'Done' && r.msg !== 'Saved') ? r.msg : (fallback || W.ok);
+	}
+	function good(r) { return !!r && (r.ok === true || r.status === true); }
+	function objOf(r) { return (r && (r.obj || r)) || {}; }
+
+	function setPill(on, bad) {
+		var pill = $('btPillTop');
+		pill.className = 'bt-pill' + (on ? ' on' : (bad ? ' bad' : ''));
+		pill.querySelector('span').textContent = on ? W.connected : W.notConnected;
+	}
+	function showManage(on) {
+		$('btManage').classList.toggle('bt-hidden', !on);
+		$('btInstallCard').classList.toggle('bt-hidden', on);
+	}
+	function drawLocal(local, state) {
+		var pill = $('btLocalPill');
+		if (local && local.installed) {
+			pill.className = 'bt-pill' + (local.running ? ' on' : ' bad');
+			pill.querySelector('span').textContent = local.running ? W.installedOn : W.installedOff;
+			$('btUninstall').classList.remove('bt-hidden');
+			note($('btLocalNote'), local.dir + (local.port ? ' :' + local.port : ''), '');
+		} else {
+			pill.className = 'bt-pill';
+			pill.querySelector('span').textContent = W.notInstalled;
+			$('btUninstall').classList.add('bt-hidden');
+		}
+	}
+	function fillState(s) {
+		if (!s) { return; }
+		window.__btConnected = !!s.token_set;
+		$('btUrl').value = s.url || '';
+		$('btToken2').value = '';
+		if (s.token_set) {
+			$('btToken2').placeholder = s.token_hint || '••••••••';
+			$('btTokenHint').textContent = {{ _('A token is saved') | tojson }};
+			$('btOff').classList.remove('bt-hidden');
+		} else {
+			$('btOff').classList.add('bt-hidden');
+		}
+		setPill(!!s.token_set, false);
+		showManage(!!s.token_set);
+		if (s.token_set) { loadAll(); }
+	}
+
+	function drawStatus(r) {
+		var o = objOf(r), c = o.counts || {}, b = o.bot || {};
+		$('btUsers').textContent = c.users != null ? c.users : '—';
+		$('btPanelsCount').textContent = c.panels != null ? c.panels : '—';
+		$('btProductsCount').textContent = c.products != null ? c.products : '—';
+		$('btServices').textContent = c.services != null ? c.services : '—';
+		$('btPayPending').textContent = c.payments_pending != null ? c.payments_pending : '—';
+		$('btDiscountCount').textContent = c.discounts != null ? c.discounts : '—';
+		$('btAdminCount').textContent = c.admins != null ? c.admins : '—';
+		$('btVersion').textContent = o.version || '—';
+		$('btAccount').textContent = b.username ? '@' + b.username : (b.first_name || '—');
+		$('btTime').textContent = o.time || '—';
+		note($('btStatusNote'), good(r) ? '' : msgOf(r), good(r) ? '' : 'bad');
+	}
+
+	function loadStatus() { act('status', {}).then(drawStatus); }
+
+	function loadUsers() {
+		note($('btUsersNote'), W.loading, '');
+		act('users', { search: $('btUserSearch').value.trim(), limit: 50 }).then(function (r) {
+			var rows = objOf(r).users || [], body = $('btUsersBody');
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="6" class="bt-empty">' + esc(good(r) ? W.noUsers : msgOf(r)) + '</td></tr>';
+				note($('btUsersNote'), '', ''); return;
+			}
+			body.innerHTML = rows.map(function (u) {
+				return '<tr><td>' + esc(u.id) + '</td><td>' + esc(u.username || '—') + '</td><td dir="ltr">' + esc(u.number || '—') + '</td><td>' + esc(u.Balance) + '</td><td><span class="bt-badge">' + esc(u.User_Status || '—') + '</span></td><td><div class="bt-row-actions">' +
+					'<button type="button" class="bt-btn small" data-uact="balance" data-id="' + esc(u.id) + '">' + esc({{ _('Balance') | tojson }}) + '</button>' +
+					'<button type="button" class="bt-btn small" data-uact="' + (u.User_Status === 'block' ? 'active' : 'block') + '" data-id="' + esc(u.id) + '">' + esc(u.User_Status === 'block' ? {{ _('Unblock') | tojson }} : {{ _('Block') | tojson }}) + '</button>' +
+					'<button type="button" class="bt-btn small" data-uact="message" data-id="' + esc(u.id) + '">' + esc({{ _('Message') | tojson }}) + '</button>' +
+					'</div></td></tr>';
+			}).join('');
+			note($('btUsersNote'), '', '');
+		});
+	}
+
+	function loadProducts() {
+		act('products', {}).then(function (r) {
+			var rows = objOf(r).products || [], body = $('btProductsBody');
+			window.__btProducts = rows;
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="8" class="bt-empty">' + esc(good(r) ? W.noProducts : msgOf(r)) + '</td></tr>'; return;
+			}
+			body.innerHTML = rows.map(function (p) {
+				return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.name_product) + '</td><td>' + esc(p.price_product) + '</td><td>' + esc(p.Volume_constraint) + '</td><td dir="ltr">' + esc(p.Location) + '</td><td>' + esc(p.Service_time) + '</td><td>' + esc(p.status) + '</td><td><div class="bt-row-actions">' +
+					'<button type="button" class="bt-btn small" data-pedit="' + esc(p.id) + '">' + esc({{ _('Edit') | tojson }}) + '</button>' +
+					'<button type="button" class="bt-btn small danger" data-pdel="' + esc(p.id) + '">' + esc({{ _('Delete') | tojson }}) + '</button></div></td></tr>';
+			}).join('');
+		});
+	}
+
+	function loadInvoices() {
+		act('invoices', { search: $('btInvSearch').value.trim(), limit: 50 }).then(function (r) {
+			var rows = objOf(r).invoices || [], body = $('btInvoicesBody');
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="8" class="bt-empty">' + esc(good(r) ? W.noOrders : msgOf(r)) + '</td></tr>'; return;
+			}
+			body.innerHTML = rows.map(function (v) {
+				return '<tr><td>' + esc(v.id_invoice) + '</td><td>' + esc(v.username || v.id_user) + '</td><td>' + esc(v.name_product) + '</td><td>' + esc(v.price_product) + '</td><td>' + esc(v.Volume) + '</td><td dir="ltr">' + esc(v.Service_location) + '</td><td>' + esc(v.time_sell) + '</td><td><button type="button" class="bt-btn small danger" data-invdel="' + esc(v.id_invoice) + '">' + esc({{ _('Delete') | tojson }}) + '</button></td></tr>';
+			}).join('');
+		});
+	}
+
+	function loadPayments() {
+		act('payments', { status: $('btPayStatus').value.trim(), limit: 50 }).then(function (r) {
+			var rows = objOf(r).payments || [], body = $('btPaymentsBody');
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="7" class="bt-empty">' + esc(good(r) ? W.noPayments : msgOf(r)) + '</td></tr>'; return;
+			}
+			body.innerHTML = rows.map(function (p) {
+				return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.id_user) + '</td><td>' + esc(p.id_order || '—') + '</td><td>' + esc(p.price) + '</td><td>' + esc(p.Payment_Method) + '</td><td>' + esc(p.payment_Status) + '</td><td>' + esc(p.time) + '</td></tr>';
+			}).join('');
+		});
+	}
+
+	function loadDiscounts() {
+		act('discounts', {}).then(function (r) {
+			var rows = objOf(r).discounts || [], body = $('btDiscountsBody');
+			window.__btDiscounts = rows;
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="6" class="bt-empty">' + esc(good(r) ? W.noDiscounts : msgOf(r)) + '</td></tr>'; return;
+			}
+			body.innerHTML = rows.map(function (d) {
+				return '<tr><td>' + esc(d.id) + '</td><td>' + esc(d.code) + '</td><td>' + esc(d.price) + '</td><td>' + esc(d.limituse) + '</td><td>' + esc(d.limitused) + '</td><td><div class="bt-row-actions">' +
+					'<button type="button" class="bt-btn small" data-dedit="' + esc(d.id) + '">' + esc({{ _('Edit') | tojson }}) + '</button>' +
+					'<button type="button" class="bt-btn small danger" data-ddel="' + esc(d.id) + '">' + esc({{ _('Delete') | tojson }}) + '</button></div></td></tr>';
+			}).join('');
+		});
+	}
+
+	function loadPanels() {
+		act('panels', {}).then(function (r) {
+			var rows = objOf(r).panels || [], body = $('btPanelsBody');
+			window.__btPanels = rows;
+			if (!good(r) || !rows.length) {
+				body.innerHTML = '<tr><td colspan="7" class="bt-empty">' + esc(good(r) ? W.noPanels : msgOf(r)) + '</td></tr>'; return;
+			}
+			body.innerHTML = rows.map(function (p) {
+				return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.name_panel) + '</td><td>' + esc(p.type) + '</td><td class="bt-url" dir="ltr">' + esc(p.url_panel) + '</td><td>' + esc(p.status) + '</td><td>' + esc(p.api_key_hint) + '</td><td><div class="bt-row-actions">' +
+					'<button type="button" class="bt-btn small" data-medit="' + esc(p.id) + '">' + esc({{ _('Edit') | tojson }}) + '</button>' +
+					'<button type="button" class="bt-btn small danger" data-mdel="' + esc(p.id) + '">' + esc({{ _('Delete') | tojson }}) + '</button></div></td></tr>';
+			}).join('');
+		});
+	}
+
+	var skipSettings = { id: 1 };
+	function loadSettings() {
+		act('settings', {}).then(function (r) {
+			var s = objOf(r).settings || {}, form = $('btSettingsForm'), keys = Object.keys(s);
+			if (!good(r) || !keys.length) {
+				form.innerHTML = '<div class="bt-empty bt-field full">' + esc(good(r) ? {{ _('No settings found.') | tojson }} : msgOf(r)) + '</div>'; return;
+			}
+			form.innerHTML = keys.filter(function (k) { return !skipSettings[k]; }).map(function (k) {
+				var v = s[k] == null ? '' : String(s[k]);
+				return '<div class="bt-field"><label dir="ltr">' + esc(k) + '</label><input type="text" data-skey="' + esc(k) + '" value="' + esc(v) + '"' + (v.length > 60 ? ' dir="ltr"' : '') + '></div>';
+			}).join('');
+		});
+	}
+
+	function loadAll() {
+		loadStatus(); loadUsers(); loadProducts(); loadInvoices(); loadPayments(); loadDiscounts(); loadPanels(); loadSettings();
+	}
+
+	function installCommon(prefix) {
+		return {
+			bot_token: $(prefix + 'Token').value.trim(),
+			admin_id: $(prefix + 'AdminId').value.trim(),
+			public_url: $(prefix + 'PublicUrl').value.trim()
+		};
+	}
+	function runInstall(mode, payload, btn, noteEl) {
+		if (btn) { btn.disabled = true; }
+		note(noteEl, W.loading, '');
+		post("{{ hurl_for('admin.BotAdmin:install') }}", payload).then(function (r) {
+			if (btn) { btn.disabled = false; }
+			if (good(r)) {
+				note(noteEl, r.msg || W.ok, 'ok');
+				if (r.state) { fillState(r.state); }
+				if (r.local) { drawLocal(r.local, r.state); }
+				if (r.warnings && r.warnings.length) { note(noteEl, r.msg + ' — ' + r.warnings.join(' ; '), 'ok'); }
+				loadStatus();
+			} else {
+				note(noteEl, msgOf(r), 'bad');
+			}
+		}).catch(function () { if (btn) { btn.disabled = false; } note(noteEl, W.failed, 'bad'); });
+	}
+
+	$('btInstallLocal').addEventListener('click', function () {
+		var p = installCommon('bt');
+		p.mode = 'local';
+		p.install_dir = $('btInstallDir').value.trim();
+		p.web_port = $('btWebPort').value.trim();
+		p.db_host = $('btDbHost').value.trim(); p.db_name = $('btDbName').value.trim();
+		p.db_user = $('btDbUser').value.trim(); p.db_pass = $('btDbPass').value;
+		runInstall('local', p, this, $('btLocalNote'));
+	});
+	$('btInstallSsh').addEventListener('click', function () {
+		var p = installCommon('btSsh');
+		p.mode = 'ssh';
+		p.ssh_host = $('btSshHost').value.trim(); p.ssh_port = $('btSshPort').value.trim();
+		p.ssh_user = $('btSshUser').value.trim(); p.ssh_pass = $('btSshPass').value; p.ssh_key = $('btSshKey').value.trim();
+		p.install_dir = $('btSshDir').value.trim(); p.web_port = $('btSshWebPort').value.trim();
+		p.db_host = $('btSshDbHost').value.trim(); p.db_name = $('btSshDbName').value.trim();
+		p.db_user = $('btSshDbUser').value.trim(); p.db_pass = $('btSshDbPass').value;
+		runInstall('ssh', p, this, $('btSshNote'));
+	});
+	$('btInstallFtp').addEventListener('click', function () {
+		var p = installCommon('btFtp');
+		p.mode = 'ftp';
+		p.ftp_host = $('btFtpHost').value.trim(); p.ftp_port = $('btFtpPort').value.trim();
+		p.ftp_user = $('btFtpUser').value.trim(); p.ftp_pass = $('btFtpPass').value; p.ftp_dir = $('btFtpDir').value.trim();
+		p.db_host = $('btFtpDbHost').value.trim(); p.db_name = $('btFtpDbName').value.trim();
+		p.db_user = $('btFtpDbUser').value.trim(); p.db_pass = $('btFtpDbPass').value;
+		runInstall('ftp', p, this, $('btFtpNote'));
+	});
+	$('btUninstall').addEventListener('click', function () {
+		if (!window.confirm({{ _('Remove the bot files and its service from this server? The database stays.') | tojson }})) { return; }
+		post("{{ hurl_for('admin.BotAdmin:uninstall') }}", {}).then(function (r) {
+			if (good(r)) { note($('btLocalNote'), W.removed, 'ok'); if (r.local) { drawLocal(r.local, r.state); } if (r.state) { fillState(r.state); } }
+			else { note($('btLocalNote'), msgOf(r), 'bad'); }
+		});
+	});
+
+	$('btSave').addEventListener('click', function () {
+		note($('btNote'), W.loading, '');
+		post("{{ hurl_for('admin.BotAdmin:save') }}", { url: $('btUrl').value.trim(), token: $('btToken2').value.trim() }).then(function (r) {
+			if (good(r)) { fillState(r); note($('btNote'), r.msg || W.saved, 'ok'); }
+			else { note($('btNote'), msgOf(r), 'bad'); }
+		}).catch(function () { note($('btNote'), W.failed, 'bad'); });
+	});
+	$('btTest').addEventListener('click', function () {
+		note($('btNote'), W.loading, '');
+		post("{{ hurl_for('admin.BotAdmin:test') }}", {}).then(function (r) {
+			if (good(r)) { note($('btNote'), W.connected, 'ok'); setPill(true, false); window.__btConnected = true; showManage(true); drawStatus(r); loadAll(); }
+			else { note($('btNote'), msgOf(r), 'bad'); setPill(false, true); }
+		}).catch(function () { note($('btNote'), W.failed, 'bad'); });
+	});
+	$('btOff').addEventListener('click', function () {
+		post("{{ hurl_for('admin.BotAdmin:disconnect') }}", {}).then(function (r) {
+			fillState(r || {}); note($('btNote'), (r && r.msg) || W.disconnected, good(r) ? 'ok' : 'bad'); setPill(false, false); showManage(false);
+		});
+	});
+
+	Array.prototype.forEach.call(document.querySelectorAll('#btModeTabs .bt-tab'), function (tab) {
+		tab.addEventListener('click', function () {
+			var mode = tab.getAttribute('data-mode');
+			Array.prototype.forEach.call(document.querySelectorAll('#btModeTabs .bt-tab'), function (t) { t.classList.toggle('on', t === tab); });
+			Array.prototype.forEach.call(document.querySelectorAll('.bt-pane'), function (pane) { pane.classList.add('bt-hidden'); });
+			$('btPane-' + mode).classList.remove('bt-hidden');
+		});
+	});
+	Array.prototype.forEach.call(document.querySelectorAll('#btNavTabs .bt-tab'), function (tab) {
+		tab.addEventListener('click', function () {
+			var name = tab.getAttribute('data-tab');
+			Array.prototype.forEach.call(document.querySelectorAll('#btNavTabs .bt-tab'), function (t) { t.classList.toggle('on', t === tab); });
+			Array.prototype.forEach.call(document.querySelectorAll('.bt-pane-mg'), function (pane) { pane.classList.add('bt-hidden'); });
+			$('btTab-' + name).classList.remove('bt-hidden');
+		});
+	});
+
+	$('btUserSearchBtn').addEventListener('click', loadUsers);
+	$('btUserSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { loadUsers(); } });
+	$('btUsersBody').addEventListener('click', function (ev) {
+		var b = ev.target.closest('[data-uact]'); if (!b) { return; }
+		var id = b.getAttribute('data-id'), kind = b.getAttribute('data-uact');
+		if (kind === 'balance') {
+			var amount = window.prompt({{ _('Amount in toman (negative subtracts, 0 sets the balance)') | tojson }}, '');
+			if (amount === null || amount.trim() === '') { return; }
+			var n = parseInt(amount, 10); if (isNaN(n)) { return; }
+			var doName = n < 0 ? 'balance_sub' : (n === 0 ? 'balance_set' : 'balance_add');
+			act('user_action', { id: id, do: doName, amount: Math.abs(n) }).then(function (r) {
+				note($('btUsersNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadUsers(); loadStatus();
+			});
+		} else if (kind === 'message') {
+			var text = window.prompt({{ _('Message text') | tojson }}, '');
+			if (!text) { return; }
+			act('user_action', { id: id, do: 'message', text: text }).then(function (r) {
+				note($('btUsersNote'), good(r) ? W.sendOk : msgOf(r), good(r) ? 'ok' : 'bad');
+			});
+		} else {
+			act('user_action', { id: id, do: kind }).then(function (r) {
+				note($('btUsersNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadUsers(); loadStatus();
+			});
+		}
+	});
+
+	$('btProdSave').addEventListener('click', function () {
+		var p = {
+			id: $('btProdId').value, name_product: $('btProdName').value.trim(),
+			price_product: $('btProdPrice').value.trim(), Volume_constraint: $('btProdVolume').value.trim(),
+			Location: $('btProdLocation').value.trim(), Service_time: $('btProdTime').value.trim(),
+			category: $('btProdCategory').value.trim(), status: $('btProdStatus').value,
+			agent: $('btProdAgent').value, note: $('btProdNote').value.trim()
+		};
+		act('product_save', p).then(function (r) {
+			note($('btProdNote'), good(r) ? W.saved : msgOf(r), good(r) ? 'ok' : 'bad');
+			if (good(r)) { $('btProdId').value = ''; loadProducts(); loadStatus(); }
+		});
+	});
+	$('btProdClear').addEventListener('click', function () {
+		['btProdName','btProdPrice','btProdVolume','btProdLocation','btProdCategory','btProdNote'].forEach(function (id) { $(id).value = ''; });
+		$('btProdId').value = ''; $('btProdTime').value = '30'; $('btProdStatus').value = 'active'; $('btProdAgent').value = 'f';
+	});
+	$('btProductsBody').addEventListener('click', function (ev) {
+		var e = ev.target.closest('[data-pedit]'), d = ev.target.closest('[data-pdel]');
+		if (e) {
+			var id = e.getAttribute('data-pedit');
+			(window.__btProducts || []).forEach(function (p) {
+				if (String(p.id) === String(id)) {
+					$('btProdId').value = p.id; $('btProdName').value = p.name_product || '';
+					$('btProdPrice').value = p.price_product || ''; $('btProdVolume').value = p.Volume_constraint || '';
+					$('btProdLocation').value = p.Location || ''; $('btProdTime').value = p.Service_time || '';
+					$('btProdCategory').value = p.category || ''; $('btProdStatus').value = p.status || 'active';
+					$('btProdAgent').value = p.agent === 't' ? 't' : 'f'; $('btProdNote').value = p.note || '';
+				}
+			});
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+		if (d) {
+			if (!window.confirm({{ _('Delete this product?') | tojson }})) { return; }
+			act('product_delete', { id: d.getAttribute('data-pdel') }).then(function (r) {
+				note($('btProdNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadProducts(); loadStatus();
+			});
+		}
+	});
+
+	$('btInvSearchBtn').addEventListener('click', loadInvoices);
+	$('btInvSearch').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { loadInvoices(); } });
+	$('btInvoicesBody').addEventListener('click', function (ev) {
+		var d = ev.target.closest('[data-invdel]'); if (!d) { return; }
+		if (!window.confirm({{ _('Delete this order record?') | tojson }})) { return; }
+		act('invoice_delete', { id_invoice: d.getAttribute('data-invdel') }).then(function (r) {
+			note($('btInvNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadInvoices(); loadStatus();
+		});
+	});
+
+	$('btPayBtn').addEventListener('click', loadPayments);
+
+	$('btDiscSave').addEventListener('click', function () {
+		var p = { id: $('btDiscId').value, code: $('btDiscCode').value.trim(), price: $('btDiscPrice').value.trim(), limituse: $('btDiscLimit').value.trim() || '0' };
+		act('discount_save', p).then(function (r) {
+			note($('btDiscNote'), good(r) ? W.saved : msgOf(r), good(r) ? 'ok' : 'bad');
+			if (good(r)) { $('btDiscId').value = ''; $('btDiscCode').value = ''; $('btDiscPrice').value = ''; $('btDiscLimit').value = '0'; loadDiscounts(); loadStatus(); }
+		});
+	});
+	$('btDiscClear').addEventListener('click', function () { $('btDiscId').value = ''; $('btDiscCode').value = ''; $('btDiscPrice').value = ''; $('btDiscLimit').value = '0'; });
+	$('btDiscountsBody').addEventListener('click', function (ev) {
+		var e = ev.target.closest('[data-dedit]'), d = ev.target.closest('[data-ddel]');
+		if (e) {
+			var id = e.getAttribute('data-dedit');
+			(window.__btDiscounts || []).forEach(function (x) {
+				if (String(x.id) === String(id)) {
+					$('btDiscId').value = x.id; $('btDiscCode').value = x.code || ''; $('btDiscPrice').value = x.price || ''; $('btDiscLimit').value = x.limituse || '0';
+				}
+			});
+		}
+		if (d) {
+			if (!window.confirm({{ _('Delete this discount?') | tojson }})) { return; }
+			act('discount_delete', { id: d.getAttribute('data-ddel') }).then(function (r) {
+				note($('btDiscNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadDiscounts(); loadStatus();
+			});
+		}
+	});
+
+	$('btPanelSave').addEventListener('click', function () {
+		var p = {
+			id: $('btPanelId').value, name_panel: $('btPanelName').value.trim(), type: $('btPanelType').value.trim(),
+			url_panel: $('btPanelUrl').value.trim(), username_panel: $('btPanelKey').value.trim(),
+			password_panel: $('btPanelPass').value, agent: $('btPanelAgent').value
+		};
+		act('panel_save', p).then(function (r) {
+			note($('btPanelNote'), good(r) ? W.saved : msgOf(r), good(r) ? 'ok' : 'bad');
+			if (good(r)) { $('btPanelId').value = ''; $('btPanelName').value = ''; $('btPanelType').value = ''; $('btPanelUrl').value = ''; $('btPanelKey').value = ''; $('btPanelPass').value = ''; loadPanels(); loadStatus(); }
+		});
+	});
+	$('btPanelClear').addEventListener('click', function () {
+		$('btPanelId').value = ''; $('btPanelName').value = ''; $('btPanelType').value = ''; $('btPanelUrl').value = ''; $('btPanelKey').value = ''; $('btPanelPass').value = ''; $('btPanelAgent').value = 'f';
+	});
+	$('btPanelsBody').addEventListener('click', function (ev) {
+		var e = ev.target.closest('[data-medit]'), d = ev.target.closest('[data-mdel]');
+		if (e) {
+			var id = e.getAttribute('data-medit');
+			(window.__btPanels || []).forEach(function (x) {
+				if (String(x.id) === String(id)) {
+					$('btPanelId').value = x.id; $('btPanelName').value = x.name_panel || ''; $('btPanelType').value = x.type || '';
+					$('btPanelUrl').value = x.url_panel || ''; $('btPanelKey').value = ''; $('btPanelPass').value = '';
+					$('btPanelAgent').value = x.agent === 't' ? 't' : 'f';
+				}
+			});
+		}
+		if (d) {
+			if (!window.confirm({{ _('Delete this panel?') | tojson }})) { return; }
+			act('panel_delete', { id: d.getAttribute('data-mdel') }).then(function (r) {
+				note($('btPanelNote'), good(r) ? W.ok : msgOf(r), good(r) ? 'ok' : 'bad'); loadPanels(); loadStatus();
+			});
+		}
+	});
+
+	$('btSettingsSave').addEventListener('click', function () {
+		var values = {};
+		Array.prototype.forEach.call(document.querySelectorAll('#btSettingsForm [data-skey]'), function (inp) {
+			values[inp.getAttribute('data-skey')] = inp.value;
+		});
+		note($('btSettingsNote'), W.loading, '');
+		act('settings_save', { values: values }).then(function (r) {
+			note($('btSettingsNote'), good(r) ? W.saved : msgOf(r), good(r) ? 'ok' : 'bad');
+		});
+	});
+
+	$('btSend').addEventListener('click', function () {
+		var chat = $('btChat').value.trim(), text = $('btText').value.trim();
+		if (!chat || !text) { note($('btSendNote'), W.needBoth, 'bad'); return; }
+		note($('btSendNote'), W.loading, '');
+		post("{{ hurl_for('admin.BotAdmin:send') }}", { chat_id: chat, text: text }).then(function (r) {
+			if (good(r)) { note($('btSendNote'), r.msg || W.sendOk, 'ok'); $('btText').value = ''; }
+			else { note($('btSendNote'), msgOf(r), 'bad'); }
+		}).catch(function () { note($('btSendNote'), W.failed, 'bad'); });
+	});
+
+	function refreshAll() {
+		get("{{ hurl_for('admin.BotAdmin:install_status') }}").then(function (r) {
+			if (r && r.local) { drawLocal(r.local, r.state); }
+			fillState((r && r.state) || {});
+			if (window.__btConnected) { loadAll(); }
+		}).catch(function () {});
+	}
+	$('btRefreshTop').addEventListener('click', refreshAll);
+	refreshAll();
+})();
+</script>
+{% endblock %}

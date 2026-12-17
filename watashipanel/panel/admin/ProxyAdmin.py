@@ -238,7 +238,9 @@ def ws_ensure_proxy_switch_rows():
 
 
 class ProxyAdmin(FlaskView):
-    decorators = [login_required({Role.super_admin, Role.custom})]
+    # watashi v12.3.86dev: admin owns the proxies capability, so the page and
+    # its save must not throw that role out to the door.
+    decorators = [login_required({Role.super_admin, Role.admin, Role.custom})]
 
     def index(self):
         self.ws_ensure_switches()

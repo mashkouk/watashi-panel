@@ -218,6 +218,8 @@
                 <a href="{{ hurl_for('admin.PersonalizeAdmin:index') }}" class="nav-item {% if _ap == 'personalize' %}active{% endif %}"><i class="fa-solid fa-palette"></i> <span class="nav-text">{{ _('Personalization') }}</span></a>
                 {# watashi v12.3.44dev: the design of the page this admin's customers open. Every admin dresses their own, so every admin has this door #}
                 <a href="{{ hurl_for('admin.UserPageAdmin:index') }}" class="nav-item {% if _ap == 'userpage' %}active{% endif %}"><i class="fa-solid fa-mobile-screen-button"></i> <span class="nav-text">{{ _('User page') }}</span></a>
+                {# watashi v12.3.66dev: the Telegram bot page. It changes the panel's own bot connection, so it asks for the settings capability #}
+                {% if ws_can('settings') %}<a href="{{ hurl_for('admin.BotAdmin:index') }}" class="nav-item {% if _ap == 'bot' %}active{% endif %}"><i class="fa-solid fa-robot"></i> <span class="nav-text">{{ _('Telegram bot') }}</span></a>{% endif %}
             </div>
         </div>
         {% endif %}
@@ -238,7 +240,7 @@
         <header class="header">
             <div class="header-left">
                 <i class="fa-solid fa-bars menu-toggle" id="menuToggle"></i>
-                <div class="header-title">{% set _pt = {'dashboard': _('Dashboard'), 'monitoring': _('Monitoring'), 'usage': _('Usage'), 'users': _('Users'), 'admins': _('Admins'), 'account': _('My Account'), 'domains': _('Domains'), 'proxies': _('Proxies'), 'tunnel': _('Tunnel'), 'settings': _('Settings'), 'actions': _('Actions'), 'backup': _('Backup'), 'cores': _('Cores'), 'config_health': _('Config Health'), 'nodes': _('Nodes'), 'inbounds': _('Inbounds'), 'outbounds': _('Outbounds'), 'routing': _('Routing'), 'api': _('API'), 'personalize': _('Personalization'), 'userpage': _('User page')} %}{# watashi v12.3.41dev: inbounds #}{# watashi v12.3.44dev: userpage #}{# watashi v12.3.43dev: personalize #}{{ _pt.get(active_page|default(''), _('Dashboard')) }}</div>
+                <div class="header-title">{% set _pt = {'dashboard': _('Dashboard'), 'monitoring': _('Monitoring'), 'usage': _('Usage'), 'users': _('Users'), 'admins': _('Admins'), 'account': _('My Account'), 'domains': _('Domains'), 'proxies': _('Proxies'), 'tunnel': _('Tunnel'), 'settings': _('Settings'), 'actions': _('Actions'), 'backup': _('Backup'), 'cores': _('Cores'), 'config_health': _('Config Health'), 'nodes': _('Nodes'), 'inbounds': _('Inbounds'), 'outbounds': _('Outbounds'), 'routing': _('Routing'), 'api': _('API'), 'personalize': _('Personalization'), 'userpage': _('User page'), 'bot': _('Telegram bot')} %}{# watashi v12.3.41dev: inbounds #}{# watashi v12.3.44dev: userpage #}{# watashi v12.3.43dev: personalize #}{{ _pt.get(active_page|default(''), _('Dashboard')) }}</div>
             </div>
             <div class="header-right">
                 <div class="header-btn-group">

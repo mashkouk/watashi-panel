@@ -17,7 +17,7 @@ class ServerStatusOutputSchema(Schema):
 
 
 class AdminServerStatusApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent, Role.custom})]
 
     @app.output(ServerStatusOutputSchema)  # type: ignore
     def get(self):
