@@ -278,7 +278,11 @@ def backup_task(force: bool = False, quiet: bool = False):
                 AdminUser.mode == AdminMode.super_admin,
                 AdminUser.telegram_id.isnot(None),
                 AdminUser.telegram_id != 0).all():
-            caption = ("Backup \n" + admin_links())
+            try:
+                caption = ("Backup \n" + admin_links())
+            except Exception as e:
+                logger.warning(f"watashi: the backup links could not be built ({e})")
+                caption = "Backup"
             with open(dst, 'rb') as document:
                 try:
                     bot.send_document(admin.telegram_id, document, visible_file_name=os.path.basename(dst), caption=caption[:1000])

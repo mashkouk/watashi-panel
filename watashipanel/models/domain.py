@@ -257,14 +257,16 @@ class Domain(db.Model):
         domains = Domain.query.filter(Domain.mode.in_(
             [DomainType.direct, DomainType.cdn, DomainType.worker, DomainType.relay, DomainType.auto_cdn_ip, DomainType.old_xtls_direct, DomainType.sub_link_only]),
             Domain.child_id == child_id,
-            Domain.enable != False
+            Domain.enable != False,
+            db.or_(Domain.node_owner == '', Domain.node_owner.is_(None))
         ).all()
         if not domains:
             # nothing is on: hand the first domain out so the panel still has
             # an address, rather than sending the pages to no link at all
             domains = Domain.query.filter(Domain.mode.in_(
                 [DomainType.direct, DomainType.cdn, DomainType.worker, DomainType.relay, DomainType.auto_cdn_ip, DomainType.old_xtls_direct, DomainType.sub_link_only]),
-                Domain.child_id == child_id
+                Domain.child_id == child_id,
+                db.or_(Domain.node_owner == '', Domain.node_owner.is_(None))
             ).all()
         if not domains:
             return None
@@ -292,7 +294,7 @@ class Domain(db.Model):
         # Config builders keep the default: no sub-link-only domain can
         # become a config, that guard from 49 stays intact.
         if include_sub_link_only:
-            sub_only = db.session.query(Domain).filter(Domain.enable != False, Domain.child_id == Child.current().id, Domain.mode == DomainType.sub_link_only).all()
+            sub_only = db.session.query(Domain).filter(Domain.enable != False, Domain.child_id == Child.current().id, Domain.mode == DomainType.sub_link_only, db.or_(Domain.node_owner == '', Domain.node_owner.is_(None))).all()
             if sub_only:
                 domains = sub_only + domains
 

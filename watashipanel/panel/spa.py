@@ -8,7 +8,7 @@ permission gate, exactly like the old pages.
 """
 import os
 
-from flask import abort, g, jsonify, redirect, request, send_from_directory
+from flask import abort, current_app, g, jsonify, redirect, request, send_from_directory
 
 from watashipanel.auth import login_required
 
@@ -216,7 +216,16 @@ def init_app(app):
         from watashipanel.panel.common import ws_avatar_index, ws_avatar_letter, ws_avatar_url, ws_ui_prefs
 
         account = getattr(g, 'account', None)
+        # the language the panel itself answers this admin in (the same chain
+        # the server-rendered pages use). The SPA asks for its fragments with
+        # it as long as no local choice exists, so a panel set to English in
+        # the quick setup does not open in Persian on a fresh browser.
+        try:
+            lang = current_app.jinja_env.globals['get_locale']()
+        except BaseException:
+            lang = ''
         return jsonify({
+            'lang': lang,
             'name': getattr(account, 'name', '') or '',
             'username': getattr(account, 'username', '') or '',
             'photo': ws_avatar_url(),

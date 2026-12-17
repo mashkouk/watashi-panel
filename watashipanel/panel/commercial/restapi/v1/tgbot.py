@@ -67,6 +67,9 @@ def ws_panel_domain():
     for row in rows:
         if getattr(row, 'enable', True) is False:
             continue
+        # a node-owned domain answers for that node, never for the panel
+        if getattr(row, 'node_owner', None):
+            continue
         mode = str(getattr(row.mode, 'value', row.mode) or '')
         if mode not in WS_HOOK_ORDER:
             continue
