@@ -15,8 +15,12 @@ WS_PAGE_CAPS = (
     'users', 'admins', 'account',
     'domains', 'proxies', 'tunnel',
     'settings', 'actions', 'backup', 'nodes',
-    'outbounds', 'routing',
+    'inbounds', 'outbounds', 'routing', 'advkeys',
 )
+
+# the pages that only open in the advanced mode; the mode switch and its
+# menu group appear only for an account that holds at least one of them
+WS_ADV_PAGE_CAPS = ('inbounds', 'outbounds', 'routing')
 
 # the things an account may do to rows, on top of simply opening a page
 WS_ACTION_CAPS = (
@@ -30,7 +34,8 @@ WS_ALL_CAPS = WS_PAGE_CAPS + WS_ACTION_CAPS
 WS_CAP_GROUPS = (
     ('overview', ('dashboard', 'monitoring', 'usage')),
     ('access', ('users', 'admins', 'account')),
-    ('network', ('domains', 'proxies', 'tunnel', 'outbounds', 'routing')),
+    ('network', ('domains', 'proxies', 'tunnel')),
+    ('advanced', ('inbounds', 'outbounds', 'routing', 'advkeys')),
     ('system', ('settings', 'actions', 'backup', 'nodes')),
     ('user_actions', ('user_add', 'user_edit', 'user_delete', 'user_reset')),
     ('admin_actions', ('admin_add', 'admin_edit', 'admin_delete')),
@@ -98,15 +103,13 @@ WS_ENDPOINT_CAPS = (
     # file has meant child panels since long before it, so this page asks
     # for the same capability the cores page asks for.
     ('admin.NodesAdmin:', 'settings'),
-    # watashi v12.3.41dev: the Inbounds page of the advanced mode builds xray
-    # inbounds, which is settings work like the cores and the nodes pages
-    ('admin.InboundAdmin:', 'settings'),
-    # watashi v12.3.84dev: the outbounds and routing pages of the advanced
-    # mode had no mapping, so the strict rule below refused them for every
-    # custom account — they could not be granted at all. They are pages of
-    # their own now, so the hand made list carries a switch for each.
+    # the advanced mode pages each have their own switch, so an admin level
+    # account gets none of them unless the owner grants the key on a custom one
+    ('admin.AdvancedModeAdmin:', 'account'),
+    ('admin.InboundAdmin:', 'inbounds'),
     ('admin.OutboundAdmin:', 'outbounds'),
     ('admin.RoutingAdmin:', 'routing'),
+    ('admin.AdvKeysAdmin:', 'advkeys'),
     # watashi v12.2.130ch: the live proxy dashboard is gone; the config
     # health page below answers the same question and asks the same capability.
     ('admin.ConfigHealthAdmin:', 'proxies'),
@@ -192,6 +195,20 @@ def ws_account_can(account, cap):
     if account is None:
         return False
     return cap in ws_granted(account)
+
+
+def ws_can_advanced(account=None):
+    """Whether the account holds at least one page of the advanced mode."""
+    if account is None:
+        try:
+            from flask import g as _g
+            account = getattr(_g, 'account', None)
+        except BaseException:
+            account = None
+    if account is None:
+        return False
+    granted = ws_granted(account)
+    return any(cap in granted for cap in WS_ADV_PAGE_CAPS)
 
 
 def ws_can(cap):

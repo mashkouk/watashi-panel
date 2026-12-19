@@ -176,9 +176,19 @@ def login_required2(roles: set[Role] | None = None, node_auth: bool = False):
 
 
 def get_account_by_api_key(api_key, is_admin):
-    # return AdminUser.by_uuid(api_key) if is_admin else User.by_uuid(api_key)
-    # api_key equals uuid for now
-    return get_account_by_uuid(api_key, is_admin)
+    # api_key equals uuid for the simple mode; an advanced mode key made on the
+    # API page answers as the admin account that created it
+    account = get_account_by_uuid(api_key, is_admin)
+    if account is None and is_admin:
+        try:
+            from watashipanel.models.adv_api_key import AdvApiKey
+            row = AdvApiKey.by_token(api_key)
+            if row is not None and row.created_by:
+                account = AdminUser.by_uuid(row.created_by) or AdminUser.query.filter_by(
+                    username=row.created_by).first()
+        except BaseException:
+            account = None
+    return account
 
 
 def get_account_by_uuid(uuid, is_admin):

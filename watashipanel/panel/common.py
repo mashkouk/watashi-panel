@@ -145,9 +145,15 @@ def ws_panel_mode():
     """watashi v12.3.41dev: the face of the panel for the header switch: the
     simple or the advanced mode, what leaving the advanced mode does to the
     hand built inbounds, and how many of them there are."""
-    out = {'advanced': False, 'keep': False, 'custom': 0}
+    out = {'advanced': False, 'keep': False, 'custom': 0, 'can': False}
     try:
-        out['advanced'] = bool(hconfig(ConfigEnum.advanced_mode))
+        from watashipanel.models.admin_perms import ws_can_advanced
+        from watashipanel.panel.adv_mode import ws_admin_is_advanced
+        out['can'] = bool(ws_can_advanced())
+        # the face belongs to the signed in admin account now: the global
+        # setting stays on once the advanced mode was opened, so hand built
+        # inbounds keep serving, but it no longer puts every admin in advanced
+        out['advanced'] = bool(ws_admin_is_advanced())
         out['keep'] = bool(hconfig(ConfigEnum.custom_inbounds_keep))
         from watashipanel.models.custom_inbound import CustomInbound
         out['custom'] = len(CustomInbound.all_rows())
@@ -305,7 +311,9 @@ def init_app(app: APIFlask):
     app.jinja_env.globals['_gettext'] = lambda x: print("==========", x)
     # watashi v12.2.130ch: proxy_stats_url went with the live dashboard
     # the menu only shows what the signed in account may actually open
+    from watashipanel.models.admin_perms import ws_can_advanced as _ws_can_advanced
     app.jinja_env.globals['ws_can'] = ws_can
+    app.jinja_env.globals['ws_can_advanced'] = _ws_can_advanced
     # watashi v12.3.41dev: the simple / advanced switch in the header
     app.jinja_env.globals['ws_panel_mode'] = ws_panel_mode
     app.jinja_env.globals['ws_layout_csrf'] = ws_layout_csrf

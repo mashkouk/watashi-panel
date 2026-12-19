@@ -92,10 +92,19 @@ SB_UDP_PROTOCOLS = ('hysteria2', 'tuic')
 SB_TLS_PROTOCOLS = ('hysteria2', 'tuic', 'anytls', 'naive')
 SS2022_METHODS = {'2022-blake3-aes-128-gcm': 16, '2022-blake3-aes-256-gcm': 32}
 TUIC_CCS = ('cubic', 'new_reno', 'bbr')
+VMESS_SECURITIES = ('auto', 'aes-128-gcm', 'chacha20-poly1305', 'none')
+TLS_VERSIONS = ('1.2', '1.3')
+STLS_VERSIONS = (1, 2, 3)
+SNELL_VERSIONS = (4, 5, 6)
+DURATION_RE = re.compile(r'^[0-9]{1,6}(ns|us|ms|s|m|h)$')
+FALLBACK_KEYS = {'name', 'path', 'alpn', 'dest', 'xver'}
 CLIENTS_IN_MARK = '@@WS_CLIENTS_IN@@'
 SB_EMAIL_DOMAIN = 'watashi.cyou'
 SB_STATUS_FILE = '/opt/watashi-manager/log/custom_inbounds_singbox.status'
-SB_EXTRA_FIXED = ('tag', 'type', 'listen', 'listen_port', 'users', 'detour', 'network')
+SB_EXTRA_FIXED = ('tag', 'type', 'listen', 'listen_port', 'users', 'detour', 'network',
+                  'up_mbps', 'down_mbps', 'masquerade', 'auth_timeout', 'heartbeat', 'zero_rtt_handshake',
+                  'idle_session_check_interval', 'idle_session_timeout', 'min_idle_session',
+                  'version', 'strict_mode')
 SB_EXTRA_FORBIDDEN = {'certificate_path', 'key_path', 'certificate', 'key', 'acme', 'client_certificate',
                       'client_certificate_path', 'client_certificate_public_key_sha256'}
 OBFS_RE = re.compile(r'^[A-Za-z0-9._~-]{4,64}$')
@@ -476,6 +485,8 @@ def ws_clean(data: dict, row_id: int | None = None, check_live: bool = True) -> 
     opts = {}
     opts['sub'] = bool(raw.get('sub', True))
     opts['sniffing'] = bool(raw.get('sniffing', True))
+    opts['sniff_route_only'] = bool(raw.get('sniff_route_only', False))
+    opts['sniff_metadata_only'] = bool(raw.get('sniff_metadata_only', False))
     # 64: a node tag is custom-out-wg-node-<name>, longer than the built-ins.
     outbound = s('outbound', 64, 'default') or 'default'
     if outbound not in ws_outbound_choices():
@@ -566,6 +577,15 @@ def ws_clean(data: dict, row_id: int | None = None, check_live: bool = True) -> 
         if network == 'xhttp':
             mode = s('xhttp_mode', 16, 'auto') or 'auto'
             opts['xhttp_mode'] = mode if mode in XHTTP_MODES else 'auto'
+        if network == 'ws':
+            try:
+                early = int(s('ws_max_early_data', 6, '0') or '0')
+            except ValueError:
+                early = -1
+            if not 0 <= early <= 65536:
+                errors.append(_('WebSocket early data is a number from 0 to 65536.'))
+                early = 0
+            opts['ws_max_early_data'] = early
     elif network == 'grpc':
         service = s('service_name', 100) or ws_random_service()
         if not SERVICE_RE.match(service):
@@ -581,6 +601,9 @@ def ws_clean(data: dict, row_id: int | None = None, check_live: bool = True) -> 
         flow = ''
     if protocol == 'vless':
         opts['flow'] = flow
+    if protocol == 'vmess':
+        vm = s('vmess_security', 24, 'auto') or 'auto'
+        opts['vmess_security'] = vm if vm in VMESS_SECURITIES else 'auto'
 
     fingerprint = s('fingerprint', 16)
     if fingerprint not in FINGERPRINTS:
@@ -609,6 +632,17 @@ def ws_clean(data: dict, row_id: int | None = None, check_live: bool = True) -> 
         if network in ('ws', 'httpupgrade') and alpn != 'http/1.1':
             errors.append(_('WebSocket and HTTPUpgrade run over HTTP/1.1, so the ALPN has to be http/1.1.'))
         opts['alpn'] = alpn
+        vmin = s('tls_min_version', 4, '1.2') or '1.2'
+        vmax = s('tls_max_version', 4, '1.3') or '1.3'
+        if vmin not in TLS_VERSIONS:
+            vmin = '1.2'
+        if vmax not in TLS_VERSIONS:
+            vmax = '1.3'
+        if float(vmin) > float(vmax):
+            errors.append(_('The minimum TLS version cannot be higher than the maximum.'))
+            vmin, vmax = '1.2', '1.3'
+        opts['tls_min_version'] = vmin
+        opts['tls_max_version'] = vmax
 
     if security == 'reality':
         dest = s('reality_dest', 260)
@@ -716,6 +750,50 @@ def ws_clean(data: dict, row_id: int | None = None, check_live: bool = True) -> 
             except ValueError:
                 errors.append(_('The raw JSON is not a valid JSON object.'))
     opts['extra'] = opts.get('extra', '')
+    raw_fb = raw.get('fallbacks')
+    if isinstance(raw_fb, str):
+        raw_fb = raw_fb.strip()
+        if raw_fb:
+            try:
+                raw_fb = json.loads(raw_fb)
+            except ValueError:
+                errors.append(_('Fallbacks are a JSON list.'))
+                raw_fb = None
+        else:
+            raw_fb = None
+    if raw_fb:
+        if not (protocol in ('vless', 'trojan') and network == 'tcp' and security in ('tls', 'reality')):
+            errors.append(_('Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY.'))
+        elif not isinstance(raw_fb, list):
+            errors.append(_('Fallbacks are a JSON list.'))
+        else:
+            other_tags = {f'{TAG_PREFIX}{r.id}' for r in CustomInbound.all_rows() if r.id != row_id}
+            ok = True
+            for item in raw_fb:
+                if not isinstance(item, dict) or set(item) - FALLBACK_KEYS:
+                    ok = False
+                    break
+                dest = str(item.get('dest') or '').strip()
+                if not dest or dest.startswith('/'):
+                    ok = False
+                    break
+                if ':' in dest:
+                    dest_host, _sep, dest_port = dest.rpartition(':')
+                    if not (dest_host and ws_is_host(dest_host.strip('[]'))
+                            and dest_port.isdigit() and 0 < int(dest_port) < 65536):
+                        ok = False
+                        break
+                    if any(lo <= int(dest_port) <= hi for lo, hi, _p, _o in ws_panel_ports()) \
+                            or int(dest_port) in WS_STACK_PORTS:
+                        ok = False
+                        break
+                elif dest not in other_tags:
+                    ok = False
+                    break
+            if not ok:
+                errors.append(_('A fallback hands the connection to another inbound: "dest" is the tag of one of your other inbounds (custom-1, custom-2, ...) or a host and a port outside the panel, and only name, path, alpn, dest and xver may be set. The panel\'s own sockets and addresses are not allowed.'))
+            else:
+                opts['fallbacks'] = raw_fb
 
     clean = {
         'id': row_id,
@@ -770,6 +848,20 @@ def _clean_singbox(data: dict, raw: dict, row_id, check_live: bool, errors: list
         if obfs and not OBFS_RE.match(obfs):
             errors.append(_('The obfuscation password is 4 to 64 letters, digits and . _ ~ -, or empty for none.'))
         opts['hy2_obfs_password'] = obfs
+        for key in ('hy2_up_mbps', 'hy2_down_mbps'):
+            try:
+                num = int(s(key, 8, '0') or '0')
+            except ValueError:
+                num = -1
+            if not 0 <= num <= 100000:
+                errors.append(_('The bandwidth is a number of Mbps from 0 to 100000.'))
+                num = 0
+            opts[key] = num
+        mask = s('hy2_masquerade', 260)
+        if mask and not re.match(r'^https?://[^\s"]{1,250}$', mask):
+            errors.append(_('masquerade can only be the http:// or https:// address of a site, and only on Hysteria2.'))
+            mask = ''
+        opts['hy2_masquerade'] = mask
 
     if protocol == 'tuic':
         cc = s('tuic_cc', 16, 'cubic') or 'cubic'
@@ -777,6 +869,29 @@ def _clean_singbox(data: dict, raw: dict, row_id, check_live: bool, errors: list
             errors.append(_('Pick one of the congestion controls in the list.'))
             cc = 'cubic'
         opts['tuic_cc'] = cc
+        for key, default in (('tuic_auth_timeout', '3s'), ('tuic_heartbeat', '10s')):
+            val = s(key, 12, default) or default
+            if not DURATION_RE.match(val):
+                errors.append(_('A duration is a number and a unit, for example 3s or 10s.'))
+                val = default
+            opts[key] = val
+        opts['tuic_zero_rtt'] = bool(raw.get('tuic_zero_rtt', False))
+
+    if protocol == 'anytls':
+        for key, default in (('anytls_idle_check', '30s'), ('anytls_idle_timeout', '30s')):
+            val = s(key, 12, default) or default
+            if not DURATION_RE.match(val):
+                errors.append(_('A duration is a number and a unit, for example 3s or 10s.'))
+                val = default
+            opts[key] = val
+        try:
+            mid = int(s('anytls_min_idle', 4, '0') or '0')
+        except ValueError:
+            mid = -1
+        if not 0 <= mid <= 100:
+            errors.append(_('The idle session count is a number from 0 to 100.'))
+            mid = 0
+        opts['anytls_min_idle'] = mid
 
     if protocol in ('ss2022', 'shadowtls'):
         method = s('ss2022_method', 40, '2022-blake3-aes-128-gcm') or '2022-blake3-aes-128-gcm'
@@ -810,6 +925,15 @@ def _clean_singbox(data: dict, raw: dict, row_id, check_live: bool, errors: list
             errors.append(_('The handshake port must be a number from 1 to 65535.'))
             stls_port = 443
         opts['stls_port'] = stls_port
+        try:
+            stls_ver = int(s('stls_version', 2, '3') or '3')
+        except ValueError:
+            stls_ver = 0
+        if stls_ver not in STLS_VERSIONS:
+            errors.append(_('Pick a ShadowTLS version from the list.'))
+            stls_ver = 3
+        opts['stls_version'] = stls_ver
+        opts['stls_strict'] = bool(raw.get('stls_strict', True))
 
     if protocol == 'snell':
         psk = s('snell_psk', 64)
@@ -818,6 +942,14 @@ def _clean_singbox(data: dict, raw: dict, row_id, check_live: bool, errors: list
         elif not SNELL_PSK_RE.match(psk):
             errors.append(_('The Snell key is 12 to 64 letters and digits. Empty the field and a new one is made.'))
         opts['snell_psk'] = psk
+        try:
+            snell_ver = int(s('snell_version', 2, '6') or '6')
+        except ValueError:
+            snell_ver = 0
+        if snell_ver not in SNELL_VERSIONS:
+            errors.append(_('Pick a Snell version from the list.'))
+            snell_ver = 6
+        opts['snell_version'] = snell_ver
 
     address = s('address', 253)
     if address and not ws_is_host(address):
@@ -877,10 +1009,6 @@ def _clean_singbox_extra(extra_text, protocol: str, errors: list) -> str:
     walk(extra)
     if found & SB_EXTRA_FORBIDDEN:
         errors.append(_('The raw JSON may not name certificates, TLS takes the certificate of the domain picked above.'))
-    if 'masquerade' in extra:
-        value = extra['masquerade']
-        if protocol != 'hysteria2' or not (isinstance(value, str) and re.match(r'^https?://[^\s"]{1,250}$', value)):
-            errors.append(_('masquerade can only be the http:// or https:// address of a site, and only on Hysteria2.'))
     return json.dumps(extra, ensure_ascii=False, indent=2)
 
 
@@ -904,6 +1032,8 @@ def build_xray_inbound(row, clients=None) -> dict:
         settings = {'clients': users, 'network': o.get('ss_network', 'tcp,udp')}
     else:
         settings = {'clients': users}
+    if protocol in ('vless', 'trojan') and o.get('fallbacks'):
+        settings['fallbacks'] = o['fallbacks']
     inbound['settings'] = settings
 
     stream = {'network': network, 'security': security}
@@ -924,6 +1054,8 @@ def build_xray_inbound(row, clients=None) -> dict:
         stream['wsSettings'] = {'path': o.get('path') or '/'}
         if o.get('host'):
             stream['wsSettings']['host'] = o['host']
+        if int(o.get('ws_max_early_data') or 0) > 0:
+            stream['wsSettings']['maxEarlyData'] = int(o['ws_max_early_data'])
     elif network == 'httpupgrade':
         stream['httpupgradeSettings'] = {'path': o.get('path') or '/'}
         if o.get('host'):
@@ -941,7 +1073,8 @@ def build_xray_inbound(row, clients=None) -> dict:
             'certificates': [{'certificateFile': f'/opt/watashi-manager/ssl/{domain}.crt',
                               'keyFile': f'/opt/watashi-manager/ssl/{domain}.crt.key'}],
             'alpn': (o.get('alpn') or 'h2,http/1.1').split(','),
-            'minVersion': '1.2',
+            'minVersion': o.get('tls_min_version') or '1.2',
+            'maxVersion': o.get('tls_max_version') or '1.3',
         }
     elif security == 'reality':
         stream['realitySettings'] = {
@@ -954,7 +1087,12 @@ def build_xray_inbound(row, clients=None) -> dict:
         }
     inbound['streamSettings'] = stream
     if o.get('sniffing', True):
-        inbound['sniffing'] = {'enabled': True, 'destOverride': ['http', 'tls', 'quic']}
+        sniff = {'enabled': True, 'destOverride': ['http', 'tls', 'quic']}
+        if o.get('sniff_route_only'):
+            sniff['routeOnly'] = True
+        if o.get('sniff_metadata_only'):
+            sniff['metadataOnly'] = True
+        inbound['sniffing'] = sniff
     else:
         inbound['sniffing'] = {'enabled': False}
     if o.get('extra'):
@@ -983,7 +1121,7 @@ def ws_client_of(row_like: dict, uuid: str) -> dict:
     if protocol == 'vless':
         return {'id': uuid, 'email': email, 'flow': o.get('flow', '')}
     if protocol == 'vmess':
-        return {'id': uuid, 'email': email}
+        return {'id': uuid, 'email': email, 'security': o.get('vmess_security') or 'auto'}
     if protocol == 'trojan':
         return {'password': uuid, 'email': email}
     return {'password': uuid, 'method': o.get('ss_method', 'chacha20-ietf-poly1305'), 'email': email}
@@ -1011,10 +1149,30 @@ def build_singbox_inbound(row, clients=None, clients_in=None) -> list[dict]:
         if protocol in SB_UDP_PROTOCOLS:
             main['tls']['alpn'] = ['h3']
     main['users'] = users
-    if protocol == 'hysteria2' and o.get('hy2_obfs_password'):
-        main['obfs'] = {'type': 'salamander', 'password': o['hy2_obfs_password']}
+    if protocol == 'hysteria2':
+        if o.get('hy2_obfs_password'):
+            main['obfs'] = {'type': 'salamander', 'password': o['hy2_obfs_password']}
+        if int(o.get('hy2_up_mbps') or 0) > 0:
+            main['up_mbps'] = int(o['hy2_up_mbps'])
+        if int(o.get('hy2_down_mbps') or 0) > 0:
+            main['down_mbps'] = int(o['hy2_down_mbps'])
+        if o.get('hy2_masquerade'):
+            main['masquerade'] = o['hy2_masquerade']
     elif protocol == 'tuic':
         main['congestion_control'] = o.get('tuic_cc') or 'cubic'
+        if o.get('tuic_auth_timeout'):
+            main['auth_timeout'] = o['tuic_auth_timeout']
+        if o.get('tuic_heartbeat'):
+            main['heartbeat'] = o['tuic_heartbeat']
+        if o.get('tuic_zero_rtt'):
+            main['zero_rtt_handshake'] = True
+    elif protocol == 'anytls':
+        if o.get('anytls_idle_check'):
+            main['idle_session_check_interval'] = o['anytls_idle_check']
+        if o.get('anytls_idle_timeout'):
+            main['idle_session_timeout'] = o['anytls_idle_timeout']
+        if int(o.get('anytls_min_idle') or 0) > 0:
+            main['min_idle_session'] = int(o['anytls_min_idle'])
     elif protocol == 'naive':
         # without this naive opens the port on udp as well, for HTTP/3
         main['network'] = 'tcp'
@@ -1024,16 +1182,16 @@ def build_singbox_inbound(row, clients=None, clients_in=None) -> list[dict]:
         if o.get('ss_network') == 'tcp':
             main['network'] = 'tcp'
     elif protocol == 'shadowtls':
-        main['version'] = 3
+        main['version'] = int(o.get('stls_version') or 3)
         main['handshake'] = {'server': o.get('stls_server') or '', 'server_port': int(o.get('stls_port') or 443)}
-        main['strict_mode'] = True
+        main['strict_mode'] = bool(o.get('stls_strict', True))
         main['detour'] = f'{tag}-in'
         out.append({'type': 'shadowsocks', 'tag': f'{tag}-in', 'listen': '127.0.0.1', 'network': 'tcp',
                     'method': o.get('ss2022_method') or '2022-blake3-aes-128-gcm',
                     'password': o.get('ss2022_key') or '',
                     'users': CLIENTS_IN_MARK if clients_in is None else clients_in})
     elif protocol == 'snell':
-        main['version'] = 6
+        main['version'] = int(o.get('snell_version') or 6)
         main['psk'] = o.get('snell_psk') or ''
     if o.get('extra'):
         try:
@@ -1137,6 +1295,7 @@ def ws_export_base(rows=None, quiet=False) -> list[dict]:
             'port': int(row.port or 0),
             'protocol': row.protocol,
             'flow': o.get('flow', ''),
+            'vmess_security': o.get('vmess_security', ''),
             'ss_method': o.get('ss_method', ''),
             'outbound': o.get('outbound', 'default'),
             # watashi v12.3.66dev: a node config's site scope ([] = every site)
@@ -1299,7 +1458,7 @@ def ws_proxy_row(row: CustomInbound, uuid: str) -> dict | None:
                                     mode=DomainType.direct),
     }
     if protocol == 'vmess':
-        base['cipher'] = 'auto'
+        base['cipher'] = o.get('vmess_security') or 'auto'
     if protocol == 'trojan':
         base['password'] = uuid
     if protocol == 'shadowsocks':
@@ -1324,6 +1483,9 @@ def ws_proxy_row(row: CustomInbound, uuid: str) -> dict | None:
             base['ws_tcp_header'] = 'none'
     elif network in ('ws', 'httpupgrade'):
         base['path'] = o.get('path') or '/'
+        early = int(o.get('ws_max_early_data') or 0)
+        if network == 'ws' and early > 0 and '?ed=' not in base['path']:
+            base['path'] += ('&' if '?' in base['path'] else '?') + f'ed={early}'
     elif network == 'xhttp':
         base['path'] = o.get('path') or '/'
         base['xhttp_mode'] = o.get('xhttp_mode') or 'auto'

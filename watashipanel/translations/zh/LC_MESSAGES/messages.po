@@ -10163,3 +10163,1056 @@ msgstr "核心当前没有写入日志。请在设置中开启访问日志或将
 # watashi v12.3.101dev
 msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
 msgstr "核心日志中还没有提到此节点的行。以下是核心最新的日志行："
+
+msgid "Advanced settings"
+msgstr "高级设置"
+
+msgid "Outbounds"
+msgstr "出站"
+
+msgid "Advanced mode"
+msgstr "高级模式"
+
+msgid "The engine, logging, blocking, WARP, subscription and mux knobs in one place."
+msgstr "引擎、日志、拦截、WARP、订阅与多路复用集中设置。"
+
+msgid "The changes go live after you apply the panel changes."
+msgstr "应用面板更改后生效。"
+
+msgid "Advanced API keys"
+msgstr "高级 API 密钥"
+
+msgid "Scoped keys for the advanced pages. Each key is shown once, when it is made."
+msgstr "高级页面用的限定范围密钥。每个密钥仅在创建时显示一次。"
+
+msgid "Key name"
+msgstr "密钥名称"
+
+msgid "Read"
+msgstr "读取"
+
+msgid "Write"
+msgstr "写入"
+
+msgid "Days until it expires (0 = never)"
+msgstr "有效天数（0 = 永不过期）"
+
+msgid "Create key"
+msgstr "创建密钥"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "No advanced keys yet."
+msgstr "尚无高级密钥。"
+
+msgid "Refresh the page and try again."
+msgstr "刷新页面后重试。"
+
+msgid "The advanced mode is not open to this account."
+msgstr "此账户无法使用高级模式。"
+
+msgid "The mode was switched."
+msgstr "模式已切换。"
+
+msgid "The value of %(field)s is not valid."
+msgstr "%(field)s 的值无效。"
+
+msgid "The advanced settings were saved. Apply the changes when you are ready."
+msgstr "高级设置已保存，准备好后请应用更改。"
+
+msgid "The advanced settings could not be saved."
+msgstr "无法保存高级设置。"
+
+msgid "Give the key a name."
+msgstr "请为密钥命名。"
+
+msgid "The key was made. Copy it now: it will not be shown again."
+msgstr "密钥已创建。请立即复制：之后不会再显示。"
+
+msgid "Key not found"
+msgstr "未找到密钥"
+
+msgid "The key was revoked."
+msgstr "密钥已吊销。"
+
+msgid "The key was updated."
+msgstr "密钥已更新。"
+
+msgid "The key could not be made."
+msgstr "无法创建密钥。"
+
+msgid "The key could not be updated."
+msgstr "无法更新密钥。"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Engine and runtime"
+msgstr "引擎与运行"
+
+msgid "Core engine"
+msgstr "核心引擎"
+
+msgid "The engine behind every service"
+msgstr "所有服务背后的引擎"
+
+msgid "Core package channel"
+msgstr "核心包通道"
+
+msgid "Which build channel the updater follows"
+msgstr "更新器跟踪的构建通道"
+
+msgid "uTLS fingerprint"
+msgstr "uTLS 指纹"
+
+msgid "TLS fingerprint the clients mimic by default"
+msgstr "客户端默认模仿的 TLS 指纹"
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Safari"
+msgstr "Safari"
+
+msgid "Edge"
+msgstr "Edge"
+
+msgid "Randomized"
+msgstr "随机"
+
+msgid "Randomized ALPN"
+msgstr "随机 ALPN"
+
+msgid "Cloudflare improvement"
+msgstr "Cloudflare 优化"
+
+msgid "Use the Cloudflare clean IP helper"
+msgstr "使用 Cloudflare 干净 IP 助手"
+
+msgid "Resolver"
+msgstr "解析器"
+
+msgid "DNS server the cores use, e.g. 1.1.1.1"
+msgstr "内核使用的 DNS 服务器，例如 1.1.1.1"
+
+msgid "Usage refresh interval"
+msgstr "用量刷新间隔"
+
+msgid "Seconds between two usage refreshes"
+msgstr "两次用量刷新之间的秒数"
+
+msgid "Logging and diagnostics"
+msgstr "日志与诊断"
+
+msgid "Log level"
+msgstr "日志级别"
+
+msgid "How much the cores write to the log"
+msgstr "内核写入日志的详细程度"
+
+msgid "Debug"
+msgstr "调试"
+
+msgid "Info"
+msgstr "信息"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Access log"
+msgstr "访问日志"
+
+msgid "Write every connection of the users to the core log"
+msgstr "将所有用户连接写入内核日志"
+
+msgid "Adblock and content filters"
+msgstr "广告拦截与内容过滤"
+
+msgid "Block advertisements"
+msgstr "拦截广告"
+
+msgid "Drop known ad domains for every user"
+msgstr "为所有用户屏蔽已知广告域名"
+
+msgid "Block malware"
+msgstr "拦截恶意软件"
+
+msgid "Drop known malware and phishing domains"
+msgstr "屏蔽已知恶意软件和钓鱼域名"
+
+msgid "Block social networks"
+msgstr "拦截社交网络"
+
+msgid "Drop social network domains"
+msgstr "屏蔽社交网络域名"
+
+msgid "Block adult content"
+msgstr "拦截成人内容"
+
+msgid "Drop adult domains"
+msgstr "屏蔽成人域名"
+
+msgid "Block torrent traffic"
+msgstr "拦截种子流量"
+
+msgid "Drop BitTorrent traffic on the panel"
+msgstr "在面板中屏蔽 BitTorrent 流量"
+
+msgid "Block Iranian sites"
+msgstr "拦截伊朗站点"
+
+msgid "Keep Iranian sites out of the tunnel"
+msgstr "让伊朗站点不走隧道"
+
+msgid "Cloudflare WARP"
+msgstr "Cloudflare WARP"
+
+msgid "Enable WARP"
+msgstr "启用 WARP"
+
+msgid "Route the picked sites through Cloudflare WARP"
+msgstr "让所选站点经由 Cloudflare WARP"
+
+msgid "WARP mode"
+msgstr "WARP 模式"
+
+msgid "Which WARP endpoint the node talks to"
+msgstr "节点连接的 WARP 端点"
+
+msgid "WARP"
+msgstr "WARP"
+
+msgid "WARP+"
+msgstr "WARP+"
+
+msgid "WARP registration"
+msgstr "WARP 注册"
+
+msgid "Custom endpoint"
+msgstr "自定义端点"
+
+msgid "WARP+ licence"
+msgstr "WARP+ 许可证"
+
+msgid "The WARP+ licence key, when one is used"
+msgstr "使用的 WARP+ 许可证密钥"
+
+msgid "WARP sites"
+msgstr "WARP 站点"
+
+msgid "Comma separated domains that go through WARP"
+msgstr "以逗号分隔、经过 WARP 的域名"
+
+msgid "Subscription and usage"
+msgstr "订阅与用量"
+
+msgid "Show usage in subscription"
+msgstr "在订阅中显示用量"
+
+msgid "Put the usage in the subscription headers"
+msgstr "将用量放入订阅响应头"
+
+msgid "Xray JSON subscription"
+msgstr "Xray JSON 订阅"
+
+msgid "Offer the full Xray JSON config"
+msgstr "提供完整 Xray JSON 配置"
+
+msgid "Clash subscription"
+msgstr "Clash 订阅"
+
+msgid "Offer the Clash config"
+msgstr "提供 Clash 配置"
+
+msgid "Clash Meta subscription"
+msgstr "Clash Meta 订阅"
+
+msgid "Offer the Clash Meta config"
+msgstr "提供 Clash Meta 配置"
+
+msgid "sing-box subscription"
+msgstr "sing-box 订阅"
+
+msgid "Offer the sing-box config"
+msgstr "提供 sing-box 配置"
+
+msgid "Plain links subscription"
+msgstr "明文链接订阅"
+
+msgid "Offer the plain share links"
+msgstr "提供明文分享链接"
+
+msgid "Base64 links subscription"
+msgstr "Base64 链接订阅"
+
+msgid "Offer the base64 share links"
+msgstr "提供 Base64 分享链接"
+
+msgid "TLS disguise and fragmentation"
+msgstr "TLS 伪装与分片"
+
+msgid "TLS fragmentation"
+msgstr "TLS 分片"
+
+msgid "Split the TLS hello into fragments"
+msgstr "将 TLS hello 拆分为多个分片"
+
+msgid "Fragment size"
+msgstr "分片大小"
+
+msgid "Fragment delay"
+msgstr "分片延迟"
+
+msgid "Mixed case SNI"
+msgstr "大小写混合 SNI"
+
+msgid "Randomise the upper and lower case of the SNI"
+msgstr "随机化 SNI 的大小写"
+
+msgid "TLS padding"
+msgstr "TLS 填充"
+
+msgid "Add padding to the TLS hello"
+msgstr "为 TLS hello 添加填充"
+
+msgid "Finalmask fragment"
+msgstr "finalmask 分片"
+
+msgid "Fragment the outbound traffic with finalmask"
+msgstr "使用 finalmask 对出站流量分片"
+
+msgid "Mux and brutal congestion control"
+msgstr "多路复用与 brutal 拥塞控制"
+
+msgid "Enable Mux"
+msgstr "启用 Mux"
+
+msgid "Multiplex connections of the users"
+msgstr "多路复用用户连接"
+
+msgid "Mux protocol"
+msgstr "Mux 协议"
+
+msgid "Which multiplexing protocol the core uses"
+msgstr "核心使用的多路复用协议"
+
+msgid "Max connections"
+msgstr "最大连接数"
+
+msgid "Most connections one Mux session may carry"
+msgstr "一个 Mux 会话可承载的最大连接数"
+
+msgid "Min streams"
+msgstr "最小流数"
+
+msgid "Fewest streams per Mux session"
+msgstr "每个 Mux 会话的最少流数"
+
+msgid "Max streams"
+msgstr "最大流数"
+
+msgid "Most streams per Mux session"
+msgstr "每个 Mux 会话的最大流数"
+
+msgid "Brutal congestion control"
+msgstr "Brutal 拥塞控制"
+
+msgid "Use brutal congestion control (sing-box)"
+msgstr "使用 brutal 拥塞控制（sing-box）"
+
+msgid "Brutal upload (Mbps)"
+msgstr "Brutal 上传（Mbps）"
+
+msgid "Upload speed handed to brutal"
+msgstr "提供给 brutal 的上传速度"
+
+msgid "Brutal download (Mbps)"
+msgstr "Brutal 下载（Mbps）"
+
+msgid "Download speed handed to brutal"
+msgstr "提供给 brutal 的下载速度"
+
+msgid "The advanced settings page keeps its settings here."
+msgstr "高级设置页在此保存其设置。"
+
+msgid "Build an inbound field by field, the way x-ui, Marzban and Pasargad do it. Every user of the panel is a client of every inbound that serves, with the same traffic and day limits, and its links show up in their subscription."
+msgstr "像 x-ui、Marzban 和 Pasargad 那样逐字段构建入站。面板的每个用户都是每个已启用入站的客户端，享有相同的流量和天数限制，其链接会出现在订阅中。"
+
+msgid "No. The advanced mode is only a switch in the panel and costs nothing by itself. Each inbound is one more port in the same xray or sing-box the panel already runs, and saving restarts only that core once, for about a second, the same as x-ui and Marzban."
+msgstr "不会。高级模式只是面板中的一个开关，本身不产生开销。每个入站只是面板已运行的同一个 xray 或 sing-box 中多出的一个端口，保存时只会重启该内核一次，约一秒，与 x-ui 和 Marzban 相同。"
+
+msgid "No inbound has been built yet. The panel keeps serving its own configs as always."
+msgstr "尚未创建入站。面板照常提供自身配置的服务。"
+
+msgid "Build it field by field, the way x-ui and Marzban do it. Saving applies only this core once, for about a second."
+msgstr "像 x-ui 和 Marzban 那样逐字段构建。保存只应用此内核一次，约一秒。"
+
+msgid "Test it with the real core before saving"
+msgstr "保存前用真实内核测试"
+
+msgid "Shadowsocks is offered on plain TCP with no TLS, the way every Shadowsocks client expects it."
+msgstr "Shadowsocks 以普通 TCP 且无 TLS 提供，符合所有 Shadowsocks 客户端的预期。"
+
+msgid "Salamander hides that this is QUIC. Every client needs the same password, the subscription carries it."
+msgstr "Salamander 隐藏这是 QUIC 的事实。所有客户端都需要相同的密码，订阅中会包含它。"
+
+msgid "ShadowTLS borrows the TLS handshake of a real site with TLS 1.3, so whoever looks sees that site. Inside it carries Shadowsocks 2022."
+msgstr "ShadowTLS 借用支持 TLS 1.3 的真实站点的 TLS 握手，因此旁观者看到的是那个站点。其内部承载 Shadowsocks 2022。"
+
+msgid "Every user also gets a key of their own, made from their user id, so one port serves them all. A new method needs a new key."
+msgstr "每个用户还有自己的密钥，由用户 id 生成，因此一个端口即可服务所有人。新方法需要新密钥。"
+
+msgid "Snell v6, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell v6，Surge 的协议。每个用户也有自己的密钥，即其用户 id。"
+
+msgid "This panel has no domain whose certificate TLS can use yet. Add a domain on the Domains page first."
+msgstr "此面板尚无可用于 TLS 证书的域名。请先在“域名”页面添加域名。"
+
+msgid "TLS shows the certificate the panel already keeps for this domain, so it renews by itself."
+msgstr "TLS 显示面板已为该域名保存的证书，因此会自动续期。"
+
+msgid "A real site with TLS 1.3 and HTTP/2. Whoever knocks without a key gets that site. Server names are separated by commas, and clients use the first one."
+msgstr "支持 TLS 1.3 和 HTTP/2 的真实站点。没有密钥的人敲门会得到该站点。服务器名称以逗号分隔，客户端使用第一个。"
+
+msgid "Empty uses the address of this server. A domain behind a CDN only works with WebSocket, HTTPUpgrade, gRPC or XHTTP."
+msgstr "留空则使用本服务器地址。位于 CDN 后的域名仅支持 WebSocket、HTTPUpgrade、gRPC 或 XHTTP。"
+
+msgid "By the panel rules means the blocking and WARP rules of the panel apply, the same as on its own configs."
+msgstr "“按面板规则”表示应用面板的拦截和 WARP 规则，与其自身配置相同。"
+
+msgid "The node picks send the whole inbound out of that WireGuard tunnel."
+msgstr "选中的节点会将整个入站流量通过该 WireGuard 隧道发出。"
+
+msgid "Off keeps it out of every subscription. The inbound still serves whoever has its link."
+msgstr "关闭则将其排除在所有订阅之外。入站仍会服务拥有其链接的人。"
+
+msgid "Lets the routing see which site a connection is for. The blocking and WARP rules need it."
+msgstr "让路由能看到连接所访问的站点。拦截和 WARP 规则需要它。"
+
+msgid "Merged into the inbound xray gets, for whatever has no field above. The tag, port, listen address, protocol and clients stay with the fields and the panel."
+msgstr "合并到 xray 收到的入站中，用于上方没有对应字段的内容。标签、端口、监听地址、协议和客户端仍由字段和面板管理。"
+
+msgid "Merged into the inbound sing-box gets, for whatever has no field above. The tag, type, port, listen address, users and certificate stay with the fields and the panel."
+msgstr "合并到 sing-box 收到的入站中，用于上方没有对应字段的内容。标签、类型、端口、监听地址、用户和证书仍由字段和面板管理。"
+
+msgid "xray runs, but nothing listens on this port. Press Apply now, and if it stays like this, look at the log."
+msgstr "xray 已运行，但此端口上没有监听。请点击“应用”，若仍如此请查看日志。"
+
+msgid "The panel is in the simple mode. The inbounds below keep serving, as was chosen when the advanced mode was left."
+msgstr "面板处于简单模式。下方入站按退出高级模式时的选择继续提供服务。"
+
+msgid "The panel is in the simple mode, so the inbounds below are paused. Switch to the advanced mode to serve them again."
+msgstr "面板处于简单模式，因此下方入站已暂停。切换到高级模式以恢复服务。"
+
+msgid "The panel is in the simple mode. Switch to the advanced mode to build inbounds here."
+msgstr "面板处于简单模式。切换到高级模式以在此创建入站。"
+
+msgid "Applying on the server. Only the core whose inbounds changed restarts, once, for about a second."
+msgstr "正在服务器上应用。只有入站发生变更的内核会重启一次，约一秒。"
+
+msgid "The server refused some inbounds. They are left out, and everything else serves:"
+msgstr "服务器拒绝了一些入站。它们已被排除，其余正常服务："
+
+msgid "Saved, but an install or update is running. Press Apply now once it is done."
+msgstr "已保存，但安装或更新正在进行。完成后请点击“应用”。"
+
+msgid "A sample link with a placeholder user id. Each user finds their own in their subscription."
+msgstr "使用占位用户 id 的示例链接。每个用户可在订阅中找到自己的链接。"
+
+msgid "sing-box runs, but nothing listens on this port. Press Apply now, and if it stays like this, look at the log."
+msgstr "sing-box 已运行，但此端口上没有监听。请点击“应用”，若仍如此请查看日志。"
+
+msgid "Hysteria2 runs over QUIC, on UDP only, with the certificate of a domain of the panel. The server opens the UDP port itself, a cloud firewall has to allow it as well."
+msgstr "Hysteria2 基于 QUIC，仅 UDP，使用面板域名的证书。服务器会自行打开 UDP 端口，云防火墙也须放行。"
+
+msgid "TUIC v5 runs over QUIC, on UDP only, with the certificate of a domain of the panel. The server opens the UDP port itself, a cloud firewall has to allow it as well."
+msgstr "TUIC v5 基于 QUIC，仅 UDP，使用面板域名的证书。服务器会自行打开 UDP 端口，云防火墙也须放行。"
+
+msgid "AnyTLS carries every connection inside TLS, with random padding. Clients: sing-box 1.12 or newer, Hiddify, Karing and mihomo."
+msgstr "AnyTLS 在 TLS 内承载所有连接，并带随机填充。客户端：sing-box 1.12 或更新、Hiddify、Karing 和 mihomo。"
+
+msgid "Naive looks like an ordinary HTTPS site and needs a NaiveProxy client (NaiveProxy, NekoBox, Karing); most other apps cannot use it."
+msgstr "Naive 看起来像普通 HTTPS 站点，需要 NaiveProxy 客户端（NaiveProxy、NekoBox、Karing）；大多数其他应用无法使用。"
+
+msgid "New outbound"
+msgstr "新建出站"
+
+msgid "The hand built outbounds of the advanced mode. An outbound sends nothing by itself; the traffic reaches it through the routing rules."
+msgstr "高级模式的手工出站。出站本身不发送任何流量；流量通过路由规则进入它。"
+
+msgid "No. An outbound is one more entry in the same core the panel already runs, and the live test below asks the exit for its real IP and country through the tunnel itself."
+msgstr "不会。出站只是面板已运行的同一个内核中的又一条记录，下方的实时测试会通过隧道本身向出口询问其真实 IP 和国家。"
+
+msgid "Not tested yet"
+msgstr "尚未测试"
+
+msgid "Live connect test"
+msgstr "实时连接测试"
+
+msgid "Config check"
+msgstr "配置检查"
+
+msgid "No hand built outbound yet. The panel works fine without one; build the first when a routing rule needs its own exit."
+msgstr "尚无手工出站。面板没有它也能正常工作；当路由规则需要自己的出口时再创建第一个。"
+
+msgid "The exit a routing rule hands its traffic to. The outbound sends nothing by itself; a rule reaches it by tag."
+msgstr "路由规则将流量交给的出口。出站本身不发送任何内容；规则通过标签访问它。"
+
+msgid "The live test asks the exit for its real IP and country"
+msgstr "实时测试向出口询问其真实 IP 和国家"
+
+msgid "For example: my exit behind node two"
+msgstr "例如：节点二后面的出口"
+
+msgid "Tag"
+msgstr "标签"
+
+msgid "Left empty, one is coined for you"
+msgstr "留空则自动生成"
+
+msgid "Security and transport"
+msgstr "安全与传输"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "UUID / password"
+msgstr "UUID / 密码"
+
+msgid "Fallbacks"
+msgstr "回退"
+
+msgid "Tried in order when this outbound fails its live test."
+msgstr "当此出站实时测试失败时按顺序尝试。"
+
+msgid "Deleted"
+msgstr "已删除"
+
+msgid "Edit outbound"
+msgstr "编辑出站"
+
+msgid "Delete this outbound?"
+msgstr "删除此出站？"
+
+msgid "The core is checking the config…"
+msgstr "内核正在检查配置…"
+
+msgid "The core is asking the exit for its IP…"
+msgstr "内核正在向出口询问其 IP…"
+
+msgid "New Rule"
+msgstr "新建规则"
+
+msgid "The hand built routing rules of the advanced mode. The rules run top down: the first rule that matches a connection sends it to its target and the rest are skipped."
+msgstr "高级模式的手工路由规则。规则自上而下执行：第一条匹配连接的规则将其发送到目标，其余规则跳过。"
+
+msgid "No. A rule is one more line in the same routing section the core already reads, and the tests in the header ask the real binary to check it before anything reaches the server."
+msgstr "不会。规则只是内核已读取的同一路由部分中的又一行，页首的测试会让真实二进制在流量到达服务器之前检查它。"
+
+msgid "Move up"
+msgstr "上移"
+
+msgid "Move down"
+msgstr "下移"
+
+msgid "No hand built rule yet. The cores route the traffic fine without one; write the first when a connection needs its own exit."
+msgstr "尚无手工规则。没有它内核也能正常路由流量；当某个连接需要自己的出口时再写第一条。"
+
+msgid "A hand built rule decides which connection takes which exit. The cores match from the top down, so order matters."
+msgstr "手工规则决定哪个连接走哪个出口。内核自上而下匹配，因此顺序很重要。"
+
+msgid "First match wins — keep the narrow rules on top"
+msgstr "首个匹配生效 — 将较窄的规则放在上方"
+
+msgid "For example: Iran direct, AI detour"
+msgstr "例如：伊朗直连，AI 绕行"
+
+msgid "Target"
+msgstr "目标"
+
+msgid "What it matches"
+msgstr "匹配内容"
+
+msgid "One per line. Prefixes like geosite: and domain: are welcome."
+msgstr "每行一个。支持 geosite: 和 domain: 等前缀。"
+
+msgid "Ports"
+msgstr "端口"
+
+msgid "Inbound tags"
+msgstr "入站标签"
+
+msgid "Edit Rule"
+msgstr "编辑规则"
+
+msgid "Delete this rule?"
+msgstr "删除此规则？"
+
+msgid "The core is checking the routing…"
+msgstr "内核正在检查路由…"
+
+msgid "Your API key is the same secret as the address you sign in with. Whoever holds it can do everything you can do. Never put it in a page a customer can open, and never commit it to a repository."
+msgstr "您的 API 密钥与登录地址是同一个机密。持有它的人能做您能做的一切。切勿将其放在客户可打开的页面中，也不要提交到代码仓库。"
+
+msgid "There are two ways, and the panel accepts both. A header works everywhere. Putting the uuid in the address works only for the customer calls and the subscription links, and it is what a client app uses."
+msgstr "有两种方式，面板都接受。请求头在任何地方都有效。将 uuid 放在地址中仅适用于客户调用和订阅链接，这也是客户端应用使用的方式。"
+
+msgid "New inbound"
+msgstr "新建入站"
+
+msgid "Switch to the advanced mode"
+msgstr "切换到高级模式"
+
+msgid "Is it heavy on the server?"
+msgstr "对服务器负担重吗？"
+
+msgid "Build the first inbound"
+msgstr "创建第一个入站"
+
+msgid "For example: Reality on 8443"
+msgstr "例如：8443 端口上的 Reality"
+
+msgid "The name your users see beside this config in their app."
+msgstr "用户在应用中此配置旁看到的名称。"
+
+msgid "Random"
+msgstr "随机"
+
+msgid "Listen on"
+msgstr "监听于"
+
+msgid "every address of this server"
+msgstr "本服务器的所有地址"
+
+msgid "TCP camouflage"
+msgstr "TCP 伪装"
+
+msgid "None"
+msgstr "无"
+
+msgid "HTTP header"
+msgstr "HTTP 头"
+
+msgid "Path"
+msgstr "路径"
+
+msgid "empty picks a random one"
+msgstr "留空则随机选择"
+
+msgid "Host header"
+msgstr "Host 头"
+
+msgid "optional"
+msgstr "可选"
+
+msgid "XHTTP mode"
+msgstr "XHTTP 模式"
+
+msgid "gRPC service name"
+msgstr "gRPC 服务名"
+
+msgid "Shadowsocks method"
+msgstr "Shadowsocks 加密方式"
+
+msgid "Carries"
+msgstr "承载"
+
+msgid "TCP and UDP"
+msgstr "TCP 和 UDP"
+
+msgid "TCP only"
+msgstr "仅 TCP"
+
+msgid "Obfuscation password"
+msgstr "混淆密码"
+
+msgid "empty for none"
+msgstr "留空表示无"
+
+msgid "Congestion control"
+msgstr "拥塞控制"
+
+msgid "Handshake site"
+msgstr "握手站点"
+
+msgid "Handshake port"
+msgstr "握手端口"
+
+msgid "Server key"
+msgstr "服务器密钥"
+
+msgid "empty makes one"
+msgstr "留空则自动生成"
+
+msgid "New key"
+msgstr "新密钥"
+
+msgid "Snell key"
+msgstr "Snell 密钥"
+
+msgid "Security"
+msgstr "安全"
+
+msgid "REALITY works with VLESS and Trojan, over TCP, gRPC or XHTTP."
+msgstr "REALITY 支持 VLESS 和 Trojan，基于 TCP、gRPC 或 XHTTP。"
+
+msgid "Flow"
+msgstr "Flow"
+
+msgid "Certificate of"
+msgstr "证书域名"
+
+msgid "empty uses the domain"
+msgstr "留空则使用该域名"
+
+msgid "Destination"
+msgstr "目标地址"
+
+msgid "Server names"
+msgstr "服务器名称"
+
+msgid "Private key"
+msgstr "私钥"
+
+msgid "New keys"
+msgstr "新密钥对"
+
+msgid "Public key"
+msgstr "公钥"
+
+msgid "worked out from the private key"
+msgstr "由私钥计算得出"
+
+msgid "Short ids"
+msgstr "Short IDs"
+
+msgid "Fingerprint in the links"
+msgstr "链接中的指纹"
+
+msgid "the app decides"
+msgstr "由应用决定"
+
+msgid "Clients and routing"
+msgstr "客户端与路由"
+
+msgid "Address the clients connect to"
+msgstr "客户端连接的地址"
+
+msgid "Where the traffic goes"
+msgstr "流量去向"
+
+msgid "By the panel rules"
+msgstr "按面板规则"
+
+msgid "Straight out"
+msgstr "直接发出"
+
+msgid "WARP is switched off on this server."
+msgstr "本服务器的 WARP 已关闭。"
+
+msgid "Serve this inbound"
+msgstr "启用此入站"
+
+msgid "Put it in the subscriptions"
+msgstr "加入订阅"
+
+msgid "Sniffing"
+msgstr "流量嗅探"
+
+msgid "Raw JSON"
+msgstr "原始 JSON"
+
+msgid "Test"
+msgstr "测试"
+
+msgid "What the last apply said"
+msgstr "上次应用的结果"
+
+msgid "Edit inbound"
+msgstr "编辑入站"
+
+msgid "Serving"
+msgstr "服务中"
+
+msgid "Not applied yet"
+msgstr "尚未应用"
+
+msgid "Not listening"
+msgstr "未监听"
+
+msgid "Refused by xray"
+msgstr "被 xray 拒绝"
+
+msgid "Held back"
+msgstr "暂缓"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Paused because the panel is in the simple mode."
+msgstr "因面板处于简单模式而暂停。"
+
+msgid "Some changes are not on the server yet."
+msgstr "部分更改尚未应用到服务器。"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Saved. Applying on the server now."
+msgstr "已保存。正在服务器上应用。"
+
+msgid "Saved. Another apply is running, this one follows it."
+msgstr "已保存。另一个应用正在进行，此更改将随后应用。"
+
+msgid "Saved, but the apply could not start. Look at the log."
+msgstr "已保存，但无法开始应用。请查看日志。"
+
+msgid "Applied. The inbounds serve."
+msgstr "已应用。入站正在服务。"
+
+msgid "Applied."
+msgstr "已应用。"
+
+msgid "xray accepts this inbound."
+msgstr "xray 接受此入站。"
+
+msgid "What xray gets"
+msgstr "xray 收到的内容"
+
+msgid "Copying did not work. Select the text and copy it by hand."
+msgstr "复制失败。请选中文本手动复制。"
+
+msgid "Delete this inbound?"
+msgstr "删除此入站？"
+
+msgid "%(n)s stops serving and its links leave every subscription."
+msgstr "%(n)s 将停止服务，其链接会从所有订阅中移除。"
+
+msgid "Deleted."
+msgstr "已删除。"
+
+msgid "There can be at most %(n)s hand built inbounds."
+msgstr "手工入站最多只能有 %(n)s 个。"
+
+msgid "Copy the sample link"
+msgstr "复制示例链接"
+
+msgid "Since xray last started"
+msgstr "自 xray 上次启动以来"
+
+msgid "not in subscriptions"
+msgstr "不在订阅中"
+
+msgid "straight out"
+msgstr "直接发出"
+
+msgid "No key pair could be made."
+msgstr "无法生成密钥对。"
+
+msgid "Refused by sing-box"
+msgstr "被 sing-box 拒绝"
+
+msgid "sing-box accepts this inbound."
+msgstr "sing-box 接受此入站。"
+
+msgid "What sing-box gets"
+msgstr "sing-box 收到的内容"
+
+msgid "Since sing-box last started"
+msgstr "自 sing-box 上次启动以来"
+
+msgid "Shadowsocks 2022 straight on its port, without TLS."
+msgstr "Shadowsocks 2022 直接在其端口上运行，无 TLS。"
+
+msgid "API"
+msgstr "API"
+
+msgid "Copy the API key"
+msgstr "复制 API 密钥"
+
+msgid "Raw OpenAPI"
+msgstr "原始 OpenAPI"
+
+msgid "Your own details"
+msgstr "您的信息"
+
+msgid "Already filled in for this panel and this account."
+msgstr "已为此面板和此账户填写。"
+
+msgid "Base address"
+msgstr "基础地址"
+
+msgid "Your API key"
+msgstr "您的 API 密钥"
+
+msgid "Show the key"
+msgstr "显示密钥"
+
+msgid "A customer address"
+msgstr "客户地址"
+
+msgid "How a call is signed"
+msgstr "调用如何签名"
+
+msgid "Search an address"
+msgstr "搜索地址"
+
+msgid "Only what my key can call"
+msgstr "仅我的密钥可调用的"
+
+msgid "Parameter"
+msgstr "参数"
+
+msgid "Where"
+msgstr "位置"
+
+msgid "What it does"
+msgstr "说明"
+
+msgid "Body fields"
+msgstr "请求体字段"
+
+msgid "Copy the command"
+msgstr "复制命令"
+
+msgid "Nothing matches your search"
+msgstr "没有匹配的结果"
+
+msgid "Field"
+msgstr "字段"
+
+msgid "Kind"
+msgstr "类型"
+
+msgid "What the answers mean"
+msgstr "响应含义"
+
+msgid "Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second."
+msgstr "在此创建的每个入站都对全部面板用户生效：每个用户都是它的客户端，其链接会显示在用户的订阅中。保存只会让该核心重启约一秒钟。"
+
+msgid "An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself."
+msgstr "出站即出口服务器。流量只会通过路由规则到达它，下方的实时测试会通过隧道本身检查它。"
+
+msgid "Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins."
+msgstr "规则将流量发送到你选择的出站。规则自上而下检查，第一个匹配的规则生效。"
+
+msgid "Build a config by hand: pick the protocol, transport and security."
+msgstr "手动创建配置：选择协议、传输和安全方式。"
+
+msgid "Test it before saving"
+msgstr "保存前先测试"
+
+msgid "Upload Mbps"
+msgstr "上传 (Mbps)"
+
+msgid "Download Mbps"
+msgstr "下载 (Mbps)"
+
+msgid "Masquerade site"
+msgstr "伪装站点"
+
+msgid "Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset."
+msgstr "可选。向没有密钥却打开端口的人显示的站点。0 Mbps 表示不限制带宽。"
+
+msgid "Auth timeout"
+msgstr "认证超时"
+
+msgid "Heartbeat"
+msgstr "心跳"
+
+msgid "Zero RTT"
+msgstr "Zero RTT"
+
+msgid "Faster reconnect. Off is safer."
+msgstr "重连更快。关闭更安全。"
+
+msgid "Strict mode"
+msgstr "严格模式"
+
+msgid "Rejects clients that do not match the handshake site."
+msgstr "拒绝与握手站点不匹配的客户端。"
+
+msgid "Idle check interval"
+msgstr "空闲检查间隔"
+
+msgid "Idle timeout"
+msgstr "空闲超时"
+
+msgid "Min idle sessions"
+msgstr "最小空闲会话"
+
+msgid "Durations are a number and a unit: 30s, 5m, 1h."
+msgstr "时长由数字和单位组成：30s、5m、1h。"
+
+msgid "WebSocket early data"
+msgstr "WebSocket 早期数据"
+
+msgid "0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link."
+msgstr "0 为关闭。像 2080 这样的数字会让首批字节随握手发送；客户端也会在链接中获得该值。"
+
+msgid "VMess security"
+msgstr "VMess 加密"
+
+msgid "Snell version"
+msgstr "Snell 版本"
+
+msgid "Snell, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell，Surge 的协议。每个用户还有自己的密钥，即其用户 ID。"
+
+msgid "Minimum TLS version"
+msgstr "最低 TLS 版本"
+
+msgid "Maximum TLS version"
+msgstr "最高 TLS 版本"
+
+msgid "Route only"
+msgstr "仅用于路由"
+
+msgid "The sniffed site is used for routing only and the connection keeps its own address."
+msgstr "识别出的站点仅用于路由，连接保留原地址。"
+
+msgid "Metadata only"
+msgstr "仅元数据"
+
+msgid "Only the domain and protocol are sniffed, the connection content is not read."
+msgstr "仅识别域名和协议，不读取连接内容。"
+
+msgid "Fallbacks (JSON)"
+msgstr "Fallbacks (JSON)"
+
+msgid "Only VLESS or Trojan on TCP with TLS or REALITY. \"dest\" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver."
+msgstr "仅限 VLESS 或 Trojan，TCP 搭配 TLS 或 REALITY。\"dest\" 是另一个入站标签（custom-2）或 host:port；键：name、path、alpn、dest、xver。"
+
+msgid "WebSocket early data is a number from 0 to 65536."
+msgstr "WebSocket 早期数据是 0 到 65536 之间的数字。"
+
+msgid "The minimum TLS version cannot be higher than the maximum."
+msgstr "最低 TLS 版本不能高于最高版本。"
+
+msgid "Fallbacks are a JSON list."
+msgstr "Fallbacks 是 JSON 列表。"
+
+msgid "Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY."
+msgstr "Fallbacks 仅用于 TCP 搭配 TLS 或 REALITY 的 VLESS 或 Trojan。"
+
+msgid "The bandwidth is a number of Mbps from 0 to 100000."
+msgstr "带宽是 0 到 100000 之间的 Mbps 数字。"
+
+msgid "A duration is a number and a unit, for example 3s or 10s."
+msgstr "时长是数字加单位，例如 3s 或 10s。"
+
+msgid "The idle session count is a number from 0 to 100."
+msgstr "空闲会话数是 0 到 100 之间的数字。"
+
+msgid "Pick a ShadowTLS version from the list."
+msgstr "请从列表中选择 ShadowTLS 版本。"
+
+msgid "Pick a Snell version from the list."
+msgstr "请从列表中选择 Snell 版本。"

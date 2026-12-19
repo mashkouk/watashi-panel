@@ -10395,3 +10395,504 @@ msgstr "The core is not writing logs right now. Turn on the access log or set th
 # watashi v12.3.101dev
 msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
 msgstr "No line of the core log mentions this node yet. These are the newest lines of the core:"
+
+msgid "Advanced settings"
+msgstr "Advanced settings"
+
+msgid "Outbounds"
+msgstr "Outbounds"
+
+msgid "Advanced mode"
+msgstr "Advanced mode"
+
+msgid "The engine, logging, blocking, WARP, subscription and mux knobs in one place."
+msgstr "The engine, logging, blocking, WARP, subscription and mux knobs in one place."
+
+msgid "The changes go live after you apply the panel changes."
+msgstr "The changes go live after you apply the panel changes."
+
+msgid "Advanced API keys"
+msgstr "Advanced API keys"
+
+msgid "Scoped keys for the advanced pages. Each key is shown once, when it is made."
+msgstr "Scoped keys for the advanced pages. Each key is shown once, when it is made."
+
+msgid "Key name"
+msgstr "Key name"
+
+msgid "Read"
+msgstr "Read"
+
+msgid "Write"
+msgstr "Write"
+
+msgid "Days until it expires (0 = never)"
+msgstr "Days until it expires (0 = never)"
+
+msgid "Create key"
+msgstr "Create key"
+
+msgid "Done"
+msgstr "Done"
+
+msgid "No advanced keys yet."
+msgstr "No advanced keys yet."
+
+msgid "Refresh the page and try again."
+msgstr "Refresh the page and try again."
+
+msgid "The advanced mode is not open to this account."
+msgstr "The advanced mode is not open to this account."
+
+msgid "The mode was switched."
+msgstr "The mode was switched."
+
+msgid "The value of %(field)s is not valid."
+msgstr "The value of %(field)s is not valid."
+
+msgid "The advanced settings were saved. Apply the changes when you are ready."
+msgstr "The advanced settings were saved. Apply the changes when you are ready."
+
+msgid "The advanced settings could not be saved."
+msgstr "The advanced settings could not be saved."
+
+msgid "Give the key a name."
+msgstr "Give the key a name."
+
+msgid "The key was made. Copy it now: it will not be shown again."
+msgstr "The key was made. Copy it now: it will not be shown again."
+
+msgid "Key not found"
+msgstr "Key not found"
+
+msgid "The key was revoked."
+msgstr "The key was revoked."
+
+msgid "The key was updated."
+msgstr "The key was updated."
+
+msgid "The key could not be made."
+msgstr "The key could not be made."
+
+msgid "The key could not be updated."
+msgstr "The key could not be updated."
+
+msgid "Select all"
+msgstr "Select all"
+
+msgid "Engine and runtime"
+msgstr "Engine and runtime"
+
+msgid "Core engine"
+msgstr "Core engine"
+
+msgid "The engine behind every service"
+msgstr "The engine behind every service"
+
+msgid "Core package channel"
+msgstr "Core package channel"
+
+msgid "Which build channel the updater follows"
+msgstr "Which build channel the updater follows"
+
+msgid "uTLS fingerprint"
+msgstr "uTLS fingerprint"
+
+msgid "TLS fingerprint the clients mimic by default"
+msgstr "TLS fingerprint the clients mimic by default"
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Safari"
+msgstr "Safari"
+
+msgid "Edge"
+msgstr "Edge"
+
+msgid "Randomized"
+msgstr "Randomized"
+
+msgid "Randomized ALPN"
+msgstr "Randomized ALPN"
+
+msgid "Cloudflare improvement"
+msgstr "Cloudflare improvement"
+
+msgid "Use the Cloudflare clean IP helper"
+msgstr "Use the Cloudflare clean IP helper"
+
+msgid "Resolver"
+msgstr "Resolver"
+
+msgid "DNS server the cores use, e.g. 1.1.1.1"
+msgstr "DNS server the cores use, e.g. 1.1.1.1"
+
+msgid "Usage refresh interval"
+msgstr "Usage refresh interval"
+
+msgid "Seconds between two usage refreshes"
+msgstr "Seconds between two usage refreshes"
+
+msgid "Logging and diagnostics"
+msgstr "Logging and diagnostics"
+
+msgid "Log level"
+msgstr "Log level"
+
+msgid "How much the cores write to the log"
+msgstr "How much the cores write to the log"
+
+msgid "Debug"
+msgstr "Debug"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Warning"
+msgstr "Warning"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Access log"
+msgstr "Access log"
+
+msgid "Write every connection of the users to the core log"
+msgstr "Write every connection of the users to the core log"
+
+msgid "Adblock and content filters"
+msgstr "Adblock and content filters"
+
+msgid "Block advertisements"
+msgstr "Block advertisements"
+
+msgid "Drop known ad domains for every user"
+msgstr "Drop known ad domains for every user"
+
+msgid "Block malware"
+msgstr "Block malware"
+
+msgid "Drop known malware and phishing domains"
+msgstr "Drop known malware and phishing domains"
+
+msgid "Block social networks"
+msgstr "Block social networks"
+
+msgid "Drop social network domains"
+msgstr "Drop social network domains"
+
+msgid "Block adult content"
+msgstr "Block adult content"
+
+msgid "Drop adult domains"
+msgstr "Drop adult domains"
+
+msgid "Block torrent traffic"
+msgstr "Block torrent traffic"
+
+msgid "Drop BitTorrent traffic on the panel"
+msgstr "Drop BitTorrent traffic on the panel"
+
+msgid "Block Iranian sites"
+msgstr "Block Iranian sites"
+
+msgid "Keep Iranian sites out of the tunnel"
+msgstr "Keep Iranian sites out of the tunnel"
+
+msgid "Cloudflare WARP"
+msgstr "Cloudflare WARP"
+
+msgid "Enable WARP"
+msgstr "Enable WARP"
+
+msgid "Route the picked sites through Cloudflare WARP"
+msgstr "Route the picked sites through Cloudflare WARP"
+
+msgid "WARP mode"
+msgstr "WARP mode"
+
+msgid "Which WARP endpoint the node talks to"
+msgstr "Which WARP endpoint the node talks to"
+
+msgid "WARP"
+msgstr "WARP"
+
+msgid "WARP+"
+msgstr "WARP+"
+
+msgid "WARP registration"
+msgstr "WARP registration"
+
+msgid "Custom endpoint"
+msgstr "Custom endpoint"
+
+msgid "WARP+ licence"
+msgstr "WARP+ licence"
+
+msgid "The WARP+ licence key, when one is used"
+msgstr "The WARP+ licence key, when one is used"
+
+msgid "WARP sites"
+msgstr "WARP sites"
+
+msgid "Comma separated domains that go through WARP"
+msgstr "Comma separated domains that go through WARP"
+
+msgid "Subscription and usage"
+msgstr "Subscription and usage"
+
+msgid "Show usage in subscription"
+msgstr "Show usage in subscription"
+
+msgid "Put the usage in the subscription headers"
+msgstr "Put the usage in the subscription headers"
+
+msgid "Xray JSON subscription"
+msgstr "Xray JSON subscription"
+
+msgid "Offer the full Xray JSON config"
+msgstr "Offer the full Xray JSON config"
+
+msgid "Clash subscription"
+msgstr "Clash subscription"
+
+msgid "Offer the Clash config"
+msgstr "Offer the Clash config"
+
+msgid "Clash Meta subscription"
+msgstr "Clash Meta subscription"
+
+msgid "Offer the Clash Meta config"
+msgstr "Offer the Clash Meta config"
+
+msgid "sing-box subscription"
+msgstr "sing-box subscription"
+
+msgid "Offer the sing-box config"
+msgstr "Offer the sing-box config"
+
+msgid "Plain links subscription"
+msgstr "Plain links subscription"
+
+msgid "Offer the plain share links"
+msgstr "Offer the plain share links"
+
+msgid "Base64 links subscription"
+msgstr "Base64 links subscription"
+
+msgid "Offer the base64 share links"
+msgstr "Offer the base64 share links"
+
+msgid "TLS disguise and fragmentation"
+msgstr "TLS disguise and fragmentation"
+
+msgid "TLS fragmentation"
+msgstr "TLS fragmentation"
+
+msgid "Split the TLS hello into fragments"
+msgstr "Split the TLS hello into fragments"
+
+msgid "Fragment size"
+msgstr "Fragment size"
+
+msgid "Fragment delay"
+msgstr "Fragment delay"
+
+msgid "Mixed case SNI"
+msgstr "Mixed case SNI"
+
+msgid "Randomise the upper and lower case of the SNI"
+msgstr "Randomise the upper and lower case of the SNI"
+
+msgid "TLS padding"
+msgstr "TLS padding"
+
+msgid "Add padding to the TLS hello"
+msgstr "Add padding to the TLS hello"
+
+msgid "Finalmask fragment"
+msgstr "Finalmask fragment"
+
+msgid "Fragment the outbound traffic with finalmask"
+msgstr "Fragment the outbound traffic with finalmask"
+
+msgid "Mux and brutal congestion control"
+msgstr "Mux and brutal congestion control"
+
+msgid "Enable Mux"
+msgstr "Enable Mux"
+
+msgid "Multiplex connections of the users"
+msgstr "Multiplex connections of the users"
+
+msgid "Mux protocol"
+msgstr "Mux protocol"
+
+msgid "Which multiplexing protocol the core uses"
+msgstr "Which multiplexing protocol the core uses"
+
+msgid "Max connections"
+msgstr "Max connections"
+
+msgid "Most connections one Mux session may carry"
+msgstr "Most connections one Mux session may carry"
+
+msgid "Min streams"
+msgstr "Min streams"
+
+msgid "Fewest streams per Mux session"
+msgstr "Fewest streams per Mux session"
+
+msgid "Max streams"
+msgstr "Max streams"
+
+msgid "Most streams per Mux session"
+msgstr "Most streams per Mux session"
+
+msgid "Brutal congestion control"
+msgstr "Brutal congestion control"
+
+msgid "Use brutal congestion control (sing-box)"
+msgstr "Use brutal congestion control (sing-box)"
+
+msgid "Brutal upload (Mbps)"
+msgstr "Brutal upload (Mbps)"
+
+msgid "Upload speed handed to brutal"
+msgstr "Upload speed handed to brutal"
+
+msgid "Brutal download (Mbps)"
+msgstr "Brutal download (Mbps)"
+
+msgid "Download speed handed to brutal"
+msgstr "Download speed handed to brutal"
+
+msgid "The advanced settings page keeps its settings here."
+msgstr "The advanced settings page keeps its settings here."
+
+msgid "Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second."
+msgstr "Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second."
+
+msgid "An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself."
+msgstr "An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself."
+
+msgid "Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins."
+msgstr "Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins."
+
+msgid "Build a config by hand: pick the protocol, transport and security."
+msgstr "Build a config by hand: pick the protocol, transport and security."
+
+msgid "Test it before saving"
+msgstr "Test it before saving"
+
+msgid "Upload Mbps"
+msgstr "Upload Mbps"
+
+msgid "Download Mbps"
+msgstr "Download Mbps"
+
+msgid "Masquerade site"
+msgstr "Masquerade site"
+
+msgid "Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset."
+msgstr "Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset."
+
+msgid "Auth timeout"
+msgstr "Auth timeout"
+
+msgid "Heartbeat"
+msgstr "Heartbeat"
+
+msgid "Zero RTT"
+msgstr "Zero RTT"
+
+msgid "Faster reconnect. Off is safer."
+msgstr "Faster reconnect. Off is safer."
+
+msgid "Strict mode"
+msgstr "Strict mode"
+
+msgid "Rejects clients that do not match the handshake site."
+msgstr "Rejects clients that do not match the handshake site."
+
+msgid "Idle check interval"
+msgstr "Idle check interval"
+
+msgid "Idle timeout"
+msgstr "Idle timeout"
+
+msgid "Min idle sessions"
+msgstr "Min idle sessions"
+
+msgid "Durations are a number and a unit: 30s, 5m, 1h."
+msgstr "Durations are a number and a unit: 30s, 5m, 1h."
+
+msgid "WebSocket early data"
+msgstr "WebSocket early data"
+
+msgid "0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link."
+msgstr "0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link."
+
+msgid "VMess security"
+msgstr "VMess security"
+
+msgid "Snell version"
+msgstr "Snell version"
+
+msgid "Snell, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell, the protocol of Surge. Every user also has a key of their own, their user id."
+
+msgid "Minimum TLS version"
+msgstr "Minimum TLS version"
+
+msgid "Maximum TLS version"
+msgstr "Maximum TLS version"
+
+msgid "Route only"
+msgstr "Route only"
+
+msgid "The sniffed site is used for routing only and the connection keeps its own address."
+msgstr "The sniffed site is used for routing only and the connection keeps its own address."
+
+msgid "Metadata only"
+msgstr "Metadata only"
+
+msgid "Only the domain and protocol are sniffed, the connection content is not read."
+msgstr "Only the domain and protocol are sniffed, the connection content is not read."
+
+msgid "Fallbacks (JSON)"
+msgstr "Fallbacks (JSON)"
+
+msgid "Only VLESS or Trojan on TCP with TLS or REALITY. \"dest\" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver."
+msgstr "Only VLESS or Trojan on TCP with TLS or REALITY. \"dest\" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver."
+
+msgid "WebSocket early data is a number from 0 to 65536."
+msgstr "WebSocket early data is a number from 0 to 65536."
+
+msgid "The minimum TLS version cannot be higher than the maximum."
+msgstr "The minimum TLS version cannot be higher than the maximum."
+
+msgid "Fallbacks are a JSON list."
+msgstr "Fallbacks are a JSON list."
+
+msgid "Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY."
+msgstr "Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY."
+
+msgid "The bandwidth is a number of Mbps from 0 to 100000."
+msgstr "The bandwidth is a number of Mbps from 0 to 100000."
+
+msgid "A duration is a number and a unit, for example 3s or 10s."
+msgstr "A duration is a number and a unit, for example 3s or 10s."
+
+msgid "The idle session count is a number from 0 to 100."
+msgstr "The idle session count is a number from 0 to 100."
+
+msgid "Pick a ShadowTLS version from the list."
+msgstr "Pick a ShadowTLS version from the list."
+
+msgid "Pick a Snell version from the list."
+msgstr "Pick a Snell version from the list."

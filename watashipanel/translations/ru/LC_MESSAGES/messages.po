@@ -10881,3 +10881,1056 @@ msgstr "Ядро сейчас не пишет журналы. Включите �
 # watashi v12.3.101dev
 msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
 msgstr "Пока ни одна строка журнала ядра не упоминает этот узел. Вот последние строки ядра:"
+
+msgid "Advanced settings"
+msgstr "Расширенные настройки"
+
+msgid "Outbounds"
+msgstr "Аутбаунды"
+
+msgid "Advanced mode"
+msgstr "Расширенный режим"
+
+msgid "The engine, logging, blocking, WARP, subscription and mux knobs in one place."
+msgstr "Движок, логи, блокировки, WARP, подписка и мультиплексирование в одном месте."
+
+msgid "The changes go live after you apply the panel changes."
+msgstr "Изменения вступят в силу после применения изменений панели."
+
+msgid "Advanced API keys"
+msgstr "Расширенные API-ключи"
+
+msgid "Scoped keys for the advanced pages. Each key is shown once, when it is made."
+msgstr "Ключи с ограничениями для расширенных страниц. Каждый ключ показывается один раз при создании."
+
+msgid "Key name"
+msgstr "Название ключа"
+
+msgid "Read"
+msgstr "Чтение"
+
+msgid "Write"
+msgstr "Запись"
+
+msgid "Days until it expires (0 = never)"
+msgstr "Дней до истечения (0 = бессрочно)"
+
+msgid "Create key"
+msgstr "Создать ключ"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "No advanced keys yet."
+msgstr "Расширенных ключей пока нет."
+
+msgid "Refresh the page and try again."
+msgstr "Обновите страницу и попробуйте снова."
+
+msgid "The advanced mode is not open to this account."
+msgstr "Расширенный режим недоступен для этой учётной записи."
+
+msgid "The mode was switched."
+msgstr "Режим переключён."
+
+msgid "The value of %(field)s is not valid."
+msgstr "Значение %(field)s недопустимо."
+
+msgid "The advanced settings were saved. Apply the changes when you are ready."
+msgstr "Расширенные настройки сохранены. Примените изменения, когда будете готовы."
+
+msgid "The advanced settings could not be saved."
+msgstr "Не удалось сохранить расширенные настройки."
+
+msgid "Give the key a name."
+msgstr "Укажите название ключа."
+
+msgid "The key was made. Copy it now: it will not be shown again."
+msgstr "Ключ создан. Скопируйте его сейчас: он больше не будет показан."
+
+msgid "Key not found"
+msgstr "Ключ не найден"
+
+msgid "The key was revoked."
+msgstr "Ключ отозван."
+
+msgid "The key was updated."
+msgstr "Ключ обновлён."
+
+msgid "The key could not be made."
+msgstr "Не удалось создать ключ."
+
+msgid "The key could not be updated."
+msgstr "Не удалось обновить ключ."
+
+msgid "Select all"
+msgstr "Выбрать все"
+
+msgid "Engine and runtime"
+msgstr "Движок и среда"
+
+msgid "Core engine"
+msgstr "Движок ядра"
+
+msgid "The engine behind every service"
+msgstr "Движок за всеми сервисами"
+
+msgid "Core package channel"
+msgstr "Канал пакетов ядра"
+
+msgid "Which build channel the updater follows"
+msgstr "Канал сборки, за которым следует обновление"
+
+msgid "uTLS fingerprint"
+msgstr "Отпечаток uTLS"
+
+msgid "TLS fingerprint the clients mimic by default"
+msgstr "Отпечаток TLS, который клиенты подражают по умолчанию"
+
+msgid "Chrome"
+msgstr "Chrome"
+
+msgid "Firefox"
+msgstr "Firefox"
+
+msgid "Safari"
+msgstr "Safari"
+
+msgid "Edge"
+msgstr "Edge"
+
+msgid "Randomized"
+msgstr "Случайный"
+
+msgid "Randomized ALPN"
+msgstr "Случайный ALPN"
+
+msgid "Cloudflare improvement"
+msgstr "Улучшение Cloudflare"
+
+msgid "Use the Cloudflare clean IP helper"
+msgstr "Использовать помощник чистых IP Cloudflare"
+
+msgid "Resolver"
+msgstr "Резолвер"
+
+msgid "DNS server the cores use, e.g. 1.1.1.1"
+msgstr "DNS-сервер ядер, например 1.1.1.1"
+
+msgid "Usage refresh interval"
+msgstr "Интервал обновления трафика"
+
+msgid "Seconds between two usage refreshes"
+msgstr "Секунд между обновлениями трафика"
+
+msgid "Logging and diagnostics"
+msgstr "Логи и диагностика"
+
+msgid "Log level"
+msgstr "Уровень логов"
+
+msgid "How much the cores write to the log"
+msgstr "Объём записей ядер в лог"
+
+msgid "Debug"
+msgstr "Отладка"
+
+msgid "Info"
+msgstr "Инфо"
+
+msgid "Warning"
+msgstr "Предупреждение"
+
+msgid "Error"
+msgstr "Ошибка"
+
+msgid "Access log"
+msgstr "Журнал доступа"
+
+msgid "Write every connection of the users to the core log"
+msgstr "Записывать все подключения пользователей в лог ядра"
+
+msgid "Adblock and content filters"
+msgstr "Блокировка рекламы и фильтры контента"
+
+msgid "Block advertisements"
+msgstr "Блокировать рекламу"
+
+msgid "Drop known ad domains for every user"
+msgstr "Блокировать известные рекламные домены для всех пользователей"
+
+msgid "Block malware"
+msgstr "Блокировать вредоносное ПО"
+
+msgid "Drop known malware and phishing domains"
+msgstr "Блокировать известные домены вредоносного ПО и фишинга"
+
+msgid "Block social networks"
+msgstr "Блокировать соцсети"
+
+msgid "Drop social network domains"
+msgstr "Блокировать домены соцсетей"
+
+msgid "Block adult content"
+msgstr "Блокировать контент для взрослых"
+
+msgid "Drop adult domains"
+msgstr "Блокировать домены для взрослых"
+
+msgid "Block torrent traffic"
+msgstr "Блокировать торрент-трафик"
+
+msgid "Drop BitTorrent traffic on the panel"
+msgstr "Блокировать BitTorrent-трафик в панели"
+
+msgid "Block Iranian sites"
+msgstr "Блокировать иранские сайты"
+
+msgid "Keep Iranian sites out of the tunnel"
+msgstr "Не пускать иранские сайты в туннель"
+
+msgid "Cloudflare WARP"
+msgstr "Cloudflare WARP"
+
+msgid "Enable WARP"
+msgstr "Включить WARP"
+
+msgid "Route the picked sites through Cloudflare WARP"
+msgstr "Пропускать выбранные сайты через Cloudflare WARP"
+
+msgid "WARP mode"
+msgstr "Режим WARP"
+
+msgid "Which WARP endpoint the node talks to"
+msgstr "С каким эндпоинтом WARP общается узел"
+
+msgid "WARP"
+msgstr "WARP"
+
+msgid "WARP+"
+msgstr "WARP+"
+
+msgid "WARP registration"
+msgstr "Регистрация WARP"
+
+msgid "Custom endpoint"
+msgstr "Свой эндпоинт"
+
+msgid "WARP+ licence"
+msgstr "Лицензия WARP+"
+
+msgid "The WARP+ licence key, when one is used"
+msgstr "Лицензионный ключ WARP+, если используется"
+
+msgid "WARP sites"
+msgstr "Сайты WARP"
+
+msgid "Comma separated domains that go through WARP"
+msgstr "Домены через запятую, идущие через WARP"
+
+msgid "Subscription and usage"
+msgstr "Подписка и трафик"
+
+msgid "Show usage in subscription"
+msgstr "Показывать трафик в подписке"
+
+msgid "Put the usage in the subscription headers"
+msgstr "Помещать трафик в заголовки подписки"
+
+msgid "Xray JSON subscription"
+msgstr "Подписка Xray JSON"
+
+msgid "Offer the full Xray JSON config"
+msgstr "Отдавать полный конфиг Xray JSON"
+
+msgid "Clash subscription"
+msgstr "Подписка Clash"
+
+msgid "Offer the Clash config"
+msgstr "Отдавать конфиг Clash"
+
+msgid "Clash Meta subscription"
+msgstr "Подписка Clash Meta"
+
+msgid "Offer the Clash Meta config"
+msgstr "Отдавать конфиг Clash Meta"
+
+msgid "sing-box subscription"
+msgstr "Подписка sing-box"
+
+msgid "Offer the sing-box config"
+msgstr "Отдавать конфиг sing-box"
+
+msgid "Plain links subscription"
+msgstr "Подписка обычными ссылками"
+
+msgid "Offer the plain share links"
+msgstr "Отдавать обычные ссылки"
+
+msgid "Base64 links subscription"
+msgstr "Подписка ссылками Base64"
+
+msgid "Offer the base64 share links"
+msgstr "Отдавать ссылки в base64"
+
+msgid "TLS disguise and fragmentation"
+msgstr "Маскировка и фрагментация TLS"
+
+msgid "TLS fragmentation"
+msgstr "Фрагментация TLS"
+
+msgid "Split the TLS hello into fragments"
+msgstr "Разбивать TLS hello на фрагменты"
+
+msgid "Fragment size"
+msgstr "Размер фрагмента"
+
+msgid "Fragment delay"
+msgstr "Задержка фрагмента"
+
+msgid "Mixed case SNI"
+msgstr "SNI со смешанным регистром"
+
+msgid "Randomise the upper and lower case of the SNI"
+msgstr "Случайный регистр букв в SNI"
+
+msgid "TLS padding"
+msgstr "Дополнение TLS"
+
+msgid "Add padding to the TLS hello"
+msgstr "Добавлять дополнение к TLS hello"
+
+msgid "Finalmask fragment"
+msgstr "Фрагментация finalmask"
+
+msgid "Fragment the outbound traffic with finalmask"
+msgstr "Фрагментировать исходящий трафик через finalmask"
+
+msgid "Mux and brutal congestion control"
+msgstr "Мультиплексирование и brutal"
+
+msgid "Enable Mux"
+msgstr "Включить Mux"
+
+msgid "Multiplex connections of the users"
+msgstr "Мультиплексировать подключения пользователей"
+
+msgid "Mux protocol"
+msgstr "Протокол Mux"
+
+msgid "Which multiplexing protocol the core uses"
+msgstr "Какой протокол мультиплексирования использует ядро"
+
+msgid "Max connections"
+msgstr "Макс. соединений"
+
+msgid "Most connections one Mux session may carry"
+msgstr "Максимум соединений в одной сессии Mux"
+
+msgid "Min streams"
+msgstr "Мин. потоков"
+
+msgid "Fewest streams per Mux session"
+msgstr "Минимум потоков на сессию Mux"
+
+msgid "Max streams"
+msgstr "Макс. потоков"
+
+msgid "Most streams per Mux session"
+msgstr "Максимум потоков на сессию Mux"
+
+msgid "Brutal congestion control"
+msgstr "Управление перегрузкой Brutal"
+
+msgid "Use brutal congestion control (sing-box)"
+msgstr "Использовать brutal congestion control (sing-box)"
+
+msgid "Brutal upload (Mbps)"
+msgstr "Загрузка Brutal (Мбит/с)"
+
+msgid "Upload speed handed to brutal"
+msgstr "Скорость отдачи для brutal"
+
+msgid "Brutal download (Mbps)"
+msgstr "Скачивание Brutal (Мбит/с)"
+
+msgid "Download speed handed to brutal"
+msgstr "Скорость скачивания для brutal"
+
+msgid "The advanced settings page keeps its settings here."
+msgstr "Страница расширенных настроек хранит свои настройки здесь."
+
+msgid "Build an inbound field by field, the way x-ui, Marzban and Pasargad do it. Every user of the panel is a client of every inbound that serves, with the same traffic and day limits, and its links show up in their subscription."
+msgstr "Создавайте инбаунд по полям, как в x-ui, Marzban и Pasargad. Каждый пользователь панели — клиент каждого работающего инбаунда, с теми же лимитами трафика и дней, а его ссылки попадают в подписку."
+
+msgid "No. The advanced mode is only a switch in the panel and costs nothing by itself. Each inbound is one more port in the same xray or sing-box the panel already runs, and saving restarts only that core once, for about a second, the same as x-ui and Marzban."
+msgstr "Нет. Расширенный режим — это лишь переключатель в панели, сам по себе он ничего не стоит. Каждый инбаунд — ещё один порт в том же xray или sing-box, который панель уже запускает, а сохранение один раз перезапускает только это ядро, примерно на секунду, как в x-ui и Marzban."
+
+msgid "No inbound has been built yet. The panel keeps serving its own configs as always."
+msgstr "Инбаунды ещё не созданы. Панель, как всегда, обслуживает свои собственные конфиги."
+
+msgid "Build it field by field, the way x-ui and Marzban do it. Saving applies only this core once, for about a second."
+msgstr "Создайте его по полям, как в x-ui и Marzban. Сохранение применит только это ядро один раз, примерно на секунду."
+
+msgid "Test it with the real core before saving"
+msgstr "Проверить настоящим ядром до сохранения"
+
+msgid "Shadowsocks is offered on plain TCP with no TLS, the way every Shadowsocks client expects it."
+msgstr "Shadowsocks предлагается на простом TCP без TLS, как и ожидает любой клиент Shadowsocks."
+
+msgid "Salamander hides that this is QUIC. Every client needs the same password, the subscription carries it."
+msgstr "Salamander скрывает, что это QUIC. Всем клиентам нужен один и тот же пароль, подписка его содержит."
+
+msgid "ShadowTLS borrows the TLS handshake of a real site with TLS 1.3, so whoever looks sees that site. Inside it carries Shadowsocks 2022."
+msgstr "ShadowTLS заимствует TLS-рукопожатие реального сайта с TLS 1.3, так что наблюдатель видит этот сайт. Внутри он несёт Shadowsocks 2022."
+
+msgid "Every user also gets a key of their own, made from their user id, so one port serves them all. A new method needs a new key."
+msgstr "У каждого пользователя есть свой ключ, созданный из его id, поэтому один порт обслуживает всех. Новый метод требует нового ключа."
+
+msgid "Snell v6, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell v6, протокол Surge. У каждого пользователя также есть свой ключ — его user id."
+
+msgid "This panel has no domain whose certificate TLS can use yet. Add a domain on the Domains page first."
+msgstr "В этой панели пока нет домена, сертификат которого можно использовать для TLS. Сначала добавьте домен на странице «Домены»."
+
+msgid "TLS shows the certificate the panel already keeps for this domain, so it renews by itself."
+msgstr "TLS показывает сертификат, который панель уже хранит для этого домена, поэтому он продлевается сам."
+
+msgid "A real site with TLS 1.3 and HTTP/2. Whoever knocks without a key gets that site. Server names are separated by commas, and clients use the first one."
+msgstr "Реальный сайт с TLS 1.3 и HTTP/2. Тот, кто постучится без ключа, попадёт на этот сайт. Имена серверов разделяются запятыми, клиенты используют первое."
+
+msgid "Empty uses the address of this server. A domain behind a CDN only works with WebSocket, HTTPUpgrade, gRPC or XHTTP."
+msgstr "Пусто — используется адрес этого сервера. Домен за CDN работает только с WebSocket, HTTPUpgrade, gRPC или XHTTP."
+
+msgid "By the panel rules means the blocking and WARP rules of the panel apply, the same as on its own configs."
+msgstr "«По правилам панели» означает, что применяются правила блокировки и WARP панели, как и для её собственных конфигов."
+
+msgid "The node picks send the whole inbound out of that WireGuard tunnel."
+msgstr "Выбранные узлы отправляют весь инбаунд через этот туннель WireGuard."
+
+msgid "Off keeps it out of every subscription. The inbound still serves whoever has its link."
+msgstr "Выкл. убирает его из всех подписок. Инбаунд всё равно обслуживает всех, у кого есть его ссылка."
+
+msgid "Lets the routing see which site a connection is for. The blocking and WARP rules need it."
+msgstr "Позволяет маршрутизации видеть, к какому сайту идёт соединение. Это нужно правилам блокировки и WARP."
+
+msgid "Merged into the inbound xray gets, for whatever has no field above. The tag, port, listen address, protocol and clients stay with the fields and the panel."
+msgstr "Объединяется с инбаундом, который получает xray, для всего, у чего нет поля выше. Тег, порт, адрес прослушивания, протокол и клиенты остаются за полями и панелью."
+
+msgid "Merged into the inbound sing-box gets, for whatever has no field above. The tag, type, port, listen address, users and certificate stay with the fields and the panel."
+msgstr "Объединяется с инбаундом, который получает sing-box, для всего, у чего нет поля выше. Тег, тип, порт, адрес прослушивания, пользователи и сертификат остаются за полями и панелью."
+
+msgid "xray runs, but nothing listens on this port. Press Apply now, and if it stays like this, look at the log."
+msgstr "xray запущен, но на этом порту никто не слушает. Нажмите «Применить», и если так и останется, посмотрите лог."
+
+msgid "The panel is in the simple mode. The inbounds below keep serving, as was chosen when the advanced mode was left."
+msgstr "Панель в простом режиме. Инбаунды ниже продолжают работать, как было выбрано при выходе из расширенного режима."
+
+msgid "The panel is in the simple mode, so the inbounds below are paused. Switch to the advanced mode to serve them again."
+msgstr "Панель в простом режиме, поэтому инбаунды ниже приостановлены. Переключитесь на расширенный режим, чтобы снова их обслуживать."
+
+msgid "The panel is in the simple mode. Switch to the advanced mode to build inbounds here."
+msgstr "Панель в простом режиме. Переключитесь на расширенный режим, чтобы создавать здесь инбаунды."
+
+msgid "Applying on the server. Only the core whose inbounds changed restarts, once, for about a second."
+msgstr "Применение на сервере. Перезапускается только ядро, чьи инбаунды изменились, один раз, примерно на секунду."
+
+msgid "The server refused some inbounds. They are left out, and everything else serves:"
+msgstr "Сервер отклонил некоторые инбаунды. Они исключены, остальные работают:"
+
+msgid "Saved, but an install or update is running. Press Apply now once it is done."
+msgstr "Сохранено, но идёт установка или обновление. Нажмите «Применить», когда оно завершится."
+
+msgid "A sample link with a placeholder user id. Each user finds their own in their subscription."
+msgstr "Пример ссылки с фиктивным user id. Каждый пользователь найдёт свою в подписке."
+
+msgid "sing-box runs, but nothing listens on this port. Press Apply now, and if it stays like this, look at the log."
+msgstr "sing-box запущен, но на этом порту никто не слушает. Нажмите «Применить», и если так и останется, посмотрите лог."
+
+msgid "Hysteria2 runs over QUIC, on UDP only, with the certificate of a domain of the panel. The server opens the UDP port itself, a cloud firewall has to allow it as well."
+msgstr "Hysteria2 работает поверх QUIC, только UDP, с сертификатом домена панели. Сервер сам открывает UDP-порт, облачный фаервол также должен его разрешить."
+
+msgid "TUIC v5 runs over QUIC, on UDP only, with the certificate of a domain of the panel. The server opens the UDP port itself, a cloud firewall has to allow it as well."
+msgstr "TUIC v5 работает поверх QUIC, только UDP, с сертификатом домена панели. Сервер сам открывает UDP-порт, облачный фаервол также должен его разрешить."
+
+msgid "AnyTLS carries every connection inside TLS, with random padding. Clients: sing-box 1.12 or newer, Hiddify, Karing and mihomo."
+msgstr "AnyTLS несёт каждое соединение внутри TLS со случайным дополнением. Клиенты: sing-box 1.12 или новее, Hiddify, Karing и mihomo."
+
+msgid "Naive looks like an ordinary HTTPS site and needs a NaiveProxy client (NaiveProxy, NekoBox, Karing); most other apps cannot use it."
+msgstr "Naive выглядит как обычный HTTPS-сайт и требует клиент NaiveProxy (NaiveProxy, NekoBox, Karing); большинство других приложений его не поддерживают."
+
+msgid "New outbound"
+msgstr "Новый аутбаунд"
+
+msgid "The hand built outbounds of the advanced mode. An outbound sends nothing by itself; the traffic reaches it through the routing rules."
+msgstr "Созданные вручную аутбаунды расширенного режима. Аутбаунд сам ничего не отправляет; трафик попадает в него через правила маршрутизации."
+
+msgid "No. An outbound is one more entry in the same core the panel already runs, and the live test below asks the exit for its real IP and country through the tunnel itself."
+msgstr "Нет. Аутбаунд — ещё одна запись в том же ядре, которое панель уже запускает, а живой тест ниже спрашивает у выхода его реальный IP и страну через сам туннель."
+
+msgid "Not tested yet"
+msgstr "Ещё не проверено"
+
+msgid "Live connect test"
+msgstr "Живой тест подключения"
+
+msgid "Config check"
+msgstr "Проверка конфига"
+
+msgid "No hand built outbound yet. The panel works fine without one; build the first when a routing rule needs its own exit."
+msgstr "Ручных аутбаундов пока нет. Панель работает и без них; создайте первый, когда правилу маршрутизации понадобится собственный выход."
+
+msgid "The exit a routing rule hands its traffic to. The outbound sends nothing by itself; a rule reaches it by tag."
+msgstr "Выход, которому правило маршрутизации передаёт свой трафик. Аутбаунд сам ничего не отправляет; правило обращается к нему по тегу."
+
+msgid "The live test asks the exit for its real IP and country"
+msgstr "Живой тест спрашивает у выхода его реальный IP и страну"
+
+msgid "For example: my exit behind node two"
+msgstr "Например: мой выход за узлом два"
+
+msgid "Tag"
+msgstr "Тег"
+
+msgid "Left empty, one is coined for you"
+msgstr "Если пусто, будет придуман автоматически"
+
+msgid "Security and transport"
+msgstr "Безопасность и транспорт"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "UUID / password"
+msgstr "UUID / пароль"
+
+msgid "Fallbacks"
+msgstr "Резервные варианты"
+
+msgid "Tried in order when this outbound fails its live test."
+msgstr "Перебираются по порядку, когда этот аутбаунд не проходит живой тест."
+
+msgid "Deleted"
+msgstr "Удалено"
+
+msgid "Edit outbound"
+msgstr "Редактировать аутбаунд"
+
+msgid "Delete this outbound?"
+msgstr "Удалить этот аутбаунд?"
+
+msgid "The core is checking the config…"
+msgstr "Ядро проверяет конфиг…"
+
+msgid "The core is asking the exit for its IP…"
+msgstr "Ядро спрашивает у выхода его IP…"
+
+msgid "New Rule"
+msgstr "Новое правило"
+
+msgid "The hand built routing rules of the advanced mode. The rules run top down: the first rule that matches a connection sends it to its target and the rest are skipped."
+msgstr "Созданные вручную правила маршрутизации расширенного режима. Правила выполняются сверху вниз: первое подходящее правило отправляет соединение к цели, остальные пропускаются."
+
+msgid "No. A rule is one more line in the same routing section the core already reads, and the tests in the header ask the real binary to check it before anything reaches the server."
+msgstr "Нет. Правило — ещё одна строка в том же разделе маршрутизации, который ядро уже читает, а тесты в шапке просят настоящий бинарник проверить его, прежде чем что-либо попадёт на сервер."
+
+msgid "Move up"
+msgstr "Вверх"
+
+msgid "Move down"
+msgstr "Вниз"
+
+msgid "No hand built rule yet. The cores route the traffic fine without one; write the first when a connection needs its own exit."
+msgstr "Ручных правил пока нет. Ядра и без них нормально маршрутизируют трафик; напишите первое, когда соединению понадобится собственный выход."
+
+msgid "A hand built rule decides which connection takes which exit. The cores match from the top down, so order matters."
+msgstr "Ручное правило решает, какое соединение через какой выход пойдёт. Ядра сопоставляют сверху вниз, поэтому порядок важен."
+
+msgid "First match wins — keep the narrow rules on top"
+msgstr "Побеждает первое совпадение — узкие правила держите сверху"
+
+msgid "For example: Iran direct, AI detour"
+msgstr "Например: Иран напрямую, ИИ в обход"
+
+msgid "Target"
+msgstr "Цель"
+
+msgid "What it matches"
+msgstr "Что совпадает"
+
+msgid "One per line. Prefixes like geosite: and domain: are welcome."
+msgstr "По одному в строке. Приветствуются префиксы вроде geosite: и domain:."
+
+msgid "Ports"
+msgstr "Порты"
+
+msgid "Inbound tags"
+msgstr "Теги инбаундов"
+
+msgid "Edit Rule"
+msgstr "Редактировать правило"
+
+msgid "Delete this rule?"
+msgstr "Удалить это правило?"
+
+msgid "The core is checking the routing…"
+msgstr "Ядро проверяет маршрутизацию…"
+
+msgid "Your API key is the same secret as the address you sign in with. Whoever holds it can do everything you can do. Never put it in a page a customer can open, and never commit it to a repository."
+msgstr "Ваш API-ключ — тот же секрет, что и адрес, по которому вы входите. Кто им владеет, может делать всё, что можете вы. Никогда не размещайте его на странице, доступной клиенту, и не коммитьте в репозиторий."
+
+msgid "There are two ways, and the panel accepts both. A header works everywhere. Putting the uuid in the address works only for the customer calls and the subscription links, and it is what a client app uses."
+msgstr "Есть два способа, и панель принимает оба. Заголовок работает везде. UUID в адресе работает только для клиентских вызовов и ссылок подписки — именно его использует клиентское приложение."
+
+msgid "New inbound"
+msgstr "Новый инбаунд"
+
+msgid "Switch to the advanced mode"
+msgstr "Перейти в расширенный режим"
+
+msgid "Is it heavy on the server?"
+msgstr "Это тяжело для сервера?"
+
+msgid "Build the first inbound"
+msgstr "Создать первый инбаунд"
+
+msgid "For example: Reality on 8443"
+msgstr "Например: Reality на 8443"
+
+msgid "The name your users see beside this config in their app."
+msgstr "Имя, которое пользователи видят рядом с этим конфигом в приложении."
+
+msgid "Random"
+msgstr "Случайно"
+
+msgid "Listen on"
+msgstr "Слушать на"
+
+msgid "every address of this server"
+msgstr "все адреса этого сервера"
+
+msgid "TCP camouflage"
+msgstr "Маскировка TCP"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "HTTP header"
+msgstr "HTTP-заголовок"
+
+msgid "Path"
+msgstr "Путь"
+
+msgid "empty picks a random one"
+msgstr "пусто — выбирается случайный"
+
+msgid "Host header"
+msgstr "Заголовок Host"
+
+msgid "optional"
+msgstr "необязательно"
+
+msgid "XHTTP mode"
+msgstr "Режим XHTTP"
+
+msgid "gRPC service name"
+msgstr "Имя сервиса gRPC"
+
+msgid "Shadowsocks method"
+msgstr "Метод Shadowsocks"
+
+msgid "Carries"
+msgstr "Переносит"
+
+msgid "TCP and UDP"
+msgstr "TCP и UDP"
+
+msgid "TCP only"
+msgstr "Только TCP"
+
+msgid "Obfuscation password"
+msgstr "Пароль обфускации"
+
+msgid "empty for none"
+msgstr "пусто — без него"
+
+msgid "Congestion control"
+msgstr "Управление перегрузкой"
+
+msgid "Handshake site"
+msgstr "Сайт рукопожатия"
+
+msgid "Handshake port"
+msgstr "Порт рукопожатия"
+
+msgid "Server key"
+msgstr "Ключ сервера"
+
+msgid "empty makes one"
+msgstr "пусто — создаётся автоматически"
+
+msgid "New key"
+msgstr "Новый ключ"
+
+msgid "Snell key"
+msgstr "Ключ Snell"
+
+msgid "Security"
+msgstr "Безопасность"
+
+msgid "REALITY works with VLESS and Trojan, over TCP, gRPC or XHTTP."
+msgstr "REALITY работает с VLESS и Trojan, через TCP, gRPC или XHTTP."
+
+msgid "Flow"
+msgstr "Flow"
+
+msgid "Certificate of"
+msgstr "Сертификат домена"
+
+msgid "empty uses the domain"
+msgstr "пусто — используется домен"
+
+msgid "Destination"
+msgstr "Назначение"
+
+msgid "Server names"
+msgstr "Имена серверов"
+
+msgid "Private key"
+msgstr "Приватный ключ"
+
+msgid "New keys"
+msgstr "Новые ключи"
+
+msgid "Public key"
+msgstr "Публичный ключ"
+
+msgid "worked out from the private key"
+msgstr "вычисляется из приватного ключа"
+
+msgid "Short ids"
+msgstr "Short ids"
+
+msgid "Fingerprint in the links"
+msgstr "Отпечаток в ссылках"
+
+msgid "the app decides"
+msgstr "решает приложение"
+
+msgid "Clients and routing"
+msgstr "Клиенты и маршрутизация"
+
+msgid "Address the clients connect to"
+msgstr "Адрес, к которому подключаются клиенты"
+
+msgid "Where the traffic goes"
+msgstr "Куда идёт трафик"
+
+msgid "By the panel rules"
+msgstr "По правилам панели"
+
+msgid "Straight out"
+msgstr "Напрямую"
+
+msgid "WARP is switched off on this server."
+msgstr "WARP на этом сервере выключен."
+
+msgid "Serve this inbound"
+msgstr "Обслуживать этот инбаунд"
+
+msgid "Put it in the subscriptions"
+msgstr "Добавлять в подписки"
+
+msgid "Sniffing"
+msgstr "Sniffing"
+
+msgid "Raw JSON"
+msgstr "Сырой JSON"
+
+msgid "Test"
+msgstr "Проверить"
+
+msgid "What the last apply said"
+msgstr "Что сказало последнее применение"
+
+msgid "Edit inbound"
+msgstr "Редактировать инбаунд"
+
+msgid "Serving"
+msgstr "Работает"
+
+msgid "Not applied yet"
+msgstr "Ещё не применено"
+
+msgid "Not listening"
+msgstr "Не слушает"
+
+msgid "Refused by xray"
+msgstr "Отклонено xray"
+
+msgid "Held back"
+msgstr "Отложено"
+
+msgid "Paused"
+msgstr "Приостановлено"
+
+msgid "Paused because the panel is in the simple mode."
+msgstr "Приостановлено, потому что панель в простом режиме."
+
+msgid "Some changes are not on the server yet."
+msgstr "Некоторые изменения ещё не на сервере."
+
+msgid "Try again"
+msgstr "Попробовать снова"
+
+msgid "Saved. Applying on the server now."
+msgstr "Сохранено. Применяется на сервере."
+
+msgid "Saved. Another apply is running, this one follows it."
+msgstr "Сохранено. Идёт другое применение, это последует за ним."
+
+msgid "Saved, but the apply could not start. Look at the log."
+msgstr "Сохранено, но применение не запустилось. Посмотрите лог."
+
+msgid "Applied. The inbounds serve."
+msgstr "Применено. Инбаунды работают."
+
+msgid "Applied."
+msgstr "Применено."
+
+msgid "xray accepts this inbound."
+msgstr "xray принимает этот инбаунд."
+
+msgid "What xray gets"
+msgstr "Что получает xray"
+
+msgid "Copying did not work. Select the text and copy it by hand."
+msgstr "Копирование не сработало. Выделите текст и скопируйте вручную."
+
+msgid "Delete this inbound?"
+msgstr "Удалить этот инбаунд?"
+
+msgid "%(n)s stops serving and its links leave every subscription."
+msgstr "%(n)s перестанет работать, и его ссылки исчезнут из всех подписок."
+
+msgid "Deleted."
+msgstr "Удалено."
+
+msgid "There can be at most %(n)s hand built inbounds."
+msgstr "Ручных инбаундов может быть не более %(n)s."
+
+msgid "Copy the sample link"
+msgstr "Скопировать пример ссылки"
+
+msgid "Since xray last started"
+msgstr "С момента последнего запуска xray"
+
+msgid "not in subscriptions"
+msgstr "не в подписках"
+
+msgid "straight out"
+msgstr "напрямую"
+
+msgid "No key pair could be made."
+msgstr "Не удалось создать пару ключей."
+
+msgid "Refused by sing-box"
+msgstr "Отклонено sing-box"
+
+msgid "sing-box accepts this inbound."
+msgstr "sing-box принимает этот инбаунд."
+
+msgid "What sing-box gets"
+msgstr "Что получает sing-box"
+
+msgid "Since sing-box last started"
+msgstr "С момента последнего запуска sing-box"
+
+msgid "Shadowsocks 2022 straight on its port, without TLS."
+msgstr "Shadowsocks 2022 напрямую на своём порту, без TLS."
+
+msgid "API"
+msgstr "API"
+
+msgid "Copy the API key"
+msgstr "Скопировать API-ключ"
+
+msgid "Raw OpenAPI"
+msgstr "Сырой OpenAPI"
+
+msgid "Your own details"
+msgstr "Ваши данные"
+
+msgid "Already filled in for this panel and this account."
+msgstr "Уже заполнено для этой панели и этой учётной записи."
+
+msgid "Base address"
+msgstr "Базовый адрес"
+
+msgid "Your API key"
+msgstr "Ваш API-ключ"
+
+msgid "Show the key"
+msgstr "Показать ключ"
+
+msgid "A customer address"
+msgstr "Адрес клиента"
+
+msgid "How a call is signed"
+msgstr "Как подписывается вызов"
+
+msgid "Search an address"
+msgstr "Поиск адреса"
+
+msgid "Only what my key can call"
+msgstr "Только то, что может вызвать мой ключ"
+
+msgid "Parameter"
+msgstr "Параметр"
+
+msgid "Where"
+msgstr "Где"
+
+msgid "What it does"
+msgstr "Что делает"
+
+msgid "Body fields"
+msgstr "Поля тела"
+
+msgid "Copy the command"
+msgstr "Скопировать команду"
+
+msgid "Nothing matches your search"
+msgstr "Ничего не найдено"
+
+msgid "Field"
+msgstr "Поле"
+
+msgid "Kind"
+msgstr "Тип"
+
+msgid "What the answers mean"
+msgstr "Что означают ответы"
+
+msgid "Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second."
+msgstr "Каждый инбаунд, созданный здесь, работает для всех пользователей панели: каждый пользователь подключается к нему, а его ссылки появляются в подписке. Сохранение перезапускает это ядро примерно на секунду."
+
+msgid "An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself."
+msgstr "Аутбаунд — это выходной сервер. Трафик попадает в него только через правила маршрутизации, а живой тест ниже проверяет его через сам туннель."
+
+msgid "Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins."
+msgstr "Правила направляют трафик в выбранный аутбаунд. Они проверяются сверху вниз, и срабатывает первое совпадение."
+
+msgid "Build a config by hand: pick the protocol, transport and security."
+msgstr "Соберите конфиг вручную: выберите протокол, транспорт и защиту."
+
+msgid "Test it before saving"
+msgstr "Проверьте перед сохранением"
+
+msgid "Upload Mbps"
+msgstr "Отдача (Мбит/с)"
+
+msgid "Download Mbps"
+msgstr "Загрузка (Мбит/с)"
+
+msgid "Masquerade site"
+msgstr "Сайт-маскировка"
+
+msgid "Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset."
+msgstr "Необязательно. Сайт, который видят все, кто открыл порт без ключа. 0 Mbps — скорость не ограничена."
+
+msgid "Auth timeout"
+msgstr "Таймаут авторизации"
+
+msgid "Heartbeat"
+msgstr "Heartbeat"
+
+msgid "Zero RTT"
+msgstr "Zero RTT"
+
+msgid "Faster reconnect. Off is safer."
+msgstr "Быстрее переподключение. Выключено безопаснее."
+
+msgid "Strict mode"
+msgstr "Строгий режим"
+
+msgid "Rejects clients that do not match the handshake site."
+msgstr "Отклоняет клиентов, не совпадающих с сайтом рукопожатия."
+
+msgid "Idle check interval"
+msgstr "Интервал проверки простоя"
+
+msgid "Idle timeout"
+msgstr "Таймаут простоя"
+
+msgid "Min idle sessions"
+msgstr "Мин. простаивающих сессий"
+
+msgid "Durations are a number and a unit: 30s, 5m, 1h."
+msgstr "Длительность — число и единица: 30s, 5m, 1h."
+
+msgid "WebSocket early data"
+msgstr "Ранние данные WebSocket"
+
+msgid "0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link."
+msgstr "0 — выключено. Число вроде 2080 отправляет первые байты вместе с рукопожатием; клиенты получают его и в ссылке."
+
+msgid "VMess security"
+msgstr "Шифрование VMess"
+
+msgid "Snell version"
+msgstr "Версия Snell"
+
+msgid "Snell, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell — протокол Surge. У каждого пользователя есть и свой ключ — его идентификатор."
+
+msgid "Minimum TLS version"
+msgstr "Минимальная версия TLS"
+
+msgid "Maximum TLS version"
+msgstr "Максимальная версия TLS"
+
+msgid "Route only"
+msgstr "Только для маршрутизации"
+
+msgid "The sniffed site is used for routing only and the connection keeps its own address."
+msgstr "Определённый сайт используется только для маршрутизации, соединение сохраняет свой адрес."
+
+msgid "Metadata only"
+msgstr "Только метаданные"
+
+msgid "Only the domain and protocol are sniffed, the connection content is not read."
+msgstr "Определяются только домен и протокол, содержимое соединения не читается."
+
+msgid "Fallbacks (JSON)"
+msgstr "Fallbacks (JSON)"
+
+msgid "Only VLESS or Trojan on TCP with TLS or REALITY. \"dest\" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver."
+msgstr "Только VLESS или Trojan на TCP с TLS или REALITY. \"dest\" — тег другого входящего (custom-2) или host:port; ключи: name, path, alpn, dest, xver."
+
+msgid "WebSocket early data is a number from 0 to 65536."
+msgstr "Ранние данные WebSocket — число от 0 до 65536."
+
+msgid "The minimum TLS version cannot be higher than the maximum."
+msgstr "Минимальная версия TLS не может быть выше максимальной."
+
+msgid "Fallbacks are a JSON list."
+msgstr "Fallbacks — это список JSON."
+
+msgid "Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY."
+msgstr "Fallbacks работают с VLESS или Trojan на TCP с TLS или REALITY."
+
+msgid "The bandwidth is a number of Mbps from 0 to 100000."
+msgstr "Пропускная способность — число Мбит/с от 0 до 100000."
+
+msgid "A duration is a number and a unit, for example 3s or 10s."
+msgstr "Длительность — число и единица, например 3s или 10s."
+
+msgid "The idle session count is a number from 0 to 100."
+msgstr "Число простаивающих сессий — от 0 до 100."
+
+msgid "Pick a ShadowTLS version from the list."
+msgstr "Выберите версию ShadowTLS из списка."
+
+msgid "Pick a Snell version from the list."
+msgstr "Выберите версию Snell из списка."

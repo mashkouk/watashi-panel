@@ -15,8 +15,7 @@
     <div class="ob-banner">
         <i class="fa-solid fa-paper-plane"></i>
         <div class="ob-banner-text">
-            <p>{{ _('The hand built outbounds of the advanced mode. An outbound sends nothing by itself; the traffic reaches it through the routing rules.') }}</p>
-            <p><b><i class="fa-solid fa-gauge-simple"></i> {{ _('Is it heavy on the server?') }}</b> {{ _('No. An outbound is one more entry in the same core the panel already runs, and the live test below asks the exit for its real IP and country through the tunnel itself.') }}</p>
+            <p>{{ _('An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself.') }}</p>
         </div>
     </div>
 
@@ -65,7 +64,6 @@
     <div class="ob-empty {{ 'show' if not rows }}" id="obEmpty">
         <i class="fa-solid fa-paper-plane ob-empty-icon"></i>
         {{ _('No hand built outbound yet. The panel works fine without one; build the first when a routing rule needs its own exit.') }}
-        <br><button type="button" class="btn btn-green" onclick="document.getElementById('btnNew').click()"><i class="fa-solid fa-plus"></i> {{ _('New outbound') }}</button>
     </div>
 </div>
 

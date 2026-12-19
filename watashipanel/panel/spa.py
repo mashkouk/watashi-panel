@@ -42,6 +42,10 @@ SPA_PAGES = {
     # is a page like the others: without it here the first thing a new admin saw
     # was the old layout.
     'quicksetup': 'admin.QuickSetup:index',
+    # the advanced mode pages, each behind its own capability switch
+    'inbounds': 'admin.InboundAdmin:index',
+    'outbounds': 'admin.OutboundAdmin:index',
+    'routing': 'admin.RoutingAdmin:index',
 }
 
 SPA_CAPS = {
@@ -63,6 +67,9 @@ SPA_CAPS = {
     'api': 'account',
     'quicksetup': 'settings',
     'bot': 'settings',
+    'inbounds': 'inbounds',
+    'outbounds': 'outbounds',
+    'routing': 'routing',
 }
 
 
@@ -132,6 +139,22 @@ def _spa_address(path, key, query):
     if query:
         target += '?' + query
     return target
+
+
+def _spa_mode():
+    try:
+        from watashipanel.panel.adv_mode import ws_admin_mode
+        return ws_admin_mode()
+    except BaseException:
+        return 'simple'
+
+
+def _spa_can_advanced():
+    try:
+        from watashipanel.models.admin_perms import ws_can_advanced
+        return bool(ws_can_advanced())
+    except BaseException:
+        return False
 
 
 def init_app(app):
@@ -213,7 +236,7 @@ def init_app(app):
     def spa_shell():
         """The signed in admin and the menu doors, for the SPA's own chrome."""
         from watashipanel.models import ConfigEnum, hconfig
-        from watashipanel.panel.common import ws_avatar_index, ws_avatar_letter, ws_avatar_url, ws_ui_prefs
+        from watashipanel.panel.common import ws_avatar_index, ws_avatar_letter, ws_avatar_url, ws_layout_csrf, ws_ui_prefs
 
         account = getattr(g, 'account', None)
         # the language the panel itself answers this admin in (the same chain
@@ -237,6 +260,10 @@ def init_app(app):
             # instead of the dashboard, which is what Dashboard.index used to
             # redirect to (and looped on)
             'setup': bool(hconfig(ConfigEnum.first_setup)),
+            # the simple / advanced face of this admin account
+            'mode': _spa_mode(),
+            'can_advanced': _spa_can_advanced(),
+            'csrf': ws_layout_csrf(),
         })
 
     app.add_url_rule('/<proxy_path>/admin/spa/routes.json', 'spa_routes', spa_routes)

@@ -125,8 +125,9 @@
     
     {% set _overview = ['dashboard', 'monitoring', 'usage'] %}
     {% set _access = ['users', 'admins', 'account'] %}
-    {% set _network = ['domains', 'proxies', 'config_health', 'tunnel', 'nodes', 'inbounds', 'outbounds', 'routing'] %}{# watashi v12.2.88: whether the configs answer is a network question. v12.2.129.1: nodes are exits, so they answer it too #}{# watashi v12.3.41dev: and so do the hand built inbounds #}{# watashi v12.3.59dev: and so do the hand built outbounds and routing rules, so their menu group opens by itself like the others #}
-    {% set _wm = ws_panel_mode() if ws_can('settings') else {} %}{# watashi v12.3.41dev: the simple or the advanced mode, read once for the menu and the header #}
+    {% set _network = ['domains', 'proxies', 'config_health', 'tunnel', 'nodes'] %}{# watashi v12.2.88: whether the configs answer is a network question. v12.2.129.1: nodes are exits, so they answer it too #}
+    {% set _advanced = ['inbounds', 'outbounds', 'routing'] %}
+    {% set _wm = ws_panel_mode() if ws_can_advanced() else {} %}{# the advanced face belongs to the admin account: only an account granted an advanced page has the switch #}
     {% set _system = ['settings', 'actions', 'backup', 'cores', 'api', 'personalize', 'userpage'] %}{# watashi v12.3.43dev: personalize #}{# watashi v12.3.44dev: userpage #}{# watashi v12.2.130aq #}{# watashi v12.2.68, widened v12.2.86, narrowed again v12.2.88 #}
     {% set _ap = active_page|default('dashboard') %}
     {% set _can_over = ws_can('dashboard') or ws_can('monitoring') or ws_can('usage') %}
@@ -187,12 +188,23 @@
                 {% if ws_can('tunnel') %}<a href="{{ hurl_for('admin.TunnelAdmin:index') }}" class="nav-item {% if _ap == 'tunnel' %}active{% endif %}"><i class="fa-solid fa-route"></i> <span class="nav-text">{{ _('Tunnel') }}</span></a>{% endif %}
                 {# watashi v12.2.129.1: the nodes page had its door added to admin-layout.html in v12.2.129, which this theme never reads, so the menu row never appeared #}
                 {% if ws_can('settings') %}<a href="{{ hurl_for('admin.NodesAdmin:index') }}" class="nav-item {% if _ap == 'nodes' %}active{% endif %}"><i class="fa-solid fa-circle-nodes"></i> <span class="nav-text">{{ _('Nodes') }}</span></a>{% endif %}
-                {# watashi v12.3.41dev: the Inbounds door opens with the advanced mode, and stays while hand built inbounds exist, so the ones kept serving in the simple mode are never out of reach #}
-                {% if _wm and (_wm.advanced or _wm.custom) %}<a href="{{ hurl_for('admin.InboundAdmin:index') }}" class="nav-item {% if _ap == 'inbounds' %}active{% endif %}"><i class="fa-solid fa-plug-circle-bolt"></i> <span class="nav-text">{{ _('Inbounds') }}</span></a>{% endif %}
-                {# watashi v12.3.55dev: the Outbounds door, the Inbounds page's sibling #}
-                {% if _wm and (_wm.advanced or _wm.custom) and ws_can('outbounds') %}<a href="{{ hurl_for('admin.OutboundAdmin:index') }}" class="nav-item {% if _ap == 'outbounds' %}active{% endif %}"><i class="fa-solid fa-paper-plane"></i> <span class="nav-text">{{ _('Outbounds') }}</span></a>{% endif %}
-                {# watashi v12.3.56dev: the Routing door, the Outbounds page's sibling #}
-                {% if _wm and (_wm.advanced or _wm.custom) and ws_can('routing') %}<a href="{{ hurl_for('admin.RoutingAdmin:index') }}" class="nav-item {% if _ap == 'routing' %}active{% endif %}"><i class="fa-solid fa-route"></i> <span class="nav-text">{{ _('Routing') }}</span></a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if _wm %}
+        <div class="nav-item-group {% if _ap in _advanced %}open{% endif %}" id="navAdvGroup" data-ws-adv-group>
+            <div class="nav-item-header {% if _ap in _advanced %}active{% endif %}" onclick="document.querySelectorAll('.nav-item-group').forEach(el => { if(el !== this.parentElement) el.classList.remove('open') }); this.parentElement.classList.toggle('open');">
+                <div class="nav-header-left">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span class="nav-text">{{ _('Advanced mode') }}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+            <div class="nav-accordion">
+                {% if ws_can('inbounds') %}<a href="{{ hurl_for('admin.InboundAdmin:index') }}" class="nav-item {% if _ap == 'inbounds' %}active{% endif %}"><i class="fa-solid fa-plug-circle-bolt"></i> <span class="nav-text">{{ _('Inbounds') }}</span></a>{% endif %}
+                {% if ws_can('outbounds') %}<a href="{{ hurl_for('admin.OutboundAdmin:index') }}" class="nav-item {% if _ap == 'outbounds' %}active{% endif %}"><i class="fa-solid fa-paper-plane"></i> <span class="nav-text">{{ _('Outbounds') }}</span></a>{% endif %}
+                {% if ws_can('routing') %}<a href="{{ hurl_for('admin.RoutingAdmin:index') }}" class="nav-item {% if _ap == 'routing' %}active{% endif %}"><i class="fa-solid fa-route"></i> <span class="nav-text">{{ _('Routing') }}</span></a>{% endif %}
             </div>
         </div>
         {% endif %}
@@ -348,7 +360,7 @@
     <script>
         (function () {
             'use strict';
-            var URL = {{ hurl_for('admin.InboundAdmin:mode') | tojson }};
+            var URL = {{ hurl_for('admin.AdvancedModeAdmin:set_mode') | tojson }};
             var CSRF = {{ ws_layout_csrf() | tojson }};{# watashi v12.3.41dev: ws_layout_csrf, because the Domains and Account pages bring a ws_csrf string of their own #}
             var TITLES = { advanced: {{ _('Switch to the advanced mode?') | tojson }}, simple: {{ _('Back to the simple mode?') | tojson }} };
             var FAILED = {{ _('That did not work.') | tojson }};

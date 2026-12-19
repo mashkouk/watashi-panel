@@ -174,8 +174,7 @@
     <div class="ib-banner">
         <i class="fa-solid fa-plug-circle-bolt"></i>
         <div class="ib-banner-text">
-            <p>{{ _('Build an inbound field by field, the way x-ui, Marzban and Pasargad do it. Every user of the panel is a client of every inbound that serves, with the same traffic and day limits, and its links show up in their subscription.') }}</p>
-            <p><b><i class="fa-solid fa-gauge-simple"></i> {{ _('Is it heavy on the server?') }}</b> {{ _('No. The advanced mode is only a switch in the panel and costs nothing by itself. Each inbound is one more port in the same xray or sing-box the panel already runs, and saving restarts only that core once, for about a second, the same as x-ui and Marzban.') }}</p>{# watashi v12.3.42dev: the answer names sing-box too #}
+            <p>{{ _('Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second.') }}</p>
         </div>
     </div>
 
@@ -196,7 +195,6 @@
     <div class="ib-empty" id="ibEmpty">
         <i class="fa-solid fa-plug-circle-plus ib-empty-icon"></i>
         <div>{{ _('No inbound has been built yet. The panel keeps serving its own configs as always.') }}</div>
-        <button type="button" class="btn btn-green" onclick="ibNew()"><i class="fa-solid fa-plus"></i> {{ _('Build the first inbound') }}</button>
     </div>
 </div>
 
@@ -207,8 +205,8 @@
             <button type="button" class="modal-close" onclick="ibHide('ibEditModal')"><i class="fa-solid fa-xmark"></i></button>
             <span class="modal-rail-icon"><i class="fa-solid fa-plug-circle-bolt"></i></span>
             <h3 class="modal-rail-title" id="ibEditTitle"></h3>
-            <p class="modal-rail-text">{{ _('Build it field by field, the way x-ui and Marzban do it. Saving applies only this core once, for about a second.') }}</p>
-            <span class="modal-rail-foot"><i class="fa-solid fa-vial"></i> {{ _('Test it with the real core before saving') }}</span>
+            <p class="modal-rail-text">{{ _('Build a config by hand: pick the protocol, transport and security.') }}</p>
+            <span class="modal-rail-foot"><i class="fa-solid fa-vial"></i> {{ _('Test it before saving') }}</span>
         </aside>
         <div class="modal-main">
         <div class="modal-body" style="overflow-x: hidden;">
@@ -293,6 +291,11 @@
                         <input type="text" class="form-input" id="ibF_host" autocomplete="off" spellcheck="false" placeholder="{{ _('optional') }}">
                     </div>
                 </div>
+                <div class="ib-field" id="ibW_ws_early">
+                    <label for="ibF_ws_max_early_data">{{ _('WebSocket early data') }}</label>
+                    <input type="number" class="form-input" id="ibF_ws_max_early_data" min="0" max="65536" autocomplete="off" placeholder="0">
+                    <span class="ib-hint">{{ _('0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link.') }}</span>
+                </div>
                 <div class="ib-field" id="ibW_xhttp_mode">
                     <label>{{ _('XHTTP mode') }}</label>
                     <div class="ib-seg" data-k="xhttp_mode">
@@ -321,6 +324,12 @@
                         </div>
                     </div>
                 </div>
+                <div class="ib-field" id="ibW_vmess_security">
+                    <label for="ibF_vmess_security">{{ _('VMess security') }}</label>
+                    <select class="form-input" id="ibF_vmess_security">
+                        {% for m in ib_options.vmess_securities %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                    </select>
+                </div>
                 {# watashi v12.3.42dev: the fields of the sing-box protocols #}
                 <div class="ib-hint ib-hidden" id="ibW_sbnote" style="margin-top: 8px;"></div>
                 <div class="ib-field ib-hidden" id="ibW_hy2">
@@ -331,11 +340,40 @@
                     </div>
                     <span class="ib-hint">{{ _('Salamander hides that this is QUIC. Every client needs the same password, the subscription carries it.') }}</span>
                 </div>
+                <div class="ib-row ib-hidden" id="ibW_hy2_bw">
+                    <div class="ib-field">
+                        <label for="ibF_hy2_up_mbps">{{ _('Upload Mbps') }}</label>
+                        <input type="number" class="form-input" id="ibF_hy2_up_mbps" min="0" max="100000" autocomplete="off" placeholder="0">
+                    </div>
+                    <div class="ib-field">
+                        <label for="ibF_hy2_down_mbps">{{ _('Download Mbps') }}</label>
+                        <input type="number" class="form-input" id="ibF_hy2_down_mbps" min="0" max="100000" autocomplete="off" placeholder="0">
+                    </div>
+                </div>
+                <div class="ib-field ib-hidden" id="ibW_hy2_masquerade">
+                    <label for="ibF_hy2_masquerade">{{ _('Masquerade site') }}</label>
+                    <input type="text" class="form-input" id="ibF_hy2_masquerade" maxlength="250" autocomplete="off" spellcheck="false" placeholder="https://www.speedtest.net">
+                    <span class="ib-hint">{{ _('Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset.') }}</span>
+                </div>
                 <div class="ib-field ib-hidden" id="ibW_tuic">
                     <label>{{ _('Congestion control') }}</label>
                     <div class="ib-seg" data-k="tuic_cc">
                         {% for c in ib_options.tuic_ccs %}<button type="button" data-v="{{ c }}">{{ c }}</button>{% endfor %}
                     </div>
+                </div>
+                <div class="ib-row ib-hidden" id="ibW_tuic_time">
+                    <div class="ib-field">
+                        <label for="ibF_tuic_auth_timeout">{{ _('Auth timeout') }}</label>
+                        <input type="text" class="form-input" id="ibF_tuic_auth_timeout" maxlength="12" autocomplete="off" spellcheck="false" placeholder="3s">
+                    </div>
+                    <div class="ib-field">
+                        <label for="ibF_tuic_heartbeat">{{ _('Heartbeat') }}</label>
+                        <input type="text" class="form-input" id="ibF_tuic_heartbeat" maxlength="12" autocomplete="off" spellcheck="false" placeholder="10s">
+                    </div>
+                </div>
+                <div class="toggle-wrapper ib-hidden" id="ibW_tuic_zero_rtt">
+                    <span class="toggle-label">{{ _('Zero RTT') }}<small>{{ _('Faster reconnect. Off is safer.') }}</small></span>
+                    <label class="toggle-switch"><input type="checkbox" id="ibF_tuic_zero_rtt"><span class="toggle-slider"></span></label>
                 </div>
                 <div class="ib-hidden" id="ibW_stls">
                     <div class="ib-row">
@@ -347,8 +385,35 @@
                             <label for="ibF_stls_port">{{ _('Handshake port') }}</label>
                             <input type="number" class="form-input" id="ibF_stls_port" min="1" max="65535" autocomplete="off" placeholder="443">
                         </div>
+                        <div class="ib-field">
+                            <label for="ibF_stls_version">{{ _('Version') }}</label>
+                            <select class="form-input" id="ibF_stls_version">
+                                {% for v in ib_options.stls_versions %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="toggle-wrapper">
+                        <span class="toggle-label">{{ _('Strict mode') }}<small>{{ _('Rejects clients that do not match the handshake site.') }}</small></span>
+                        <label class="toggle-switch"><input type="checkbox" id="ibF_stls_strict"><span class="toggle-slider"></span></label>
                     </div>
                     <span class="ib-hint">{{ _('ShadowTLS borrows the TLS handshake of a real site with TLS 1.3, so whoever looks sees that site. Inside it carries Shadowsocks 2022.') }}</span>
+                </div>
+                <div class="ib-hidden" id="ibW_anytls">
+                    <div class="ib-row">
+                        <div class="ib-field">
+                            <label for="ibF_anytls_idle_check">{{ _('Idle check interval') }}</label>
+                            <input type="text" class="form-input" id="ibF_anytls_idle_check" maxlength="12" autocomplete="off" spellcheck="false" placeholder="30s">
+                        </div>
+                        <div class="ib-field">
+                            <label for="ibF_anytls_idle_timeout">{{ _('Idle timeout') }}</label>
+                            <input type="text" class="form-input" id="ibF_anytls_idle_timeout" maxlength="12" autocomplete="off" spellcheck="false" placeholder="30s">
+                        </div>
+                        <div class="ib-field">
+                            <label for="ibF_anytls_min_idle">{{ _('Min idle sessions') }}</label>
+                            <input type="number" class="form-input" id="ibF_anytls_min_idle" min="0" max="100" autocomplete="off" placeholder="0">
+                        </div>
+                    </div>
+                    <span class="ib-hint">{{ _('Durations are a number and a unit: 30s, 5m, 1h.') }}</span>
                 </div>
                 <div class="ib-hidden" id="ibW_ss2022">
                     <div class="ib-row">
@@ -381,7 +446,13 @@
                         <input type="text" class="form-input" id="ibF_snell_psk" maxlength="64" autocomplete="off" spellcheck="false" placeholder="{{ _('empty makes one') }}">
                         <button type="button" class="btn btn-primary" onclick="ibRandomSecret('snell_psk', 24)"><i class="fa-solid fa-dice"></i> {{ _('Random') }}</button>
                     </div>
-                    <span class="ib-hint">{{ _('Snell v6, the protocol of Surge. Every user also has a key of their own, their user id.') }}</span>
+                    <div class="ib-field">
+                        <label for="ibF_snell_version">{{ _('Snell version') }}</label>
+                        <select class="form-input" id="ibF_snell_version">
+                            {% for v in ib_options.snell_versions %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <span class="ib-hint">{{ _('Snell, the protocol of Surge. Every user also has a key of their own, their user id.') }}</span>
                 </div>
             </div>
 
@@ -422,6 +493,20 @@
                             <label for="ibF_alpn">ALPN</label>
                             <select class="form-input" id="ibF_alpn">
                                 {% for a in ib_options.alpns %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ib-row" id="ibW_tls_versions">
+                        <div class="ib-field">
+                            <label for="ibF_tls_min_version">{{ _('Minimum TLS version') }}</label>
+                            <select class="form-input" id="ibF_tls_min_version">
+                                {% for v in ib_options.tls_versions %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="ib-field">
+                            <label for="ibF_tls_max_version">{{ _('Maximum TLS version') }}</label>
+                            <select class="form-input" id="ibF_tls_max_version">
+                                {% for v in ib_options.tls_versions %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
                             </select>
                         </div>
                     </div>
@@ -498,9 +583,22 @@
                         <span class="toggle-label">{{ _('Sniffing') }}<small>{{ _('Lets the routing see which site a connection is for. The blocking and WARP rules need it.') }}</small></span>
                         <label class="toggle-switch"><input type="checkbox" id="ibF_sniffing"><span class="toggle-slider"></span></label>
                     </div>
+                    <div class="toggle-wrapper" id="ibW_sniff_route_only">
+                        <span class="toggle-label">{{ _('Route only') }}<small>{{ _('The sniffed site is used for routing only and the connection keeps its own address.') }}</small></span>
+                        <label class="toggle-switch"><input type="checkbox" id="ibF_sniff_route_only"><span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="toggle-wrapper" id="ibW_sniff_metadata_only">
+                        <span class="toggle-label">{{ _('Metadata only') }}<small>{{ _('Only the domain and protocol are sniffed, the connection content is not read.') }}</small></span>
+                        <label class="toggle-switch"><input type="checkbox" id="ibF_sniff_metadata_only"><span class="toggle-slider"></span></label>
+                    </div>
                 </div>
             </div>
 
+            <div class="ib-field" id="ibW_fallbacks">
+                <label for="ibF_fallbacks">{{ _('Fallbacks (JSON)') }}</label>
+                <textarea class="form-input" id="ibF_fallbacks" spellcheck="false" placeholder='[{"name": "www.example.com", "dest": "custom-2", "xver": 0}]'></textarea>
+                <span class="ib-hint">{{ _('Only VLESS or Trojan on TCP with TLS or REALITY. "dest" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver.') }}</span>
+            </div>
             <details class="ib-details" id="ibExtraBox">
                 <summary>{{ _('Raw JSON') }}</summary>
                 <div class="ib-field">
@@ -987,20 +1085,30 @@
             'reality_dest', 'reality_server_names', 'reality_private_key', 'reality_public_key', 'reality_short_ids',
             'fingerprint', 'address', 'extra',
             // watashi v12.3.42dev: the fields of the sing-box protocols
-            'hy2_obfs_password', 'ss2022_method', 'ss2022_key', 'stls_server', 'stls_port', 'snell_psk'];
-        var CHECKS = ['enable', 'sub', 'sniffing'];
+            'hy2_obfs_password', 'ss2022_method', 'ss2022_key', 'stls_server', 'stls_port', 'snell_psk',
+            'ws_max_early_data', 'vmess_security', 'tls_min_version', 'tls_max_version', 'fallbacks',
+            'hy2_up_mbps', 'hy2_down_mbps', 'hy2_masquerade', 'tuic_auth_timeout', 'tuic_heartbeat',
+            'anytls_idle_check', 'anytls_idle_timeout', 'anytls_min_idle', 'stls_version', 'snell_version'];
+        var CHECKS = ['enable', 'sub', 'sniffing', 'sniff_route_only', 'sniff_metadata_only', 'tuic_zero_rtt', 'stls_strict'];
 
         function fresh() {
             return {
                 id: null, enable: true, remark: '', protocol: 'vless', port: '', listen: '', network: 'tcp', security: 'reality',
-                sub: true, sniffing: true, outbound: 'default', ss_method: 'chacha20-ietf-poly1305', ss_network: 'tcp,udp',
-                tcp_header: 'none', path: '', host: '', xhttp_mode: 'auto', service_name: '', flow: 'xtls-rprx-vision',
+                sub: true, sniffing: true, sniff_route_only: false, sniff_metadata_only: false, outbound: 'default',
+                ss_method: 'chacha20-ietf-poly1305', ss_network: 'tcp,udp',
+                tcp_header: 'none', path: '', host: '', ws_max_early_data: 0, xhttp_mode: 'auto', service_name: '',
+                flow: 'xtls-rprx-vision', vmess_security: 'auto',
                 fingerprint: 'chrome', tls_domain: (OPT.tls_domains && OPT.tls_domains[0]) || '', sni: '', alpn: 'h2,http/1.1',
+                tls_min_version: '1.2', tls_max_version: '1.3', fallbacks: '',
                 reality_dest: 'www.speedtest.net:443', reality_server_names: 'www.speedtest.net', reality_private_key: '',
                 reality_public_key: '', reality_short_ids: '', address: '', extra: '',
                 // watashi v12.3.42dev
-                hy2_obfs_password: '', tuic_cc: 'bbr', ss2022_method: '2022-blake3-aes-128-gcm', ss2022_key: '',
-                stls_server: 'www.speedtest.net', stls_port: 443, snell_psk: ''
+                hy2_obfs_password: '', hy2_up_mbps: 0, hy2_down_mbps: 0, hy2_masquerade: '',
+                tuic_cc: 'bbr', tuic_auth_timeout: '3s', tuic_heartbeat: '10s', tuic_zero_rtt: false,
+                anytls_idle_check: '30s', anytls_idle_timeout: '30s', anytls_min_idle: 0,
+                ss2022_method: '2022-blake3-aes-128-gcm', ss2022_key: '',
+                stls_server: 'www.speedtest.net', stls_port: 443, stls_version: 3, stls_strict: true,
+                snell_psk: '', snell_version: 6
             };
         }
 
@@ -1014,6 +1122,8 @@
                 if (E.security === 'tls' && !E.tls_domain && OPT.tls_domains && OPT.tls_domains.length) { E.tls_domain = OPT.tls_domains[0]; }
                 if ((OPT.ss2022_methods || []).indexOf(E.ss2022_method) < 0) { E.ss2022_method = (OPT.ss2022_methods || [''])[0]; }
                 if ((OPT.tuic_ccs || []).indexOf(E.tuic_cc) < 0) { E.tuic_cc = 'bbr'; }
+                if ((OPT.stls_versions || [3]).indexOf(Number(E.stls_version)) < 0) { E.stls_version = 3; }
+                if ((OPT.snell_versions || [6]).indexOf(Number(E.snell_version)) < 0) { E.snell_version = 6; }
                 if (E.ss_network !== 'tcp') { E.ss_network = 'tcp,udp'; }
                 if (E.outbound === 'warp' && !OPT.warp_on) { E.outbound = 'default'; }
                 return { ss: false, sb: true, realityOk: false, flowOk: false };
@@ -1028,10 +1138,14 @@
             var flowOk = E.protocol === 'vless' && E.network === 'tcp' && (E.security === 'tls' || E.security === 'reality');
             if (!flowOk) { E.flow = ''; }
             if (!(E.network === 'tcp' && E.security === 'none' && !ss)) { E.tcp_header = 'none'; }
+            if ((OPT.vmess_securities || ['auto']).indexOf(E.vmess_security) < 0) { E.vmess_security = 'auto'; }
             if (E.security === 'tls') {
                 if (OPT.alpns.indexOf(E.alpn) < 0) { E.alpn = 'h2,http/1.1'; }
                 if (E.network === 'grpc' && E.alpn.indexOf('h2') < 0) { E.alpn = 'h2'; }
                 if ((E.network === 'ws' || E.network === 'httpupgrade') && E.alpn !== 'http/1.1') { E.alpn = 'http/1.1'; }
+                if ((OPT.tls_versions || ['1.2', '1.3']).indexOf(E.tls_min_version) < 0) { E.tls_min_version = '1.2'; }
+                if ((OPT.tls_versions || ['1.2', '1.3']).indexOf(E.tls_max_version) < 0) { E.tls_max_version = '1.3'; }
+                if (parseFloat(E.tls_min_version) > parseFloat(E.tls_max_version)) { E.tls_max_version = E.tls_min_version; }
             }
             if (E.outbound === 'warp' && !OPT.warp_on) { E.outbound = 'default'; }
             return { ss: ss, realityOk: realityOk, flowOk: flowOk };
@@ -1064,7 +1178,11 @@
             vis('ibW_secseg', !sb);
             vis('ibW_flow', how.flowOk);
             vis('ibW_tls', E.security === 'tls');
+            vis('ibW_tls_versions', !sb && E.security === 'tls');
             vis('ibW_alpn', !sb);
+            vis('ibW_ws_early', !sb && net === 'ws');
+            vis('ibW_vmess_security', !sb && E.protocol === 'vmess');
+            vis('ibW_fallbacks', !sb && (E.protocol === 'vless' || E.protocol === 'trojan') && net === 'tcp' && (E.security === 'tls' || E.security === 'reality'));
             vis('ibW_reality', !sb && E.security === 'reality');
             vis('ibW_realitynote', !sb && !how.realityOk);
             vis('ibW_fingerprint', sb ? (E.protocol === 'anytls' || E.protocol === 'shadowtls') : (E.security === 'tls' || E.security === 'reality'));
@@ -1073,12 +1191,19 @@
             byId('ibW_sbnote').textContent = sbNote;
             vis('ibW_sbnote', !!sbNote);
             vis('ibW_hy2', E.protocol === 'hysteria2');
+            vis('ibW_hy2_bw', E.protocol === 'hysteria2');
+            vis('ibW_hy2_masquerade', E.protocol === 'hysteria2');
             vis('ibW_tuic', E.protocol === 'tuic');
+            vis('ibW_tuic_time', E.protocol === 'tuic');
+            vis('ibW_tuic_zero_rtt', E.protocol === 'tuic');
+            vis('ibW_anytls', E.protocol === 'anytls');
             vis('ibW_stls', E.protocol === 'shadowtls');
             vis('ibW_ss2022', E.protocol === 'ss2022' || E.protocol === 'shadowtls');
             vis('ibW_ss2022_net', E.protocol === 'ss2022');
             vis('ibW_snell', E.protocol === 'snell');
             vis('ibW_sniffing', !sb);
+            vis('ibW_sniff_route_only', !sb && E.sniffing);
+            vis('ibW_sniff_metadata_only', !sb && E.sniffing);
             vis('ibW_extra_x', !sb);
             vis('ibW_extra_sb', sb);
             byId('ibF_extra').placeholder = sb ? '{"tcp_fast_open": true}' : '{"streamSettings": {"sockopt": {"tcpFastOpen": true}}}';
@@ -1226,7 +1351,15 @@
                 reality_short_ids: E.reality_short_ids,
                 // watashi v12.3.42dev
                 hy2_obfs_password: E.hy2_obfs_password, tuic_cc: E.tuic_cc, ss2022_method: E.ss2022_method,
-                ss2022_key: E.ss2022_key, stls_server: E.stls_server, stls_port: E.stls_port, snell_psk: E.snell_psk
+                ss2022_key: E.ss2022_key, stls_server: E.stls_server, stls_port: E.stls_port, snell_psk: E.snell_psk,
+                vmess_security: E.vmess_security, tls_min_version: E.tls_min_version, tls_max_version: E.tls_max_version,
+                ws_max_early_data: E.network === 'ws' ? E.ws_max_early_data : 0,
+                sniff_route_only: !!E.sniff_route_only, sniff_metadata_only: !!E.sniff_metadata_only,
+                fallbacks: (E.protocol === 'vless' || E.protocol === 'trojan') && E.network === 'tcp' && (E.security === 'tls' || E.security === 'reality') ? E.fallbacks : '',
+                hy2_up_mbps: E.hy2_up_mbps, hy2_down_mbps: E.hy2_down_mbps, hy2_masquerade: E.hy2_masquerade,
+                tuic_auth_timeout: E.tuic_auth_timeout, tuic_heartbeat: E.tuic_heartbeat, tuic_zero_rtt: !!E.tuic_zero_rtt,
+                anytls_idle_check: E.anytls_idle_check, anytls_idle_timeout: E.anytls_idle_timeout, anytls_min_idle: E.anytls_min_idle,
+                stls_version: E.stls_version, stls_strict: !!E.stls_strict, snell_version: E.snell_version
             };
             return {
                 id: E.id, enable: !!E.enable, remark: E.remark, protocol: E.protocol, port: E.port, listen: E.listen,
@@ -1258,6 +1391,7 @@
             var o = row.settings || {};
             Object.keys(o).forEach(function (k) { if (k in E) { E[k] = o[k]; } });
             E.flow = o.flow || '';
+            E.fallbacks = Array.isArray(o.fallbacks) ? JSON.stringify(o.fallbacks, null, 2) : (o.fallbacks || '');
             if (row.security === 'tls' || row.security === 'reality') { E.fingerprint = o.fingerprint || ''; }
             open(TXT.editTitle + ' - ' + nameOf(row));
         }

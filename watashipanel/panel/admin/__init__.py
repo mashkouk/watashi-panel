@@ -80,6 +80,12 @@ def init_app(app):
     # watashi v12.3.56dev: the Routing page, the Outbounds page's sibling
     from .RoutingAdmin import RoutingAdmin
     RoutingAdmin.register(admin_bp, route_base="/routing")
+    # the per-admin simple / advanced switch and the advanced API keys page
+    # (each behind its own capability switch)
+    from .AdvancedModeAdmin import AdvancedModeAdmin
+    AdvancedModeAdmin.register(admin_bp, route_base="/advmode")
+    from .AdvKeysAdmin import AdvKeysAdmin
+    AdvKeysAdmin.register(admin_bp, route_base="/advkeys")
     # watashi v12.2.130ch: the live proxy dashboard is gone. It was a yacd
     # build served by the CLI service of the old name, it only ever understood some of the
     # configs, and the config health page below answers the same question

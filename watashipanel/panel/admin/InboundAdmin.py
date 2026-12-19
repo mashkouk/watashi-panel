@@ -245,6 +245,10 @@ def ws_options() -> dict:
         'protocols': list(wc.PROTOCOLS),
         # watashi v12.3.42dev: the protocols sing-box serves and their choices
         'sb_protocols': list(wc.SINGBOX_PROTOCOLS),
+        'vmess_securities': list(wc.VMESS_SECURITIES),
+        'tls_versions': list(wc.TLS_VERSIONS),
+        'stls_versions': list(wc.STLS_VERSIONS),
+        'snell_versions': list(wc.SNELL_VERSIONS),
         'ss2022_methods': list(wc.SS2022_METHODS.keys()),
         'tuic_ccs': list(wc.TUIC_CCS),
         'networks': list(wc.NETWORKS),

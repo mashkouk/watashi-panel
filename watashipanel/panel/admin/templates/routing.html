@@ -20,8 +20,7 @@
     <div class="rt-banner">
         <i class="fa-solid fa-route"></i>
         <div class="rt-banner-text">
-            <p>{{ _('The hand built routing rules of the advanced mode. The rules run top down: the first rule that matches a connection sends it to its target and the rest are skipped.') }}</p>
-            <p><b><i class="fa-solid fa-gauge-simple"></i> {{ _('Is it heavy on the server?') }}</b> {{ _('No. A rule is one more line in the same routing section the core already reads, and the tests in the header ask the real binary to check it before anything reaches the server.') }}</p>
+            <p>{{ _('Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins.') }}</p>
         </div>
     </div>
 
@@ -68,7 +67,6 @@
     <div class="rt-empty {{ 'show' if not rows }}" id="rtEmpty">
         <i class="fa-solid fa-route rt-empty-icon"></i>
         {{ _('No hand built rule yet. The cores route the traffic fine without one; write the first when a connection needs its own exit.') }}
-        <br><button type="button" class="btn btn-green" onclick="document.getElementById('btnNew').click()"><i class="fa-solid fa-plus"></i> {{ _('New Rule') }}</button>
     </div>
 </div>
 

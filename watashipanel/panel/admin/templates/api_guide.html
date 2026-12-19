@@ -105,6 +105,20 @@
 		.ab-path { white-space: normal; overflow-wrap: anywhere; }
 		.ab-tt { max-width: 100%; }
 	}
+.ab-adv-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block-end:14px}
+.ab-adv-in{background:var(--surface-2,#161a24);color:var(--text,#e6e9f0);border:1px solid var(--border,#2a3040);border-radius:10px;padding:8px 10px;font-size:.82rem;min-width:150px}
+.ab-adv-days{width:76px;min-width:76px}
+.ab-adv-scope{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:var(--text-muted,#8b92a5);white-space:nowrap}
+.ab-adv-once{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);border-radius:10px;padding:10px;margin-block-end:12px}
+.ab-adv-list{display:flex;flex-direction:column;gap:8px}
+.ab-adv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border,#2a3040);border-radius:10px;padding:9px 11px}
+.ab-adv-row b{font-size:.85rem}
+.ab-adv-row small{color:var(--text-muted,#8b92a5);font-size:.75rem}
+.ab-adv-row .off{opacity:.5}
+.ab-adv-act{display:inline-flex;gap:6px;align-items:center}
+.ab-adv-btn{border:1px solid var(--border,#2a3040);background:transparent;color:var(--text,#e6e9f0);border-radius:8px;padding:5px 9px;font-size:.76rem;cursor:pointer}
+.ab-adv-btn.bad{color:#f87171;border-color:rgba(248,113,113,.4)}
+.ab-adv-empty{color:var(--text-muted,#8b92a5);font-size:.8rem;padding:4px 0}
 </style>
 
 <div class="ab-wrap">
@@ -146,6 +160,33 @@
 			</div>
 		</div>
 	</div>
+
+	{% if can_advkeys %}
+	<div class="ab-card" id="abAdvCard">
+		<div class="ab-card-h">
+			<h3><i class="fa-solid fa-key"></i>{{ _('Advanced API keys') }}</h3>
+			<small>{{ _('Scoped keys for the advanced pages. Each key is shown once, when it is made.') }}</small>
+		</div>
+		<div class="ab-card-b">
+			<div class="ab-adv-form">
+				<input type="text" id="abAdvName" class="ab-adv-in" maxlength="64" placeholder="{{ _('Key name') }}" />
+				<label class="ab-adv-scope"><input type="checkbox" value="read" checked /> {{ _('Read') }}</label>
+				<label class="ab-adv-scope"><input type="checkbox" value="write" /> {{ _('Write') }}</label>
+				<label class="ab-adv-scope"><input type="checkbox" value="users" /> {{ _('Users') }}</label>
+				<label class="ab-adv-scope"><input type="checkbox" value="configs" /> {{ _('Configs') }}</label>
+				<label class="ab-adv-scope"><input type="checkbox" value="outbounds" /> {{ _('Outbounds') }}</label>
+				<label class="ab-adv-scope"><input type="checkbox" value="routing" /> {{ _('Routing') }}</label>
+				<input type="number" id="abAdvDays" class="ab-adv-in ab-adv-days" min="0" value="0" title="{{ _('Days until it expires (0 = never)') }}" />
+				<button type="button" class="ab-btn ab-go" id="abAdvMake"><i class="fa-solid fa-plus"></i> {{ _('Create key') }}</button>
+			</div>
+			<div id="abAdvOnce" class="ab-adv-once" hidden>
+				<code class="ab-mono" id="abAdvToken"></code>
+				<button type="button" class="ab-ico" id="abAdvCopy" title="{{ _('Copy') }}"><i class="fa-solid fa-copy"></i></button>
+			</div>
+			<div id="abAdvList" class="ab-adv-list"></div>
+		</div>
+	</div>
+	{% endif %}
 
 	<div class="ab-card">
 		<div class="ab-card-h">
@@ -391,4 +432,108 @@
 		}
 	})();
 </script>
+{% if can_advkeys %}
+<script>
+	(function () {
+		var ADV = {
+			list: {{ hurl_for('admin.AdvKeysAdmin:list_keys') | tojson }},
+			create: {{ hurl_for('admin.AdvKeysAdmin:create') | tojson }},
+			revoke: {{ hurl_for('admin.AdvKeysAdmin:revoke') | tojson }},
+			toggle: {{ hurl_for('admin.AdvKeysAdmin:toggle') | tojson }},
+			csrf: {{ ws_layout_csrf() | tojson }},
+			done: {{ _('Done') | tojson }}
+		};
+		var listEl = document.getElementById('abAdvList');
+		var onceEl = document.getElementById('abAdvOnce');
+		var tokenEl = document.getElementById('abAdvToken');
+		if (!listEl) { return; }
+
+		function say(msg, bad) {
+			if (window.wsToast) { window.wsToast(msg, bad ? 'error' : 'success'); }
+		}
+		function call(url, body) {
+			var opts = { method: body ? 'POST' : 'GET', credentials: 'same-origin',
+				headers: { 'Accept': 'application/json', 'X-CSRFToken': ADV.csrf } };
+			if (body) {
+				opts.headers['Content-Type'] = 'application/json';
+				opts.body = JSON.stringify(body);
+			}
+			return fetch(url, opts).then(function (res) {
+				return res.json().catch(function () { return {}; }).then(function (data) {
+					if (!res.ok || data.ok === false) {
+						var err = (data.errors && data.errors[0]) || data.message || 'Error';
+						throw new Error(err);
+					}
+					return data;
+				});
+			});
+		}
+		function rowHtml(k) {
+			var scopes = (k.scopes || []).join(', ') || '—';
+			return '<div class="ab-adv-row ' + (k.enable ? '' : 'off') + '">'
+				+ '<div><b>' + esc(k.name) + '</b> <code class="ab-mono">' + esc(k.prefix || '') + '</code><br>'
+				+ '<small>' + esc(scopes) + (k.last_used_at ? ' · ' + esc(k.last_used_at) : '') + '</small></div>'
+				+ '<span class="ab-adv-act">'
+				+ '<button type="button" class="ab-adv-btn" data-adv-toggle="' + k.id + '">' + (k.enable ? 'Pause' : 'Resume') + '</button>'
+				+ '<button type="button" class="ab-adv-btn bad" data-adv-revoke="' + k.id + '">Revoke</button>'
+				+ '</span></div>';
+		}
+		function esc(s) {
+			return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+				return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+			});
+		}
+		function paint(list) {
+			if (!list || !list.length) {
+				listEl.innerHTML = '<div class="ab-adv-empty">{{ _('No advanced keys yet.') }}</div>';
+				return;
+			}
+			listEl.innerHTML = list.map(rowHtml).join('');
+		}
+		function load() {
+			call(ADV.list).then(function (data) { paint(data.keys || []); })
+				.catch(function () { paint([]); });
+		}
+		var make = document.getElementById('abAdvMake');
+		if (make) {
+			make.addEventListener('click', function () {
+				var name = (document.getElementById('abAdvName') || {}).value || '';
+				var days = parseInt((document.getElementById('abAdvDays') || {}).value || '0', 10) || 0;
+				var scopes = [];
+				document.querySelectorAll('.ab-adv-scope input:checked').forEach(function (c) { scopes.push(c.value); });
+				call(ADV.create, { name: name.trim(), scopes: scopes, days: days }).then(function (data) {
+					tokenEl.textContent = data.token || '';
+					onceEl.hidden = false;
+					(document.getElementById('abAdvName')).value = '';
+					say(data.message || ADV.done, false);
+					load();
+				}).catch(function (err) { say(err.message, true); });
+			});
+		}
+		var cp = document.getElementById('abAdvCopy');
+		if (cp) {
+			cp.addEventListener('click', function () {
+				var text = tokenEl.textContent || '';
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(text).then(function () { say(ADV.done, false); });
+				}
+			});
+		}
+		listEl.addEventListener('click', function (e) {
+			var t = e.target.closest ? e.target.closest('[data-adv-toggle],[data-adv-revoke]') : null;
+			if (!t) { return; }
+			if (t.hasAttribute('data-adv-revoke')) {
+				call(ADV.revoke, { id: parseInt(t.getAttribute('data-adv-revoke'), 10) })
+					.then(function (data) { say(data.message || ADV.done, false); load(); })
+					.catch(function (err) { say(err.message, true); });
+			} else {
+				call(ADV.toggle, { id: parseInt(t.getAttribute('data-adv-toggle'), 10) })
+					.then(function (data) { say(data.message || ADV.done, false); load(); })
+					.catch(function (err) { say(err.message, true); });
+			}
+		});
+		load();
+	})();
+</script>
+{% endif %}
 {% endblock %}

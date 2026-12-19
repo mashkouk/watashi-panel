@@ -579,7 +579,7 @@ msgid "IP unblocked successfully"
 msgstr "آی‌پی با موفقیت آزاد شد"
 
 msgid "IPs"
-msgstr "آی��پی‌ها"
+msgstr "آی‌پی‌ها"
 
 msgid "Import"
 msgstr "بارگذاری در برنامه"
@@ -814,7 +814,7 @@ msgid "Please create an issue on Github."
 msgstr "لطفاً یک مشکل در Github ایجاد کنید"
 
 msgid "Please select at least one file."
-msgstr "حدا��ل یک فایل انتخاب کنید"
+msgstr "حداقل یک فایل انتخاب کنید"
 
 msgid "Please select at least one record."
 msgstr "حداقل یک پوشه انتخاب کنید"
@@ -15492,3 +15492,621 @@ msgstr "هسته در این لحظه هیچ لاگی نمی‌نویسد. بر�
 # watashi v12.3.101dev
 msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
 msgstr "هنوز هیچ خطی از لاگ هسته به این نود اشاره نکرده. این‌ها تازه‌ترین خطوط هسته هستند:"
+
+msgid "Advanced settings"
+msgstr "تنظیمات پیشرفته"
+
+msgid "Outbounds"
+msgstr "اوتباندها"
+
+msgid "The engine, logging, blocking, WARP, subscription and mux knobs in one place."
+msgstr "موتور، لاگ، مسدودسازی، وارپ، اشتراک و مالتی‌پلکس را یک‌جا تنظیم کنید."
+
+msgid "The changes go live after you apply the panel changes."
+msgstr "پس از اعمال تغییرات پنل فعال می‌شوند."
+
+msgid "Advanced API keys"
+msgstr "کلیدهای API پیشرفته"
+
+msgid "Scoped keys for the advanced pages. Each key is shown once, when it is made."
+msgstr "کلیدهای محدودشده برای صفحات پیشرفته. هر کلید فقط یک بار هنگام ساخت نمایش داده می‌شود."
+
+msgid "Key name"
+msgstr "نام کلید"
+
+msgid "Read"
+msgstr "خواندن"
+
+msgid "Write"
+msgstr "نوشتن"
+
+msgid "Days until it expires (0 = never)"
+msgstr "روز تا انقضا (۰ = بدون انقضا)"
+
+msgid "Create key"
+msgstr "ساخت کلید"
+
+msgid "Done"
+msgstr "انجام شد"
+
+msgid "No advanced keys yet."
+msgstr "هنوز کلید پیشرفته‌ای ساخته نشده."
+
+msgid "Refresh the page and try again."
+msgstr "صفحه را تازه کنید و دوباره امتحان کنید."
+
+msgid "The advanced mode is not open to this account."
+msgstr "حالت پیشرفته برای این حساب باز نیست."
+
+msgid "The mode was switched."
+msgstr "حالت عوض شد."
+
+msgid "The value of %(field)s is not valid."
+msgstr "مقدار %(field)s معتبر نیست."
+
+msgid "The advanced settings were saved. Apply the changes when you are ready."
+msgstr "تنظیمات پیشرفته ذخیره شد. هر وقت آماده بودید تغییرات را اعمال کنید."
+
+msgid "The advanced settings could not be saved."
+msgstr "تنظیمات پیشرفته ذخیره نشد."
+
+msgid "Give the key a name."
+msgstr "یک نام برای کلید بگذارید."
+
+msgid "The key was made. Copy it now: it will not be shown again."
+msgstr "کلید ساخته شد. همین حالا کپی کنید: دیگر نمایش داده نمی‌شود."
+
+msgid "Key not found"
+msgstr "کلید پیدا نشد"
+
+msgid "The key was revoked."
+msgstr "کلید لغو شد."
+
+msgid "The key was updated."
+msgstr "کلید به‌روز شد."
+
+msgid "The key could not be made."
+msgstr "ساخت کلید انجام نشد."
+
+msgid "The key could not be updated."
+msgstr "به‌روزرسانی کلید انجام نشد."
+
+msgid "Engine and runtime"
+msgstr "موتور و اجرا"
+
+msgid "Core engine"
+msgstr "موتور هسته"
+
+msgid "The engine behind every service"
+msgstr "موتوری که پشت همه سرویس‌هاست"
+
+msgid "Core package channel"
+msgstr "کانال بسته هسته"
+
+msgid "Which build channel the updater follows"
+msgstr "کانال ساخت مورد استفاده به‌روزرسان"
+
+msgid "uTLS fingerprint"
+msgstr "اثر انگشت uTLS"
+
+msgid "TLS fingerprint the clients mimic by default"
+msgstr "اثر انگشت TLS که کلاینت‌ها به‌طور پیش‌فرض تقلید می‌کنند"
+
+msgid "Chrome"
+msgstr "کروم"
+
+msgid "Firefox"
+msgstr "فایرفاکس"
+
+msgid "Safari"
+msgstr "سافاری"
+
+msgid "Edge"
+msgstr "اج"
+
+msgid "Randomized"
+msgstr "تصادفی"
+
+msgid "Randomized ALPN"
+msgstr "ALPN تصادفی"
+
+msgid "Cloudflare improvement"
+msgstr "بهینه‌سازی کلادفلر"
+
+msgid "Use the Cloudflare clean IP helper"
+msgstr "استفاده از کمکی IP تمیز کلادفلر"
+
+msgid "Resolver"
+msgstr "حل‌کننده DNS"
+
+msgid "DNS server the cores use, e.g. 1.1.1.1"
+msgstr "سرور DNS هسته‌ها، مثلاً 1.1.1.1"
+
+msgid "Usage refresh interval"
+msgstr "بازه به‌روزرسانی مصرف"
+
+msgid "Seconds between two usage refreshes"
+msgstr "ثانیه بین دو به‌روزرسانی مصرف"
+
+msgid "Logging and diagnostics"
+msgstr "لاگ و عیب‌یابی"
+
+msgid "Log level"
+msgstr "سطح لاگ"
+
+msgid "How much the cores write to the log"
+msgstr "میزان نوشتن لاگ توسط هسته‌ها"
+
+msgid "Debug"
+msgstr "اشکال‌زدایی"
+
+msgid "Info"
+msgstr "اطلاعات"
+
+msgid "Warning"
+msgstr "هشدار"
+
+msgid "Access log"
+msgstr "لاگ دسترسی"
+
+msgid "Write every connection of the users to the core log"
+msgstr "نوشتن همه اتصال‌های کاربران در لاگ هسته"
+
+msgid "Adblock and content filters"
+msgstr "مسدودساز تبلیغات و فیلتر محتوا"
+
+msgid "Block advertisements"
+msgstr "مسدودسازی تبلیغات"
+
+msgid "Drop known ad domains for every user"
+msgstr "بستن دامنه‌های تبلیغاتی شناخته‌شده برای همه کاربران"
+
+msgid "Block malware"
+msgstr "مسدودسازی بدافزار"
+
+msgid "Drop known malware and phishing domains"
+msgstr "بستن دامنه‌های بدافزار و فیشینگ شناخته‌شده"
+
+msgid "Block social networks"
+msgstr "مسدودسازی شبکه‌های اجتماعی"
+
+msgid "Drop social network domains"
+msgstr "بستن دامنه‌های شبکه‌های اجتماعی"
+
+msgid "Block adult content"
+msgstr "مسدودسازی محتوای بزرگسال"
+
+msgid "Drop adult domains"
+msgstr "بستن دامنه‌های بزرگسال"
+
+msgid "Block torrent traffic"
+msgstr "مسدودسازی ترافیک تورنت"
+
+msgid "Drop BitTorrent traffic on the panel"
+msgstr "بستن ترافیک بیت‌تورنت در پنل"
+
+msgid "Block Iranian sites"
+msgstr "مسدودسازی سایت‌های ایرانی"
+
+msgid "Keep Iranian sites out of the tunnel"
+msgstr "خارج نگه داشتن سایت‌های ایرانی از تونل"
+
+msgid "Cloudflare WARP"
+msgstr "کلادفلر وارپ"
+
+msgid "Enable WARP"
+msgstr "فعال‌سازی وارپ"
+
+msgid "Route the picked sites through Cloudflare WARP"
+msgstr "سایت‌های انتخاب‌شده از کلادفلر وارپ عبور کنند"
+
+msgid "WARP mode"
+msgstr "حالت وارپ"
+
+msgid "Which WARP endpoint the node talks to"
+msgstr "نودی که با آن نقطه پایانی وارپ صحبت می‌کند"
+
+msgid "WARP"
+msgstr "وارپ"
+
+msgid "WARP+"
+msgstr "وارپ پلاس"
+
+msgid "WARP registration"
+msgstr "ثبت‌نام وارپ"
+
+msgid "Custom endpoint"
+msgstr "نقطه پایانی دلخواه"
+
+msgid "WARP+ licence"
+msgstr "لایسنس وارپ پلاس"
+
+msgid "The WARP+ licence key, when one is used"
+msgstr "کلید لایسنس WARP+ در صورت استفاده"
+
+msgid "WARP sites"
+msgstr "سایت‌های وارپ"
+
+msgid "Comma separated domains that go through WARP"
+msgstr "دامنه‌های جداشده با ویرگول که از وارپ عبور می‌کنند"
+
+msgid "Subscription and usage"
+msgstr "اشتراک و مصرف"
+
+msgid "Show usage in subscription"
+msgstr "نمایش مصرف در اشتراک"
+
+msgid "Put the usage in the subscription headers"
+msgstr "قرار دادن مصرف در هدرهای اشتراک"
+
+msgid "Xray JSON subscription"
+msgstr "اشتراک JSON ایگزری"
+
+msgid "Offer the full Xray JSON config"
+msgstr "ارائه کانفیگ کامل JSON ایگزری"
+
+msgid "Clash subscription"
+msgstr "اشتراک کلش"
+
+msgid "Offer the Clash config"
+msgstr "ارائه کانفیگ کلش"
+
+msgid "Clash Meta subscription"
+msgstr "اشتراک کلش متا"
+
+msgid "Offer the Clash Meta config"
+msgstr "ارائه کانفیگ کلش متا"
+
+msgid "sing-box subscription"
+msgstr "اشتراک sing-box"
+
+msgid "Offer the sing-box config"
+msgstr "ارائه کانفیگ sing-box"
+
+msgid "Plain links subscription"
+msgstr "اشتراک لینک ساده"
+
+msgid "Offer the plain share links"
+msgstr "ارائه لینک‌های اشتراک ساده"
+
+msgid "Base64 links subscription"
+msgstr "اشتراک لینک Base64"
+
+msgid "Offer the base64 share links"
+msgstr "ارائه لینک‌های اشتراک Base64"
+
+msgid "TLS disguise and fragmentation"
+msgstr "استتار و تکه‌تکه‌سازی TLS"
+
+msgid "TLS fragmentation"
+msgstr "تکه‌تکه‌سازی TLS"
+
+msgid "Split the TLS hello into fragments"
+msgstr "تقسیم TLS hello به چند تکه"
+
+msgid "Fragment size"
+msgstr "اندازه تکه"
+
+msgid "Fragment delay"
+msgstr "تأخیر تکه"
+
+msgid "Mixed case SNI"
+msgstr "SNI با حروف بزرگ و کوچک ترکیبی"
+
+msgid "Randomise the upper and lower case of the SNI"
+msgstr "تصادفی کردن حروف بزرگ و کوچک SNI"
+
+msgid "TLS padding"
+msgstr "پدینگ TLS"
+
+msgid "Add padding to the TLS hello"
+msgstr "افزودن پدینگ به TLS hello"
+
+msgid "Finalmask fragment"
+msgstr "تکه‌تکه‌سازی finalmask"
+
+msgid "Fragment the outbound traffic with finalmask"
+msgstr "تکه‌تکه‌سازی ترافیک اوتباند با finalmask"
+
+msgid "Mux and brutal congestion control"
+msgstr "مالتی‌پلکس و کنترل ازدحام brutal"
+
+msgid "Enable Mux"
+msgstr "فعال‌سازی Mux"
+
+msgid "Multiplex connections of the users"
+msgstr "مالتی‌پلکس کردن اتصال‌های کاربران"
+
+msgid "Mux protocol"
+msgstr "پروتکل Mux"
+
+msgid "Which multiplexing protocol the core uses"
+msgstr "پروتکل مالتی‌پلکس مورد استفاده هسته"
+
+msgid "Max connections"
+msgstr "بیشترین اتصال"
+
+msgid "Most connections one Mux session may carry"
+msgstr "بیشترین اتصال‌های یک نشست Mux"
+
+msgid "Min streams"
+msgstr "کمترین استریم"
+
+msgid "Fewest streams per Mux session"
+msgstr "کمترین استریم‌های هر نشست Mux"
+
+msgid "Max streams"
+msgstr "بیشترین استریم"
+
+msgid "Most streams per Mux session"
+msgstr "بیشترین استریم‌های هر نشست Mux"
+
+msgid "Brutal congestion control"
+msgstr "کنترل ازدحام Brutal"
+
+msgid "Use brutal congestion control (sing-box)"
+msgstr "استفاده از کنترل ازدحام brutal (sing-box)"
+
+msgid "Brutal upload (Mbps)"
+msgstr "آپلود Brutal (مگابیت)"
+
+msgid "Upload speed handed to brutal"
+msgstr "سرعت آپلود داده‌شده به brutal"
+
+msgid "Brutal download (Mbps)"
+msgstr "دانلود Brutal (مگابیت)"
+
+msgid "Download speed handed to brutal"
+msgstr "سرعت دانلود داده‌شده به brutal"
+
+msgid "The advanced settings page keeps its settings here."
+msgstr "صفحه تنظیمات پیشرفته تنظیماتش را اینجا نگه می‌دارد."
+
+msgid "Build it field by field, the way x-ui and Marzban do it. Saving applies only this core once, for about a second."
+msgstr "فیلد به فیلد بساز، همان‌طور که x-ui و مرزبان می‌سازند. ذخیره فقط این هسته را یک بار، حدود یک ثانیه اعمال می‌کند."
+
+msgid "Test it with the real core before saving"
+msgstr "قبل از ذخیره با هستهٔ واقعی تستش کن"
+
+msgid "The node picks send the whole inbound out of that WireGuard tunnel."
+msgstr "انتخاب‌های نود، کل اینباند را از آن تونل WireGuard بیرون می‌فرستند."
+
+msgid "New outbound"
+msgstr "اوتباند جدید"
+
+msgid "The hand built outbounds of the advanced mode. An outbound sends nothing by itself; the traffic reaches it through the routing rules."
+msgstr "اوتباندهای دست‌ساز حالت پیشرفته. اوتباند به‌خودی‌خود چیزی نمی‌فرستد؛ ترافیک از طریق قوانین مسیریابی به آن می‌رسد."
+
+msgid "No. An outbound is one more entry in the same core the panel already runs, and the live test below asks the exit for its real IP and country through the tunnel itself."
+msgstr "نه. اوتباند یک ورودی بیشتر در همان هسته‌ای است که پنل از قبل اجرا می‌کند، و تست زندهٔ زیر از خود خروجی، از داخل تونل، IP و کشور واقعی‌اش را می‌پرسد."
+
+msgid "Not tested yet"
+msgstr "هنوز تست نشده"
+
+msgid "Live connect test"
+msgstr "تست اتصال زنده"
+
+msgid "Config check"
+msgstr "بررسی کانفیگ"
+
+msgid "No hand built outbound yet. The panel works fine without one; build the first when a routing rule needs its own exit."
+msgstr "هنوز اوتباند دست‌سازی نیست. پنل بدون آن هم خوب کار می‌کند؛ اولین را وقتی بساز که یک قانون مسیریابی خروجی خودش را بخواهد."
+
+msgid "The exit a routing rule hands its traffic to. The outbound sends nothing by itself; a rule reaches it by tag."
+msgstr "خروجی‌ای که یک قانون مسیریابی ترافیکش را به آن می‌سپارد. اوتباند به‌خودی‌خود چیزی نمی‌فرستد؛ قانون با تگ به آن می‌رسد."
+
+msgid "The live test asks the exit for its real IP and country"
+msgstr "تست زنده از خروجی IP و کشور واقعی‌اش را می‌پرسد"
+
+msgid "For example: my exit behind node two"
+msgstr "مثلاً: خروجی من پشت نود دو"
+
+msgid "Tag"
+msgstr "تگ"
+
+msgid "Left empty, one is coined for you"
+msgstr "خالی بماند، خودش ساخته می‌شود"
+
+msgid "Security and transport"
+msgstr "امنیت و انتقال"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "UUID / password"
+msgstr "UUID / گذرواژه"
+
+msgid "Fallbacks"
+msgstr "جایگزین‌ها"
+
+msgid "Tried in order when this outbound fails its live test."
+msgstr "وقتی این اوتباند در تست زنده شکست بخورد، به ترتیب امتحان می‌شوند."
+
+msgid "Deleted"
+msgstr "حذف شد"
+
+msgid "Edit outbound"
+msgstr "ویرایش اوتباند"
+
+msgid "Delete this outbound?"
+msgstr "این اوتباند حذف شود؟"
+
+msgid "The core is checking the config…"
+msgstr "هسته در حال بررسی کانفیگ است…"
+
+msgid "The core is asking the exit for its IP…"
+msgstr "هسته از خروجی IP‌اش را می‌پرسد…"
+
+msgid "New Rule"
+msgstr "قانون جدید"
+
+msgid "The hand built routing rules of the advanced mode. The rules run top down: the first rule that matches a connection sends it to its target and the rest are skipped."
+msgstr "قوانین مسیریابی دست‌ساز حالت پیشرفته. قوانین از بالا به پایین اجرا می‌شوند: اولین قانونی که با یک اتصال بخواند آن را به مقصدش می‌فرستد و بقیه رد می‌شوند."
+
+msgid "No. A rule is one more line in the same routing section the core already reads, and the tests in the header ask the real binary to check it before anything reaches the server."
+msgstr "نه. قانون یک خط بیشتر در همان بخش مسیریابی است که هسته از قبل می‌خواند، و تست‌های بالای صفحه از خود باینری واقعی می‌خواهند قبل از رسیدن هر چیزی به سرور بررسی‌اش کند."
+
+msgid "Move up"
+msgstr "بالا بردن"
+
+msgid "Move down"
+msgstr "پایین بردن"
+
+msgid "No hand built rule yet. The cores route the traffic fine without one; write the first when a connection needs its own exit."
+msgstr "هنوز قانون دست‌سازی نیست. هسته‌ها بدون آن هم ترافیک را خوب مسیریابی می‌کنند؛ اولین را وقتی بنویس که یک اتصال خروجی خودش را بخواهد."
+
+msgid "A hand built rule decides which connection takes which exit. The cores match from the top down, so order matters."
+msgstr "قانون دست‌ساز تعیین می‌کند کدام اتصال از کدام خروجی برود. هسته‌ها از بالا به پایین تطبیق می‌دهند، پس ترتیب مهم است."
+
+msgid "First match wins — keep the narrow rules on top"
+msgstr "اولین تطبیق برنده است — قوانین باریک‌تر را بالا نگه دار"
+
+msgid "For example: Iran direct, AI detour"
+msgstr "مثلاً: ایران مستقیم، هوش مصنوعی از مسیر انحرافی"
+
+msgid "Target"
+msgstr "مقصد"
+
+msgid "What it matches"
+msgstr "چه چیزی را تطبیق می‌دهد"
+
+msgid "One per line. Prefixes like geosite: and domain: are welcome."
+msgstr "هر خط یکی. پیشوندهایی مثل geosite: و domain: هم پذیرفته می‌شوند."
+
+msgid "Ports"
+msgstr "پورت‌ها"
+
+msgid "Inbound tags"
+msgstr "تگ اینباندها"
+
+msgid "Edit Rule"
+msgstr "ویرایش قانون"
+
+msgid "Delete this rule?"
+msgstr "این قانون حذف شود؟"
+
+msgid "The core is checking the routing…"
+msgstr "هسته در حال بررسی مسیریابی است…"
+
+msgid "Every inbound you build here serves all panel users: each user is a client of it and its links appear in their subscription. Saving restarts that core for about a second."
+msgstr "هر اینباندی که اینجا می‌سازید برای همهٔ کاربران پنل است: هر کاربر به آن وصل می‌شود و کانفیگ‌هایش در لینک اشتراک او نمایش داده می‌شود. ذخیره کردن، هستهٔ مربوطه را حدود یک ثانیه ری‌استارت می‌کند."
+
+msgid "An outbound is an exit server. Traffic reaches it only through the routing rules, and the live test below checks it through the tunnel itself."
+msgstr "اوتباند یعنی سرور خروجی. ترافیک فقط از طریق قوانین مسیریابی به آن می‌رسد و دکمهٔ تست زندهٔ پایین، خود اوتباند را از داخل تونل آزمایش می‌کند."
+
+msgid "Rules send traffic to the outbound you choose. They are checked from top to bottom, and the first match wins."
+msgstr "قوانین، ترافیک را به اوتباندی که انتخاب کرده‌اید می‌فرستند. قوانین از بالا به پایین بررسی می‌شوند و اولین قانونی که مطابقت کند اعمال می‌شود."
+
+msgid "Build a config by hand: pick the protocol, transport and security."
+msgstr "کانفیگ را دستی بساز: پروتکل، بستر و امنیت را انتخاب کن."
+
+msgid "Test it before saving"
+msgstr "قبل از ذخیره تستش کن"
+
+msgid "Upload Mbps"
+msgstr "آپلود (Mbps)"
+
+msgid "Download Mbps"
+msgstr "دانلود (Mbps)"
+
+msgid "Masquerade site"
+msgstr "سایت پوششی"
+
+msgid "Optional. A site shown to anyone who opens the port without the key. 0 Mbps leaves the bandwidth unset."
+msgstr "اختیاری. سایتی که به هر کس بدون کلید پورت را باز کند نشان داده می‌شود. مقدار ۰ یعنی محدودیت سرعت تعیین نشود."
+
+msgid "Auth timeout"
+msgstr "مهلت احراز هویت"
+
+msgid "Heartbeat"
+msgstr "ضربان اتصال"
+
+msgid "Zero RTT"
+msgstr "Zero RTT"
+
+msgid "Faster reconnect. Off is safer."
+msgstr "اتصال دوباره سریع‌تر. خاموش امن‌تر است."
+
+msgid "Strict mode"
+msgstr "حالت سخت‌گیرانه"
+
+msgid "Rejects clients that do not match the handshake site."
+msgstr "کلاینت‌هایی که با سایت هندشیک نمی‌خوانند را رد می‌کند."
+
+msgid "Idle check interval"
+msgstr "بازهٔ بررسی بی‌کاری"
+
+msgid "Idle timeout"
+msgstr "مهلت بی‌کاری"
+
+msgid "Min idle sessions"
+msgstr "کمینهٔ نشست‌های بی‌کار"
+
+msgid "Durations are a number and a unit: 30s, 5m, 1h."
+msgstr "مدت زمان عدد و واحد است: 30s، 5m، 1h."
+
+msgid "WebSocket early data"
+msgstr "دادهٔ اولیهٔ WebSocket"
+
+msgid "0 turns it off. A number like 2080 lets the first bytes go with the handshake; clients also get it in the link."
+msgstr "۰ یعنی خاموش. عددی مثل 2080 باعث می‌شود بایت‌های اول همراه هندشیک بروند؛ کلاینت‌ها هم آن را در لینک می‌گیرند."
+
+msgid "VMess security"
+msgstr "امنیت VMess"
+
+msgid "Snell version"
+msgstr "نسخهٔ Snell"
+
+msgid "Snell, the protocol of Surge. Every user also has a key of their own, their user id."
+msgstr "Snell، پروتکل Surge. هر کاربر هم کلید مخصوص خودش (شناسهٔ کاربر) را دارد."
+
+msgid "Minimum TLS version"
+msgstr "کمینهٔ نسخهٔ TLS"
+
+msgid "Maximum TLS version"
+msgstr "بیشینهٔ نسخهٔ TLS"
+
+msgid "Route only"
+msgstr "فقط برای مسیریابی"
+
+msgid "The sniffed site is used for routing only and the connection keeps its own address."
+msgstr "سایت شناسایی‌شده فقط برای مسیریابی استفاده می‌شود و اتصال آدرس خودش را نگه می‌دارد."
+
+msgid "Metadata only"
+msgstr "فقط متادیتا"
+
+msgid "Only the domain and protocol are sniffed, the connection content is not read."
+msgstr "فقط دامنه و پروتکل شناسایی می‌شود و محتوای اتصال خوانده نمی‌شود."
+
+msgid "Fallbacks (JSON)"
+msgstr "Fallbacks (JSON)"
+
+msgid "Only VLESS or Trojan on TCP with TLS or REALITY. \"dest\" is another inbound tag (custom-2) or host:port; keys: name, path, alpn, dest, xver."
+msgstr "فقط VLESS یا Trojan روی TCP با TLS یا REALITY. «dest» تگ اینباند دیگر (custom-2) یا host:port است؛ کلیدها: name، path، alpn، dest، xver."
+
+msgid "WebSocket early data is a number from 0 to 65536."
+msgstr "دادهٔ اولیهٔ WebSocket عددی از ۰ تا ۶۵۵۳۶ است."
+
+msgid "The minimum TLS version cannot be higher than the maximum."
+msgstr "کمینهٔ نسخهٔ TLS نمی‌تواند از بیشینه بالاتر باشد."
+
+msgid "Fallbacks are a JSON list."
+msgstr "Fallbacks یک لیست JSON است."
+
+msgid "Fallbacks work with VLESS or Trojan on TCP with TLS or REALITY."
+msgstr "Fallbacks فقط با VLESS یا Trojan روی TCP و با TLS یا REALITY کار می‌کند."
+
+msgid "The bandwidth is a number of Mbps from 0 to 100000."
+msgstr "پهنای باند عددی از ۰ تا ۱۰۰۰۰۰ مگابیت بر ثانیه است."
+
+msgid "A duration is a number and a unit, for example 3s or 10s."
+msgstr "مدت زمان عدد و واحد است، مثلاً 3s یا 10s."
+
+msgid "The idle session count is a number from 0 to 100."
+msgstr "تعداد نشست‌های بی‌کار عددی از ۰ تا ۱۰۰ است."
+
+msgid "Pick a ShadowTLS version from the list."
+msgstr "یک نسخهٔ ShadowTLS از لیست انتخاب کن."
+
+msgid "Pick a Snell version from the list."
+msgstr "یک نسخهٔ Snell از لیست انتخاب کن."
