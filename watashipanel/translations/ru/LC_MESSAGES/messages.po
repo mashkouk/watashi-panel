@@ -10873,3 +10873,11 @@ msgstr "Значение"
 
 msgid "Output"
 msgstr "Вывод"
+
+# watashi v12.3.101dev
+msgid "The core is not writing logs right now. Turn on the access log or set the log level to info in Settings and apply the changes to see the connections of this node."
+msgstr "Ядро сейчас не пишет журналы. Включите журнал доступа или установите уровень журнала info в настройках и примените изменения, чтобы видеть подключения этого узла."
+
+# watashi v12.3.101dev
+msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
+msgstr "Пока ни одна строка журнала ядра не упоминает этот узел. Вот последние строки ядра:"

@@ -15484,3 +15484,11 @@ msgstr "{from} تا {to} از {total}"
 
 msgid "Card payment"
 msgstr "پرداخت کارت‌به‌کارت"
+
+# watashi v12.3.101dev
+msgid "The core is not writing logs right now. Turn on the access log or set the log level to info in Settings and apply the changes to see the connections of this node."
+msgstr "هسته در این لحظه هیچ لاگی نمی‌نویسد. برای دیدن اتصال‌های این نود، لاگ دسترسی را در تنظیمات روشن کنید یا سطح لاگ را روی info بگذارید و تغییرات را اعمال کنید."
+
+# watashi v12.3.101dev
+msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
+msgstr "هنوز هیچ خطی از لاگ هسته به این نود اشاره نکرده. این‌ها تازه‌ترین خطوط هسته هستند:"

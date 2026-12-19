@@ -10155,3 +10155,11 @@ msgstr "值"
 
 msgid "Output"
 msgstr "输出"
+
+# watashi v12.3.101dev
+msgid "The core is not writing logs right now. Turn on the access log or set the log level to info in Settings and apply the changes to see the connections of this node."
+msgstr "核心当前没有写入日志。请在设置中开启访问日志或将日志级别设为 info，并应用更改，才能看到此节点的连接。"
+
+# watashi v12.3.101dev
+msgid "No line of the core log mentions this node yet. These are the newest lines of the core:"
+msgstr "核心日志中还没有提到此节点的行。以下是核心最新的日志行："

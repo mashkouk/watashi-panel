@@ -21,8 +21,10 @@ site and never gets it blocked.
 """
 import ipaddress
 import json
+import os
 import re
 import subprocess
+import threading
 import time
 
 from flask import render_template, request
@@ -46,6 +48,93 @@ WS_PRESETS = ('ir', 'google', 'ai', 'streaming', 'social', 'dev', 'tools')
 
 # watashi: the unit whose journal the WARP live log reads.
 WS_WARP_UNIT = 'watashi-warp.service'
+
+# watashi v12.3.101dev: the live log must stay cheap. Reading journalctl with
+# no time limit walks the whole journal when a unit has no entries; doing that
+# every poll while the modal is open starved the cores and dropped users. The
+# panel now reads the cores' own log files, asks the commander for a journal
+# window of a few minutes (journal access and sudo are root's), caches the
+# answer for a few seconds and runs at most one read per target at a time.
+WS_LIVE_FILES = (
+    ('watashi-xray', 'log/xray_access.log'),
+    ('watashi-singbox', 'log/singbox.log'),
+)
+WS_LIVE_CORE_UNITS = {'xray': 'watashi-xray.service', 'singbox': 'watashi-singbox.service'}
+WS_LIVE_BYTES = 262144
+WS_LIVE_TTL = 3.0
+WS_LIVE_LOCK = threading.Lock()
+WS_LIVE_LAST = {}
+WS_LIVE_RUNNING = set()
+
+
+def ws_live_root():
+    return os.environ.get('WATASHI_CONFIG_PATH') or '/opt/watashi-manager'
+
+
+def ws_log_tail(path, max_bytes=WS_LIVE_BYTES):
+    try:
+        size = os.path.getsize(path)
+        if size <= 0:
+            return []
+        with open(path, 'rb') as fh:
+            fh.seek(max(0, size - max_bytes))
+            raw = fh.read()
+    except OSError:
+        return []
+    rows = raw.decode('utf-8', 'replace').splitlines()
+    if size > max_bytes and rows:
+        rows = rows[1:]
+    return rows
+
+
+def ws_unit_journal(unit, lines):
+    """The last few minutes of one unit's journal. The commander runs the
+    bounded, low-priority journalctl as root; when it cannot be reached the
+    same bounded call is tried directly (fast fail when the panel user has no
+    journal access, never an unbounded scan). Returns (answered, lines)."""
+    from watashipanel.panel.run_commander import ws_commander_cmd
+    answered = False
+    try:
+        done = subprocess.run(
+            ws_commander_cmd('journal') + ['--unit', unit, '--lines', str(lines)],
+            capture_output=True, text=True, timeout=5)
+        out = (done.stdout or '').strip()
+        if out:
+            data = json.loads(out.splitlines()[-1])
+            if isinstance(data, dict) and data.get('ok'):
+                answered = True
+                return True, str(data.get('log') or '').splitlines()
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        pass
+    try:
+        done = subprocess.run(
+            ['nice', '-n', '19', 'journalctl', '-u', unit, '--since=-3min',
+             '-n', str(lines), '--no-pager', '-o', 'short-iso'],
+            capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return answered, []
+    return answered, (done.stdout or '').splitlines()
+
+
+def ws_live_build(key, build):
+    """One read per target, shared for a few seconds: overlapping polls get
+    the last answer instead of each starting another read."""
+    now = time.monotonic()
+    with WS_LIVE_LOCK:
+        hit = WS_LIVE_LAST.get(key)
+        if hit and now - hit[0] < WS_LIVE_TTL:
+            return hit[1]
+        if key in WS_LIVE_RUNNING:
+            return hit[1] if hit else {'ok': True, 'log': '', 'busy': True}
+        WS_LIVE_RUNNING.add(key)
+    try:
+        payload = build()
+    finally:
+        with WS_LIVE_LOCK:
+            WS_LIVE_RUNNING.discard(key)
+    with WS_LIVE_LOCK:
+        WS_LIVE_LAST[key] = (time.monotonic(), payload)
+    return payload
 
 # watashi v12.3.77dev: the sites inside every group, exposed so the admin can
 # untick parts of a group. 'geo' entries are geosite rule-set names (they ride
@@ -963,30 +1052,26 @@ class NodesAdmin(FlaskView):
     @route('warp-log', methods=['GET'])
     def warp_log(self):
         """The last lines of the WARP engine's journal. The live log modal
-        polls this every couple of seconds while it is open."""
+        polls this while it is open; the read is bounded to a few minutes,
+        runs at low priority and is cached so polls do not load the server."""
         raw = str(request.args.get('lines') or '')
         lines = int(raw) if raw.isdigit() else 120
         lines = max(20, min(lines, 400))
-        text = ''
-        for how in (['sudo', '-n', 'journalctl'], ['journalctl']):
-            try:
-                done = subprocess.run(
-                    how + ['-u', WS_WARP_UNIT, '-n', str(lines), '--no-pager'],
-                    capture_output=True, text=True, timeout=10)
-            except (OSError, subprocess.TimeoutExpired):
-                continue
-            if (done.stdout or '').strip():
-                text = done.stdout.strip()
-                break
-        return self._json({'ok': True, 'log': text})
+
+        def build():
+            _, rows = ws_unit_journal(WS_WARP_UNIT, lines)
+            return {'ok': True, 'log': '\n'.join(rows[-lines:])[-12000:]}
+        return self._json(ws_live_build('warp:%d' % lines, build))
 
     @route('wg-node/log', methods=['GET'])
     def wg_node_log(self):
-        """The live journal of the core that carries this node. A WireGuard
-        node has no service of its own: xray and sing-box hold the wireguard
-        outbound/endpoint and their journal is where its handshakes and errors
-        show up. Lines that mention this node are shown when there are any;
-        otherwise the newest lines of the core journal are returned."""
+        """The live connection log of this node. A WireGuard node has no
+        service of its own: xray and sing-box hold the wireguard
+        outbound/endpoint and write its connections to their access log file
+        (when access logging is on) and, at a verbose level, to their journal.
+        The files are read directly; the journal is only asked the bounded
+        last few minutes. Lines that mention this node are shown when there
+        are any; otherwise the newest core lines and a hint are returned."""
         name = str(request.args.get('name') or '').strip()
         row = ws_node_by_name(name) if name else None
         if row is None:
@@ -994,33 +1079,46 @@ class NodesAdmin(FlaskView):
         raw = str(request.args.get('lines') or '')
         lines = int(raw) if raw.isdigit() else 160
         lines = max(20, min(lines, 400))
-        tags = [row.tag_name, row.tag_name.removeprefix(WS_NODE_PREFIX)]
-        if row.address:
-            tags.append(str(row.address))
-        tags = [t for t in tags if t]
-        matched, fallback = [], []
-        for unit in ('watashi-xray', 'watashi-singbox'):
-            text = ''
-            for how in (['sudo', '-n', 'journalctl'], ['journalctl']):
-                try:
-                    done = subprocess.run(
-                        how + ['-u', unit, '-n', str(lines), '--no-pager', '-o', 'short-iso'],
-                        capture_output=True, text=True, timeout=10)
-                except (OSError, subprocess.TimeoutExpired):
-                    continue
-                if (done.stdout or '').strip():
-                    text = done.stdout.strip()
-                    break
-            if not text:
-                continue
-            unit_lines = text.splitlines()
-            hits = [line for line in unit_lines if any(tag in line for tag in tags)]
-            if hits:
-                matched.extend(hits)
-            elif not fallback:
-                fallback = unit_lines
-        log = '\n'.join((matched or fallback)[-lines:])
-        return self._json({'ok': True, 'log': log[-12000:]})
+
+        def build():
+            tags = [row.tag_name, 'custom-out-' + row.tag_name,
+                    row.tag_name.removeprefix(WS_NODE_PREFIX)]
+            if row.address:
+                tags.append(str(row.address))
+            tags = [t for t in tags if t]
+            core = str(hconfig(ConfigEnum.core_type) or 'xray').lower()
+            unit = WS_LIVE_CORE_UNITS.get(core, WS_LIVE_CORE_UNITS['xray'])
+            root = ws_live_root()
+            sources = []
+            for unit_name, rel in WS_LIVE_FILES:
+                rows = ws_log_tail(os.path.join(root, rel))
+                if rows:
+                    sources.append((unit_name, rows))
+
+            def scan(pairs):
+                hits, rest = [], []
+                for _, rows in pairs:
+                    got = [line for line in rows if any(tag in line for tag in tags)]
+                    if got:
+                        hits.extend(got)
+                    elif not rest:
+                        rest = rows
+                return hits, rest
+
+            matched, fallback = scan(sources)
+            if not matched:
+                _, jrows = ws_unit_journal(unit, lines)
+                if jrows:
+                    sources.append((unit, jrows))
+                    matched, fallback = scan(sources)
+            hint = ''
+            if not sources:
+                hint = 'logging_off'
+            elif not matched:
+                hint = 'no_match'
+            return {'ok': True, 'log': '\n'.join((matched or fallback)[-lines:])[-12000:],
+                    'match': bool(matched), 'hint': hint}
+        return self._json(ws_live_build('wg:' + row.tag_name + ':%d' % lines, build))
 
     @route('wg-node/routing', methods=['POST'])
     def wg_node_routing(self):
