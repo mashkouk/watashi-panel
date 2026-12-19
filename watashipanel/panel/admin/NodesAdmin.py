@@ -530,18 +530,7 @@ class NodesAdmin(FlaskView):
         # watashi v12.3.81dev: each card carries the same small tiles the WARP
         # card has, so the figure comes from the node's cached geo lookup and
         # from the last probe; the page itself never waits on the network.
-        try:
-            nd_wg = []
-            for row in ws_node_rows():
-                geo = (row.opts or {}).get('geo') or {}
-                probe = (row.opts or {}).get('wg_probe') or {}
-                nd_wg.append(dict(tag_name=row.tag_name, address=row.address, port=row.port,
-                                  enable=row.enable, opts=row.opts, settings=row.opts,
-                                  loc=str(geo.get('loc') or ''), org=str(geo.get('org') or ''),
-                                  probe=dict(probe) if isinstance(probe, dict) else {},
-                                  node_settings=ws_node_settings(row)))
-        except Exception:
-            nd_wg = []
+        nd_wg = self._wg_card_rows()
         return render_template('nodes.html', node=node, node_error=error,
                                ws_may_write=self.ws_may_write(),
                                nd_presets=WS_PRESETS, nd_countries=WS_COUNTRIES,
@@ -550,6 +539,24 @@ class NodesAdmin(FlaskView):
                                nd_names=nd_names, nd_notes=nd_notes, nd_icons=nd_icons,
                                nd_wg_nodes=nd_wg,
                                nd_csrf=ws_form_token())
+
+    def _wg_card_rows(self):
+        # watashi v12.3.82dev: the rows the WireGuard card partial draws, both
+        # on the first page render and when the list is refreshed live.
+        try:
+            rows = []
+            for row in ws_node_rows():
+                geo = (row.opts or {}).get('geo') or {}
+                probe = (row.opts or {}).get('wg_probe') or {}
+                rows.append(dict(tag_name=row.tag_name, address=row.address, port=row.port,
+                                 enable=row.enable, opts=row.opts, settings=row.opts,
+                                 core=getattr(row, 'core', '') or '',
+                                 loc=str(geo.get('loc') or ''), org=str(geo.get('org') or ''),
+                                 probe=dict(probe) if isinstance(probe, dict) else {},
+                                 node_settings=ws_node_settings(row)))
+            return rows
+        except Exception:
+            return []
 
     def _json(self, payload, code=200):
         return app.response_class(json.dumps(payload), mimetype='application/json', status=code)
@@ -580,7 +587,8 @@ class NodesAdmin(FlaskView):
             item['node_settings'] = ws_node_settings(row)
             item['configs'] = len(ws_node_config_rows(row.tag_name.removeprefix(WS_NODE_PREFIX)))
             rows.append(item)
-        return self._json({'ok': True, 'rows': rows})
+        cards = render_template('_wg_cards.html', nd_wg_nodes=self._wg_card_rows())
+        return self._json({'ok': True, 'rows': rows, 'cards': cards})
 
     @route('wg-node/geo', methods=['GET'])
     def wg_node_geo(self):
@@ -916,6 +924,11 @@ class NodesAdmin(FlaskView):
         if not result.get('ok'):
             return self._json({'ok': False, 'log': str(result.get('log') or '') or _(
                 'The speed test got no answer through this node. Is the node on?')})
+        if result.get('mbps') is None:
+            return self._json({'ok': True, 'ping_ms': result.get('latency_ms'), 'mbps': None,
+                               'exit_ip': result.get('exit_ip'), 'log': _(
+                                   'Ping %(ms)s ms through this node; the download rate could not be read.',
+                                   ms=result.get('latency_ms'))})
         return self._json({'ok': True, 'ping_ms': result.get('latency_ms'), 'mbps': result.get('mbps'),
                            'exit_ip': result.get('exit_ip'), 'log': _(
                                'Ping %(ms)s ms, download %(mb)s Mbit/s through this node.',
@@ -969,21 +982,44 @@ class NodesAdmin(FlaskView):
 
     @route('wg-node/log', methods=['GET'])
     def wg_node_log(self):
-        """The last node job's log, for the live log modal of a node card.
-
-        The commander writes one job file per action; its last line carries the
-        text the job printed, which is what a WireGuard node has instead of a
-        service journal.
-        """
-        log = ''
-        ok, text = ws_ask('job')
-        if ok:
-            lines = [x for x in (text or '').splitlines() if x.strip().startswith('{')]
-            try:
-                data = json.loads(lines[-1]) if lines else {}
-            except ValueError:
-                data = {}
-            log = str(data.get('log') or '').strip() or (text or '').strip()
+        """The live journal of the core that carries this node. A WireGuard
+        node has no service of its own: xray and sing-box hold the wireguard
+        outbound/endpoint and their journal is where its handshakes and errors
+        show up. Lines that mention this node are shown when there are any;
+        otherwise the newest lines of the core journal are returned."""
+        name = str(request.args.get('name') or '').strip()
+        row = ws_node_by_name(name) if name else None
+        if row is None:
+            return self._json({'ok': False, 'log': _('This node does not exist.')}, 404)
+        raw = str(request.args.get('lines') or '')
+        lines = int(raw) if raw.isdigit() else 160
+        lines = max(20, min(lines, 400))
+        tags = [row.tag_name, row.tag_name.removeprefix(WS_NODE_PREFIX)]
+        if row.address:
+            tags.append(str(row.address))
+        tags = [t for t in tags if t]
+        matched, fallback = [], []
+        for unit in ('watashi-xray', 'watashi-singbox'):
+            text = ''
+            for how in (['sudo', '-n', 'journalctl'], ['journalctl']):
+                try:
+                    done = subprocess.run(
+                        how + ['-u', unit, '-n', str(lines), '--no-pager', '-o', 'short-iso'],
+                        capture_output=True, text=True, timeout=10)
+                except (OSError, subprocess.TimeoutExpired):
+                    continue
+                if (done.stdout or '').strip():
+                    text = done.stdout.strip()
+                    break
+            if not text:
+                continue
+            unit_lines = text.splitlines()
+            hits = [line for line in unit_lines if any(tag in line for tag in tags)]
+            if hits:
+                matched.extend(hits)
+            elif not fallback:
+                fallback = unit_lines
+        log = '\n'.join((matched or fallback)[-lines:])
         return self._json({'ok': True, 'log': log[-12000:]})
 
     @route('wg-node/routing', methods=['POST'])

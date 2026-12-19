@@ -1,0 +1,86 @@
+{# watashi v12.3.82dev: one card per WireGuard node. This partial is rendered
+   inside nodes.html and again by the wg-node/list endpoint so a saved or
+   deleted node appears on the page at once, without a reload. #}
+{% for w in nd_wg_nodes %}
+{% set wn = w.tag_name.removeprefix('wg-node-') %}
+{# watashi v12.3.81dev: a node card reads exactly like the WARP card —
+   the same entrance animation, the same amber card when the last probe
+   got no answer, the same badge wording. #}
+{% set wdead = w.enable and w.probe and w.probe.get('ok') is sameas false %}
+<div class="nd-card nd-wg-card animated-item delay-{{ 2 + loop.index0 % 4 }}{% if w.enable and not wdead %} nd-up{% elif wdead %} nd-warn{% endif %}" data-node="{{ wn }}">
+    <div class="nd-beam"></div>
+    <div class="nd-card-body">
+        <div class="nd-card-head">
+            <div class="nd-id">
+                <span class="nd-mark" style="background: linear-gradient(140deg, #f59e0bCC, #ef4444CC);"><i class="fa-solid fa-shield-halved"></i></span>
+                <div class="nd-name-group">
+                    <div class="nd-name nd-ltr">{{ wn }}</div>
+                    <div class="nd-sub">{{ _('A real wireguard exit from a pasted conf; the inbounds can pick it.') }}</div>
+                </div>
+            </div>
+            <div class="nd-head-side">
+                <span class="nd-badge{% if wdead %} warn{% elif w.enable %} up{% else %} down{% endif %} nd-wg-badge"><span class="nd-dot"></span>
+                    <span class="nd-wg-badge-word">{{ _('Not answering') if wdead else (_('Working') if w.enable else _('Off')) }}</span></span>
+                <label class="toggle-switch" title="{{ _('Send traffic through this node') }}">
+                    <input type="checkbox" data-wg-toggle="1" data-node="{{ wn }}" onchange="ndWgPower('{{ wn }}', this.checked)"{% if w.enable %} checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+        <div class="nd-path">
+            <div class="nd-hop">
+                <span class="nd-hop-k">{{ _('Endpoint') }}</span>
+                <span class="nd-hop-v nd-ltr">{{ w.address }}:{{ w.port }}</span>
+            </div>
+            <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
+            <div class="nd-hop nd-hop-node">
+                <span class="nd-hop-k">{{ _('Tunnel address') }}</span>
+                <span class="nd-hop-v nd-ltr">{{ (w.opts.get('local_ips') or ['-'])|join(', ') }}</span>
+            </div>
+            <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
+            <div class="nd-hop">
+                <span class="nd-hop-k">{{ _('Exit') }}</span>
+                <span class="nd-hop-v nd-ltr">{{ w.address }}</span>
+            </div>
+        </div>
+        <div class="nd-tiles">
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-earth-americas"></i> {{ _('Where it comes out') }}</span>
+                <span class="nd-tile-v nd-ltr nd-geo-loc" data-geo-node="{{ wn }}">{{ w.loc or '-' }}</span>
+            </div>
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-building"></i> {{ _('Provider') }}</span>
+                <span class="nd-tile-v nd-ltr nd-geo-org" data-geo-node="{{ wn }}">{{ w.org or '-' }}</span>
+            </div>
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-route"></i> {{ _('Routing') }}</span>
+                <span class="nd-tile-v nd-wg-route-say">{{ _('Off') }}</span>
+            </div>
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-microchip"></i> {{ _('Engine') }}</span>
+                <span class="nd-tile-v nd-ltr">{{ w.core or '-' }}</span>
+            </div>
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-plug-circle-check"></i> {{ _('Service') }}</span>
+                <span class="nd-tile-v nd-wg-service">{{ _('Not answering') if wdead else (_('Working') if w.enable else _('Off')) }}</span>
+            </div>
+            <div class="nd-tile">
+                <span class="nd-tile-k"><i class="fa-solid fa-diagram-project"></i> {{ _('Behind this node') }}</span>
+                <span class="nd-tile-v">0</span>
+            </div>
+        </div>
+        <div class="nd-job" style="display: none;">
+            <i class="fa-solid fa-circle-notch nd-spin"></i>
+            <span class="nd-job-say nd-ltr"></span>
+        </div>
+        <div class="nd-acts">
+            <button type="button" class="nd-act ip" onclick="ndWgAct('{{ wn }}', 'ip')"><i class="fa-solid fa-arrows-rotate"></i> {{ _('Change IP') }}</button>
+            <button type="button" class="nd-act route" onclick="ndWgAct('{{ wn }}', 'route')"><i class="fa-solid fa-route"></i> {{ _('What goes through') }}</button>
+            <button type="button" class="nd-act conf" onclick="ndWgAct('{{ wn }}', 'conf')"><i class="fa-solid fa-sliders"></i> {{ _('Engine settings') }}</button>
+            <button type="button" class="nd-act speed" onclick="ndWgAct('{{ wn }}', 'speed')"><i class="fa-solid fa-gauge-high"></i> {{ _('Speed test') }}</button>
+            <button type="button" class="nd-act log" onclick="ndWgAct('{{ wn }}', 'live')"><i class="fa-solid fa-terminal"></i> {{ _('Live log') }}</button>
+            <button type="button" class="nd-act del" onclick="ndWgAct('{{ wn }}', 'del')"><i class="fa-solid fa-trash"></i> {{ _('Delete') }}</button>
+        </div>
+    </div>
+</div>
+{% endfor %}

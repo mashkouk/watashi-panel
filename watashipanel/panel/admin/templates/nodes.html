@@ -69,9 +69,13 @@
     @media (max-width: 1150px) { .nd-grid { grid-template-columns: 1fr; } }
     /* watashi v12.3.78dev: the two nodes share one row at the same shape, so
        the card inside is a touch tighter everywhere (padding, type, tiles). */
-    .nd-grid.nd-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    /* watashi v12.3.82dev: every card keeps its own height; one card changing
+       size (a message bar, a long name) never stretches the card next to it.
+       With only the WARP card the row is one full-width card. */
+    .nd-grid.nd-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     @media (max-width: 1150px) { .nd-grid.nd-duo { grid-template-columns: 1fr; } }
-    .nd-duo > .nd-card { height: 100%; }
+    .nd-grid.nd-duo.nd-solo { grid-template-columns: minmax(0, 1fr); }
+    .nd-wg-list { display: contents; }
     .nd-duo .nd-card-body { display: flex; flex-direction: column; gap: 9px; padding: 13px 14px; }
     .nd-duo .nd-mark { width: 34px; height: 34px; border-radius: 11px; font-size: 14px; }
     .nd-duo .nd-name { font-size: 14px; }
@@ -386,7 +390,7 @@
         </form>
     </div>
 
-    <div class="nd-grid nd-duo">
+    <div class="nd-grid nd-duo{% if not nd_wg_nodes %} nd-solo{% endif %}" id="ndGrid">
         <div class="nd-card animated-item delay-2{% if nd.working %} nd-up{% elif nd.on %} nd-warn{% endif %}" id="ndCard">
             <div class="nd-beam"></div>
             <div class="nd-card-body">
@@ -496,111 +500,12 @@
             </div>
         </div>
 
-        {# watashi: one card per WireGuard node, the same shape and the same six
-           actions as the WARP card. There is no picker row any more: the card
-           itself is the node, so the actions never have to guess a target. #}
-        {% for w in nd_wg_nodes %}
-        {% set wn = w.tag_name.removeprefix('wg-node-') %}
-        {# watashi v12.3.81dev: a node card reads exactly like the WARP card —
-           the same entrance animation, the same amber card when the last probe
-           got no answer, the same badge wording. #}
-        {% set wdead = w.enable and w.probe and w.probe.get('ok') is sameas false %}
-        <div class="nd-card nd-wg-card animated-item delay-{{ 2 + loop.index0 % 4 }}{% if w.enable and not wdead %} nd-up{% elif wdead %} nd-warn{% endif %}" data-node="{{ wn }}">
-            <div class="nd-beam"></div>
-            <div class="nd-card-body">
-                <div class="nd-card-head">
-                    <div class="nd-id">
-                        <span class="nd-mark" style="background: linear-gradient(140deg, #f59e0bCC, #ef4444CC);"><i class="fa-solid fa-shield-halved"></i></span>
-                        <div class="nd-name-group">
-                            <div class="nd-name nd-ltr">{{ wn }}</div>
-                            <div class="nd-sub">{{ _('A real wireguard exit from a pasted conf; the inbounds can pick it.') }}</div>
-                        </div>
-                    </div>
-                    <div class="nd-head-side">
-                        <span class="nd-badge{% if wdead %} warn{% elif w.enable %} up{% else %} down{% endif %} nd-wg-badge"><span class="nd-dot"></span>
-                            <span class="nd-wg-badge-word">{{ _('Not answering') if wdead else (_('Working') if w.enable else _('Off')) }}</span></span>
-                        <label class="toggle-switch" title="{{ _('Send traffic through this node') }}">
-                            <input type="checkbox" data-wg-toggle="1" data-node="{{ wn }}" onchange="ndWgPower('{{ wn }}', this.checked)"{% if w.enable %} checked{% endif %}>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                </div>
-                <div class="nd-path">
-                    <div class="nd-hop">
-                        <span class="nd-hop-k">{{ _('Endpoint') }}</span>
-                        <span class="nd-hop-v nd-ltr">{{ w.address }}:{{ w.port }}</span>
-                    </div>
-                    <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
-                    <div class="nd-hop nd-hop-node">
-                        <span class="nd-hop-k">{{ _('Tunnel address') }}</span>
-                        <span class="nd-hop-v nd-ltr">{{ (w.opts.get('local_ips') or ['-'])|join(', ') }}</span>
-                    </div>
-                    <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
-                    <div class="nd-hop">
-                        <span class="nd-hop-k">{{ _('Exit') }}</span>
-                        <span class="nd-hop-v nd-ltr">{{ w.address }}</span>
-                    </div>
-                </div>
-                <div class="nd-tiles">
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-earth-americas"></i> {{ _('Where it comes out') }}</span>
-                        <span class="nd-tile-v nd-ltr nd-geo-loc" data-geo-node="{{ wn }}">{{ w.loc or '-' }}</span>
-                    </div>
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-building"></i> {{ _('Provider') }}</span>
-                        <span class="nd-tile-v nd-ltr nd-geo-org" data-geo-node="{{ wn }}">{{ w.org or '-' }}</span>
-                    </div>
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-route"></i> {{ _('Routing') }}</span>
-                        <span class="nd-tile-v nd-wg-route-say">{{ _('Off') }}</span>
-                    </div>
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-microchip"></i> {{ _('Engine') }}</span>
-                        <span class="nd-tile-v nd-ltr">{{ w.core or '-' }}</span>
-                    </div>
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-plug-circle-check"></i> {{ _('Service') }}</span>
-                        <span class="nd-tile-v nd-wg-service">{{ _('Not answering') if wdead else (_('Working') if w.enable else _('Off')) }}</span>
-                    </div>
-                    <div class="nd-tile">
-                        <span class="nd-tile-k"><i class="fa-solid fa-diagram-project"></i> {{ _('Behind this node') }}</span>
-                        <span class="nd-tile-v">0</span>
-                    </div>
-                </div>
-                <div class="nd-job" style="display: none;">
-                    <i class="fa-solid fa-circle-notch nd-spin"></i>
-                    <span class="nd-job-say nd-ltr"></span>
-                </div>
-                <div class="nd-acts">
-                    <button type="button" class="nd-act ip" onclick="ndWgAct('{{ wn }}', 'ip')"><i class="fa-solid fa-arrows-rotate"></i> {{ _('Change IP') }}</button>
-                    <button type="button" class="nd-act route" onclick="ndWgAct('{{ wn }}', 'route')"><i class="fa-solid fa-route"></i> {{ _('What goes through') }}</button>
-                    <button type="button" class="nd-act conf" onclick="ndWgAct('{{ wn }}', 'conf')"><i class="fa-solid fa-sliders"></i> {{ _('Engine settings') }}</button>
-                    <button type="button" class="nd-act speed" onclick="ndWgAct('{{ wn }}', 'speed')"><i class="fa-solid fa-gauge-high"></i> {{ _('Speed test') }}</button>
-                    <button type="button" class="nd-act log" onclick="ndWgAct('{{ wn }}', 'live')"><i class="fa-solid fa-terminal"></i> {{ _('Live log') }}</button>
-                    <button type="button" class="nd-act del" onclick="ndWgAct('{{ wn }}', 'del')"><i class="fa-solid fa-trash"></i> {{ _('Delete') }}</button>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
-        {% if not nd_wg_nodes %}
-        <div class="nd-card animated-item delay-3" id="ndWgCard">
-            <div class="nd-beam"></div>
-            <div class="nd-card-body">
-                <div class="nd-card-head">
-                    <div class="nd-id">
-                        <span class="nd-mark" style="background: linear-gradient(140deg, #f59e0bCC, #ef4444CC);"><i class="fa-solid fa-shield-halved"></i></span>
-                        <div class="nd-name-group">
-                            <div class="nd-name">WireGuard</div>
-                            <div class="nd-sub">{{ _('No WireGuard node yet. Add one and each node gets its own card.') }}</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="nd-acts">
-                    <button type="button" class="nd-act ip" onclick="ndWgOpen()"><i class="fa-solid fa-plus"></i> {{ _('Add node') }}</button>
-                </div>
-            </div>
-        </div>
-        {% endif %}
+        {# watashi v12.3.82dev: one card per WireGuard node, the same shape and
+           the same six actions as the WARP card. The empty placeholder card is
+           gone: with no node there is only the WARP card, and the add button
+           at the top of the page makes the first node card. The list is
+           re-rendered by the server after every save or delete. #}
+        <div class="nd-wg-list" id="ndWgCards">{% include '_wg_cards.html' %}</div>
     </div>
 
     <div class="modal-overlay" id="ndWgModal">
@@ -1162,6 +1067,12 @@
         var inFlight = null;
         var ticks = 0;
         var jobSince = state.busy ? Date.now() : 0;
+        // watashi v12.3.82dev: the job line is temporary. It shows while the
+        // work runs and for a few seconds after it ends, then goes away so a
+        // finished message never sits on the card forever.
+        var jobHideTimer = null;
+        var jobDoneLine = '';
+        var JOB_LINE_MS = 8000;
 
         function byId(id) { return document.getElementById(id); }
         function qa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
@@ -1295,11 +1206,28 @@
             var job = byId('ndJob');
             job.classList.toggle('nd-busy', !!node.busy);
             if (node.job_log) { lastLog = node.job_log; }
-            {# watashi: the line is for the seconds a job runs and for the last
-               job's answer; a node nobody touched says nothing. #}
+            {# watashi v12.3.82dev: the line is for the seconds a job runs and
+               for a short while after it ends; then it goes away, so the card
+               never keeps a finished message forever. #}
             var jobLine = node.busy ? (node.job_log || TXT.busy) : (node.job_log || '');
+            if (node.busy) {
+                if (jobHideTimer) { window.clearTimeout(jobHideTimer); jobHideTimer = null; }
+                jobDoneLine = '';
+            } else if (jobLine && jobLine === jobDoneLine) {
+                jobLine = '';
+            }
+            if (jobHideTimer) { window.clearTimeout(jobHideTimer); jobHideTimer = null; }
             byId('ndJobSay').textContent = jobLine;
             job.style.display = jobLine ? '' : 'none';
+            if (!node.busy && jobLine) {
+                var shownLine = jobLine;
+                jobHideTimer = window.setTimeout(function () {
+                    jobHideTimer = null;
+                    jobDoneLine = shownLine;
+                    byId('ndJobSay').textContent = '';
+                    byId('ndJob').style.display = 'none';
+                }, JOB_LINE_MS);
+            }
             {# watashi v12.2.129.3: the card stays visibly at work for as long as
                the node says it is working, not only until the request returns. #}
             if (node.busy) {
@@ -2062,19 +1990,10 @@
             btn.disabled = false;
             if (data.ok) {
                 after(data);
-                // watashi v12.3.61dev: a new node stays open on its settings
-                // tab, so the roles, the domain and the configs come next
-                // without opening the card again.
-                if (!wgState.editing) {
-                    wgBy('ndWgOrig').value = body.name;
-                    wgBy('ndWgName').disabled = true;
-                    wgState.editing = body.name;
-                    wgLoad();
-                    ndWgTab('settings');
-                } else {
-                    window.ndHide('ndWgModal');
-                    wgLoad();
-                }
+                // watashi v12.3.82dev: saving a node closes its popup and the
+                // card list refreshes at once, so the new card is right there.
+                window.ndHide('ndWgModal');
+                wgLoad();
             } else {
                 wgSay(data.log || {{ _('The node could not be saved.') | tojson }});
             }
@@ -2088,15 +2007,32 @@
     wgState.active = null;
     wgState.settings = {};
 
+    // watashi v12.3.82dev: the line on a node card is temporary. It stays while
+    // the work runs and a few seconds after it ends, then it clears itself so
+    // no finished message sits on the card forever.
+    var wgBarTimers = {};
+    var WG_BAR_MS = 8000;
     window.ndWgBar = function (text, spinning, name) {
-        var card = wgCardOf(name || wgState.active);
+        var key = name || wgState.active;
+        var card = wgCardOf(key);
         if (!card) { return; }
         var bar = card.querySelector('.nd-job');
         var box = card.querySelector('.nd-job-say');
+        if (wgBarTimers[key]) { window.clearTimeout(wgBarTimers[key]); delete wgBarTimers[key]; }
         if (box) { box.textContent = text || ''; }
         if (bar) {
             bar.classList.toggle('nd-busy', !!spinning);
             bar.style.display = text || spinning ? '' : 'none';
+        }
+        if (!spinning && text) {
+            wgBarTimers[key] = window.setTimeout(function () {
+                delete wgBarTimers[key];
+                if (!card.isConnected) { return; }
+                var b = card.querySelector('.nd-job');
+                var s = card.querySelector('.nd-job-say');
+                if (s) { s.textContent = ''; }
+                if (b) { b.style.display = 'none'; }
+            }, WG_BAR_MS);
         }
     };
 
@@ -2160,7 +2096,10 @@
             body: JSON.stringify({ csrf_token: CSRF, name: name })
         }).then(function (r) { return r.json(); }).then(function (data) {
             if (!data.ok) { ndWgBar(data.log || TXT.failed, false, name); return; }
-            window.location.reload();
+            // watashi v12.3.82dev: the card goes away as soon as the node is
+            // removed; no reload needed. The apply notice comes from after().
+            after(data);
+            wgLoad();
         }).catch(function () { ndWgBar(TXT.failed, false, name); });
     };
 
@@ -2383,8 +2322,20 @@
                 settings: r.settings || r.opts || {},
                     };
                 });
+                // watashi v12.3.82dev: the server draws the cards again on every
+                // list refresh, so a saved or deleted node shows on the page at
+                // once — no apply, no reload. With no node only WARP is left and
+                // it takes the whole row.
+                if (typeof data.cards === 'string') {
+                    var box = document.getElementById('ndWgCards');
+                    if (box) { box.innerHTML = data.cards; }
+                    var grid = document.getElementById('ndGrid');
+                    if (grid) { grid.classList.toggle('nd-solo', wgState.nodes.length === 0); }
+                }
                 var keep = wgNodeOf(wgState.active) ? wgState.active : (wgState.nodes[0] ? wgState.nodes[0].name : null);
+                wgState.active = keep;
                 if (keep) { ndWgPick(keep); }
+                wgGeoLoad();
                 var modal = document.getElementById('ndWgModal');
                 if (modal && modal.classList.contains('show') && wgTab === 'settings') { ndWgSettingsFill(); }
             });
