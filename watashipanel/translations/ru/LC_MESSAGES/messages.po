@@ -11934,3 +11934,51 @@ msgstr "Выберите версию ShadowTLS из списка."
 
 msgid "Pick a Snell version from the list."
 msgstr "Выберите версию Snell из списка."
+
+msgid "Expires:"
+msgstr "Истекает:"
+
+msgid "Keys for scripts and external clients. Each key is shown once, when it is made."
+msgstr "Ключи для скриптов и внешних клиентов. Каждый ключ показывается один раз, при создании."
+
+msgid "Last used:"
+msgstr "Последнее использование:"
+
+msgid "No expiry"
+msgstr "Без срока"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts."
+msgstr "Чтение разрешает GET-запросы, Запись — остальные. Если ни одна категория доступа не отмечена, ключ работает со всеми API, доступными его создателю; отметьте категории, чтобы ограничить ключ этими разделами."
+
+msgid "Resume"
+msgstr "Продолжить"
+
+msgid "Revoke"
+msgstr "Отозвать"
+
+msgid "Pick read or write for this key."
+msgstr "Выберите чтение или запись для этого ключа."
+
+msgid "Expiry must be between 0 and %(max)s days (0 means never)."
+msgstr "Срок действия должен быть от 0 до %(max)s дней (0 — бессрочно)."
+
+msgid "Days to expiry (0 = never)"
+msgstr "Дней до истечения (0 = бессрочно)"
+
+msgid "Messages"
+msgstr "Сообщения"
+
+msgid "Tunnels"
+msgstr "Туннели"
+
+msgid "API keys"
+msgstr "API-ключи"
+
+msgid "From the panel settings"
+msgstr "Из настроек панели"
+
+msgid "Enter the database settings manually"
+msgstr "Ввести настройки базы данных вручную"

@@ -81,6 +81,10 @@ WS_ENDPOINT_CAPS = (
     ('api_admin.AdminUserApi', 'admins'),
     ('api_admin.AdminUsersApi', 'admins'),
     ('api_admin.AdminLogApi', 'actions'),
+    ('api_admin.UpdateUserUsageApi', 'users'),
+    ('api_admin.AllConfigsApi', 'settings'),
+    ('api_panel.', 'dashboard'),
+    ('openapi.', 'dashboard'),
     # removing a node is server work, not dashboard work
     ('admin.Dashboard:remove_child', 'nodes'),    ('admin.Dashboard:', 'dashboard'),
     # the SPA shell, its bundles and its page fragments: anybody who may open

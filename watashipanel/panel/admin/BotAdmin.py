@@ -250,7 +250,7 @@ class BotAdmin(FlaskView):
         except Exception as err:
             logger.warning(f"watashi: bot install status failed: {err}")
             local = {'installed': False, 'dir': bot_install.DEFAULT_DIR, 'running': False, 'port': bot_install.DEFAULT_PORT}
-        return {'ok': True, 'local': local, 'state': bot_state()}
+        return {'ok': True, 'local': local, 'state': bot_state(), 'panel_db': bot_install.panel_db_settings()}
 
     @route('install', methods=['POST'])
     def install(self):

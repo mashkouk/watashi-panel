@@ -16110,3 +16110,51 @@ msgstr "یک نسخهٔ ShadowTLS از لیست انتخاب کن."
 
 msgid "Pick a Snell version from the list."
 msgstr "یک نسخهٔ Snell از لیست انتخاب کن."
+
+msgid "Expires:"
+msgstr "انقضا:"
+
+msgid "Keys for scripts and external clients. Each key is shown once, when it is made."
+msgstr "کلیدها برای اسکریپت‌ها و کلاینت‌های بیرونی. هر کلید فقط یک بار هنگام ساخت نمایش داده می‌شود."
+
+msgid "Last used:"
+msgstr "آخرین استفاده:"
+
+msgid "No expiry"
+msgstr "بدون انقضا"
+
+msgid "Pause"
+msgstr "توقف"
+
+msgid "Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts."
+msgstr "«خواندن» برای درخواست‌های GET و «نوشتن» برای بقیه است. اگر هیچ دسته‌ای را تیک نزنی، کلید روی همهٔ APIهایی که سازنده‌اش می‌تواند صدا بزند کار می‌کند؛ برای محدود کردن، دسته‌های دلخواه را تیک بزن."
+
+msgid "Resume"
+msgstr "ادامه"
+
+msgid "Revoke"
+msgstr "باطل کردن"
+
+msgid "Pick read or write for this key."
+msgstr "برای این کلید read یا write را انتخاب کن."
+
+msgid "Expiry must be between 0 and %(max)s days (0 means never)."
+msgstr "انقضا باید بین ۰ تا %(max)s روز باشد (۰ یعنی بدون انقضا)."
+
+msgid "Days to expiry (0 = never)"
+msgstr "روز تا انقضا (۰ = بدون انقضا)"
+
+msgid "Messages"
+msgstr "پیام‌ها"
+
+msgid "Tunnels"
+msgstr "تونل‌ها"
+
+msgid "API keys"
+msgstr "کلیدهای API"
+
+msgid "From the panel settings"
+msgstr "از تنظیمات پنل"
+
+msgid "Enter the database settings manually"
+msgstr "تنظیمات دیتابیس را دستی وارد کنید"

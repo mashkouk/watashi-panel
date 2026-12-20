@@ -10896,3 +10896,126 @@ msgstr "Pick a ShadowTLS version from the list."
 
 msgid "Pick a Snell version from the list."
 msgstr "Pick a Snell version from the list."
+
+msgid "A customer address"
+msgstr "A customer address"
+
+msgid "API"
+msgstr "API"
+
+msgid "Already filled in for this panel and this account."
+msgstr "Already filled in for this panel and this account."
+
+msgid "Base address"
+msgstr "Base address"
+
+msgid "Body fields"
+msgstr "Body fields"
+
+msgid "Copy the API key"
+msgstr "Copy the API key"
+
+msgid "Copy the command"
+msgstr "Copy the command"
+
+msgid "Expires:"
+msgstr "Expires:"
+
+msgid "Field"
+msgstr "Field"
+
+msgid "How a call is signed"
+msgstr "How a call is signed"
+
+msgid "Keys for scripts and external clients. Each key is shown once, when it is made."
+msgstr "Keys for scripts and external clients. Each key is shown once, when it is made."
+
+msgid "Kind"
+msgstr "Kind"
+
+msgid "Last used:"
+msgstr "Last used:"
+
+msgid "No expiry"
+msgstr "No expiry"
+
+msgid "Nothing matches your search"
+msgstr "Nothing matches your search"
+
+msgid "Only what my key can call"
+msgstr "Only what my key can call"
+
+msgid "Parameter"
+msgstr "Parameter"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Raw OpenAPI"
+msgstr "Raw OpenAPI"
+
+msgid "Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts."
+msgstr "Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts."
+
+msgid "Resume"
+msgstr "Resume"
+
+msgid "Revoke"
+msgstr "Revoke"
+
+msgid "Search an address"
+msgstr "Search an address"
+
+msgid "Show the key"
+msgstr "Show the key"
+
+msgid "There are two ways, and the panel accepts both. A header works everywhere. Putting the uuid in the address works only for the customer calls and the subscription links, and it is what a client app uses."
+msgstr "There are two ways, and the panel accepts both. A header works everywhere. Putting the uuid in the address works only for the customer calls and the subscription links, and it is what a client app uses."
+
+msgid "What it does"
+msgstr "What it does"
+
+msgid "What the answers mean"
+msgstr "What the answers mean"
+
+msgid "Where"
+msgstr "Where"
+
+msgid "Your API key is the same secret as the address you sign in with. Whoever holds it can do everything you can do. Never put it in a page a customer can open, and never commit it to a repository."
+msgstr "Your API key is the same secret as the address you sign in with. Whoever holds it can do everything you can do. Never put it in a page a customer can open, and never commit it to a repository."
+
+msgid "Your API key"
+msgstr "Your API key"
+
+msgid "Your own details"
+msgstr "Your own details"
+
+msgid "Pick read or write for this key."
+msgstr "Pick read or write for this key."
+
+msgid "Expiry must be between 0 and %(max)s days (0 means never)."
+msgstr "Expiry must be between 0 and %(max)s days (0 means never)."
+
+msgid "Days to expiry (0 = never)"
+msgstr "Days to expiry (0 = never)"
+
+msgid "Messages"
+msgstr "Messages"
+
+msgid "Monitoring"
+msgstr "Monitoring"
+
+msgid "Tunnels"
+msgstr "Tunnels"
+
+msgid "API keys"
+msgstr "API keys"
+
+msgid "From the panel settings"
+msgstr "From the panel settings"
+
+msgid "Enter the database settings manually"
+msgstr "Enter the database settings manually"

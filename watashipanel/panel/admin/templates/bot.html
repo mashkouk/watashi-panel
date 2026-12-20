@@ -41,6 +41,9 @@
 	.bt-wrap .bt-field textarea, .bt-modal .bt-field textarea { resize: vertical; min-height: 90px; line-height: 1.8; }
 	.bt-wrap .bt-field textarea.bt-code, .bt-modal .bt-field textarea.bt-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 	.bt-hint { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+	.bt-field input:disabled { opacity: .6; cursor: not-allowed; }
+	.bt-dbauto { margin: 0 0 12px; }
+	.bt-dbauto input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: rgb(var(--ws-a-600)); cursor: pointer; }
 	.bt-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
 	.bt-acts.bt-acts-tight { margin-top: 0; }
 	.bt-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border-color); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-main); background: var(--bg-card); transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.1s ease; font-family: inherit; line-height: 1.4; }
@@ -179,11 +182,12 @@
 				<div class="bt-field"><label>{{ _('Public address of the bot') }}</label><input type="url" id="btPublicUrl" placeholder="https://bot.example.com" autocomplete="off" spellcheck="false"></div>
 				<div class="bt-field"><label>{{ _('Install path') }}</label><input type="text" id="btInstallDir" value="/opt/watashi-manager/watashi-bot" dir="ltr"></div>
 				<div class="bt-field"><label>{{ _('Web port') }}</label><input type="text" id="btWebPort" value="8089" dir="ltr"></div>
-				<div class="bt-field"><label>{{ _('MySQL host') }}</label><input type="text" id="btDbHost" value="localhost" dir="ltr"></div>
+				<div class="bt-field"><label>{{ _('MySQL host') }}</label><input type="text" id="btDbHost" value="localhost" dir="ltr" disabled></div>
 				<div class="bt-field"><label>{{ _('Database name') }}</label><input type="text" id="btDbName" value="watashibot" dir="ltr"></div>
-				<div class="bt-field"><label>{{ _('MySQL admin user') }}</label><input type="text" id="btDbUser" value="root" dir="ltr" autocomplete="off"></div>
-				<div class="bt-field"><label>{{ _('MySQL admin password') }}</label><input type="password" id="btDbPass" autocomplete="new-password"></div>
+				<div class="bt-field"><label>{{ _('MySQL admin user') }}</label><input type="text" id="btDbUser" value="root" dir="ltr" autocomplete="off" disabled></div>
+				<div class="bt-field"><label>{{ _('MySQL admin password') }}</label><input type="password" id="btDbPass" value="••••••••" autocomplete="new-password" disabled><span class="bt-hint" id="btDbHint">{{ _('From the panel settings') }}</span></div>
 			</div>
+			<label class="bt-check bt-dbauto"><input type="checkbox" id="btDbManual"> <span>{{ _('Enter the database settings manually') }}</span></label>
 			<div class="bt-acts">
 				<button type="button" class="bt-btn green" id="btInstallLocal"><i class="fa-solid fa-download"></i> {{ _('Install on this server') }}</button>
 				<button type="button" class="bt-btn danger bt-hidden" id="btUninstall"><i class="fa-solid fa-trash"></i> {{ _('Remove local install') }}</button>
@@ -1008,13 +1012,45 @@
 			p.classList.toggle('bt-hidden', p.id !== 'btPane-' + mode);
 		});
 	});
+	var btPanelDb = null;
+	function applyDbAuto() {
+		var manual = $('btDbManual').checked;
+		var auto = !manual && !!(btPanelDb && btPanelDb.has_pass);
+		$('btDbHost').disabled = auto;
+		$('btDbUser').disabled = auto;
+		$('btDbPass').disabled = auto;
+		if (auto) {
+			$('btDbHost').value = btPanelDb.host || 'localhost';
+			$('btDbUser').value = btPanelDb.user || '';
+			$('btDbPass').value = '••••••••';
+			$('btDbHint').textContent = {{ _('From the panel settings') | tojson }};
+		} else if (!manual) {
+			$('btDbHost').value = 'localhost';
+			$('btDbUser').value = 'root';
+			$('btDbPass').value = '';
+			$('btDbHint').textContent = '';
+		} else if ($('btDbPass').value === '••••••••') {
+			$('btDbPass').value = '';
+		}
+	}
+	$('btDbManual').addEventListener('change', applyDbAuto);
+	applyDbAuto();
 	$('btInstallLocal').addEventListener('click', function () {
 		var p = installCommon('bt');
+		var manual = $('btDbManual').checked;
+		var auto = !manual && !!(btPanelDb && btPanelDb.has_pass);
 		p.mode = 'local';
 		p.install_dir = $('btInstallDir').value.trim();
 		p.web_port = $('btWebPort').value.trim();
-		p.db_host = $('btDbHost').value.trim(); p.db_name = $('btDbName').value.trim();
-		p.db_user = $('btDbUser').value.trim(); p.db_pass = $('btDbPass').value;
+		p.db_name = $('btDbName').value.trim();
+		if (auto) {
+			p.db_auto = '1';
+		} else {
+			p.db_auto = '0';
+			p.db_host = $('btDbHost').value.trim();
+			p.db_user = $('btDbUser').value.trim();
+			p.db_pass = $('btDbPass').value;
+		}
 		runInstall('local', p, this, $('btLocalNote'));
 	});
 	$('btInstallSsh').addEventListener('click', function () {
@@ -2239,7 +2275,9 @@
 	});
 	get("{{ hurl_for('admin.BotAdmin:install_status') }}").then(function (r) {
 		if (r && r.local) { drawLocal(r.local, r.state); }
-	});
+		if (r && r.panel_db) { btPanelDb = r.panel_db; }
+		applyDbAuto();
+	}).catch(function () { applyDbAuto(); });
 	get("{{ hurl_for('admin.BotAdmin:state') }}").then(function (r) {
 		fillState(r && r.state ? r.state : r);
 	}).catch(function () {});

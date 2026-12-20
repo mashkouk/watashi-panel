@@ -2052,6 +2052,16 @@ def ws_ensure_routing_rule_table():
         logger.warning(f"watashi: the routing_rule table could not be checked ({problem})")
 
 
+def ws_ensure_adv_api_key_table():
+    """The advanced API keys, on a database that was installed before them."""
+    try:
+        from watashipanel.models.adv_api_key import AdvApiKey
+        AdvApiKey.__table__.create(db.engine, checkfirst=True)
+    except Exception as problem:
+        db.session.rollback()
+        logger.warning(f"watashi: the adv_api_key table could not be checked ({problem})")
+
+
 def ws_ensure_ws_setting_table():
     """watashi v12.3.80dev: the key/value store behind the advanced tools' user
     defaults. Same story as the tables above: made by create_all() only while an
@@ -2121,6 +2131,10 @@ def _ws_init_db():
         ws_ensure_routing_rule_table()
         # watashi v12.3.80dev: the defaults of the advanced tools.
         ws_ensure_ws_setting_table()
+        # watashi v12.3.41dev: the advanced API keys, same story as the tables
+        # above — a database that already carries the newest version number
+        # never gets a new table from create_all().
+        ws_ensure_adv_api_key_table()
         # watashi v12.3.64dev: the per-user daily usage snapshots the monitoring
         # modal's 7-day wave reads — same story as the three tables above.
         try:

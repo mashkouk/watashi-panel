@@ -108,7 +108,20 @@
 .ab-adv-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block-end:14px}
 .ab-adv-in{background:var(--surface-2,#161a24);color:var(--text,#e6e9f0);border:1px solid var(--border,#2a3040);border-radius:10px;padding:8px 10px;font-size:.82rem;min-width:150px}
 .ab-adv-days{width:76px;min-width:76px}
-.ab-adv-scope{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:var(--text-muted,#8b92a5);white-space:nowrap}
+.ab-adv-days-wrap{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-muted,#8b92a5);white-space:nowrap}
+.ab-adv-scope{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--text-muted,#8b92a5);white-space:nowrap;padding:4px 10px 4px 8px;border:1px solid var(--border,#2a3040);border-radius:999px;background:var(--surface-2,#161a24);cursor:pointer;user-select:none;transition:border-color .15s,color .15s,background .15s}
+html[dir="rtl"] .ab-adv-scope{padding:4px 8px 4px 10px}
+.ab-adv-scope:hover{border-color:var(--primary-purple,rgb(var(--ws-a-600)))}
+.ab-adv-scope:has(input:checked){color:var(--text,#e6e9f0);border-color:var(--primary-purple,rgb(var(--ws-a-600)));background:rgb(var(--ws-a-600) / .12)}
+.ab-adv-scope input[type="checkbox"],.ab-mine input[type="checkbox"]{-webkit-appearance:none;appearance:none;width:16px;height:16px;min-width:16px;margin:0;border:1.5px solid var(--border,#3a4256);border-radius:4px;background-color:var(--surface,#0f131c);background-repeat:no-repeat;background-position:center;background-size:11px;cursor:pointer;display:inline-block;vertical-align:middle;transition:background-color .15s,border-color .15s}
+.ab-adv-scope input[type="checkbox"]:hover,.ab-mine input[type="checkbox"]:hover{border-color:var(--primary-purple,rgb(var(--ws-a-600)))}
+.ab-adv-scope input[type="checkbox"]:checked,.ab-mine input[type="checkbox"]:checked{background-color:var(--primary-purple,rgb(var(--ws-a-600)));border-color:var(--primary-purple,rgb(var(--ws-a-600)));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.ab-adv-scope input[type="checkbox"]:focus-visible,.ab-mine input[type="checkbox"]:focus-visible{outline:2px solid var(--primary-purple,rgb(var(--ws-a-600)));outline-offset:2px}
+.ab-adv-hint{font-size:.76rem;line-height:1.8;color:var(--text-muted,#8b92a5);margin:-6px 0 12px}
+.ab-adv-when{display:inline-block;margin-inline-start:8px;color:var(--text,#e6e9f0)}
+.ab-adv-badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.7rem;margin-inline-start:6px;border:1px solid var(--border,#2a3040);color:var(--text-muted,#8b92a5)}
+.ab-adv-badge.expired{color:#f87171;border-color:rgba(248,113,113,.4)}
+.ab-adv-badge.paused{color:#fbbf24;border-color:rgba(251,191,36,.4)}
 .ab-adv-once{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);border-radius:10px;padding:10px;margin-block-end:12px}
 .ab-adv-list{display:flex;flex-direction:column;gap:8px}
 .ab-adv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border,#2a3040);border-radius:10px;padding:9px 11px}
@@ -165,19 +178,23 @@
 	<div class="ab-card" id="abAdvCard">
 		<div class="ab-card-h">
 			<h3><i class="fa-solid fa-key"></i>{{ _('Advanced API keys') }}</h3>
-			<small>{{ _('Scoped keys for the advanced pages. Each key is shown once, when it is made.') }}</small>
+			<small>{{ _('Keys for scripts and external clients. Each key is shown once, when it is made.') }}</small>
 		</div>
 		<div class="ab-card-b">
 			<div class="ab-adv-form">
 				<input type="text" id="abAdvName" class="ab-adv-in" maxlength="64" placeholder="{{ _('Key name') }}" />
-				<label class="ab-adv-scope"><input type="checkbox" value="read" checked /> {{ _('Read') }}</label>
-				<label class="ab-adv-scope"><input type="checkbox" value="write" /> {{ _('Write') }}</label>
-				<label class="ab-adv-scope"><input type="checkbox" value="users" /> {{ _('Users') }}</label>
-				<label class="ab-adv-scope"><input type="checkbox" value="configs" /> {{ _('Configs') }}</label>
-				<label class="ab-adv-scope"><input type="checkbox" value="outbounds" /> {{ _('Outbounds') }}</label>
-				<label class="ab-adv-scope"><input type="checkbox" value="routing" /> {{ _('Routing') }}</label>
-				<input type="number" id="abAdvDays" class="ab-adv-in ab-adv-days" min="0" value="0" title="{{ _('Days until it expires (0 = never)') }}" />
+				{% for key, label in adv_scopes %}
+				<label class="ab-adv-scope"><input type="checkbox" value="{{ key }}"{% if key == 'read' %} checked{% endif %} /> {{ _(label) }}</label>
+				{% endfor %}
+				<label class="ab-adv-days-wrap">
+					<input type="number" id="abAdvDays" class="ab-adv-in ab-adv-days" min="0" max="{{ adv_max_days or 3650 }}" value="0" />
+					<span>{{ _('Days to expiry (0 = never)') }}</span>
+				</label>
 				<button type="button" class="ab-btn ab-go" id="abAdvMake"><i class="fa-solid fa-plus"></i> {{ _('Create key') }}</button>
+			</div>
+			<div class="ab-adv-hint">
+				{{ _('Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts.') }}
+				<span id="abAdvWhen" class="ab-adv-when"></span>
 			</div>
 			<div id="abAdvOnce" class="ab-adv-once" hidden>
 				<code class="ab-mono" id="abAdvToken"></code>
@@ -441,7 +458,19 @@
 			revoke: {{ hurl_for('admin.AdvKeysAdmin:revoke') | tojson }},
 			toggle: {{ hurl_for('admin.AdvKeysAdmin:toggle') | tojson }},
 			csrf: {{ ws_layout_csrf() | tojson }},
-			done: {{ _('Done') | tojson }}
+			done: {{ _('Done') | tojson }},
+			pauseWord: {{ _('Pause') | tojson }},
+			resumeWord: {{ _('Resume') | tojson }},
+			revokeWord: {{ _('Revoke') | tojson }},
+			expiredWord: {{ _('Expired') | tojson }},
+			pausedWord: {{ _('Paused') | tojson }},
+			neverWord: {{ _('No expiry') | tojson }},
+			expiresWord: {{ _('Expires:') | tojson }},
+			lastUsedWord: {{ _('Last used:') | tojson }},
+			maxDays: {{ adv_max_days or 3650 }},
+			scopes: {
+				{% for key, label in adv_scopes %}{{ key | tojson }}: {{ _(label) | tojson }},{% endfor %}
+			}
 		};
 		var listEl = document.getElementById('abAdvList');
 		var onceEl = document.getElementById('abAdvOnce');
@@ -468,15 +497,41 @@
 				});
 			});
 		}
+		function fmtDate(v) {
+			if (!v) { return ''; }
+			var s = String(v);
+			if (!/[zZ]$|[+-]\d\d:?\d\d$/.test(s)) { s += 'Z'; }
+			var d = new Date(s);
+			if (isNaN(d.getTime())) { return String(v); }
+			try {
+				return d.toLocaleString(document.documentElement.lang || undefined, {
+					year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+				});
+			} catch (e) {
+				return d.toISOString().slice(0, 16).replace('T', ' ');
+			}
+		}
 		function rowHtml(k) {
-			var scopes = (k.scopes || []).join(', ') || '—';
-			return '<div class="ab-adv-row ' + (k.enable ? '' : 'off') + '">'
-				+ '<div><b>' + esc(k.name) + '</b> <code class="ab-mono">' + esc(k.prefix || '') + '</code><br>'
-				+ '<small>' + esc(scopes) + (k.last_used_at ? ' · ' + esc(k.last_used_at) : '') + '</small></div>'
-				+ '<span class="ab-adv-act">'
-				+ '<button type="button" class="ab-adv-btn" data-adv-toggle="' + k.id + '">' + (k.enable ? 'Pause' : 'Resume') + '</button>'
-				+ '<button type="button" class="ab-adv-btn bad" data-adv-revoke="' + k.id + '">Revoke</button>'
-				+ '</span></div>';
+			var scopes = (k.scopes || []).map(function (s) { return ADV.scopes[s] || s; }).join(', ') || '—';
+			var badges = '';
+			if (k.expired) {
+				badges += '<span class="ab-adv-badge expired">' + esc(ADV.expiredWord) + '</span>';
+			} else if (!k.enable) {
+				badges += '<span class="ab-adv-badge paused">' + esc(ADV.pausedWord) + '</span>';
+			}
+			var exp = k.expires_at ? (ADV.expiresWord + ' ' + fmtDate(k.expires_at)) : ADV.neverWord;
+			var used = k.last_used_at ? (' · ' + ADV.lastUsedWord + ' ' + fmtDate(k.last_used_at)) : '';
+			var act = '';
+			if (!k.expired) {
+				act += '<button type="button" class="ab-adv-btn" data-adv-toggle="' + k.id + '">'
+					+ esc(k.enable ? ADV.pauseWord : ADV.resumeWord) + '</button>';
+			}
+			act += '<button type="button" class="ab-adv-btn bad" data-adv-revoke="' + k.id + '">'
+				+ esc(ADV.revokeWord) + '</button>';
+			return '<div class="ab-adv-row ' + ((k.enable && !k.expired) ? '' : 'off') + '">'
+				+ '<div><b>' + esc(k.name) + '</b> <code class="ab-mono">' + esc(k.prefix || '') + '</code>' + badges + '<br>'
+				+ '<small>' + esc(scopes) + ' · ' + esc(exp) + esc(used) + '</small></div>'
+				+ '<span class="ab-adv-act">' + act + '</span></div>';
 		}
 		function esc(s) {
 			return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -492,19 +547,34 @@
 		}
 		function load() {
 			call(ADV.list).then(function (data) { paint(data.keys || []); })
-				.catch(function () { paint([]); });
+				.catch(function (err) {
+					listEl.innerHTML = '<div class="ab-adv-empty">' + esc(err.message || 'Error') + '</div>';
+				});
 		}
+		var daysEl = document.getElementById('abAdvDays');
+		var whenEl = document.getElementById('abAdvWhen');
+		function paintWhen() {
+			if (!whenEl || !daysEl) { return; }
+			var d = parseInt(daysEl.value || '0', 10);
+			if (!isFinite(d) || d <= 0) { whenEl.textContent = ADV.neverWord; return; }
+			var end = new Date(Date.now() + Math.min(d, ADV.maxDays) * 86400000);
+			whenEl.textContent = ADV.expiresWord + ' ' + fmtDate(end.toISOString());
+		}
+		if (daysEl) { daysEl.addEventListener('input', paintWhen); paintWhen(); }
 		var make = document.getElementById('abAdvMake');
 		if (make) {
 			make.addEventListener('click', function () {
 				var name = (document.getElementById('abAdvName') || {}).value || '';
-				var days = parseInt((document.getElementById('abAdvDays') || {}).value || '0', 10) || 0;
+				var rawDays = (daysEl || {}).value;
+				var days = parseInt(rawDays || '0', 10);
+				if (!isFinite(days)) { days = 0; }
 				var scopes = [];
 				document.querySelectorAll('.ab-adv-scope input:checked').forEach(function (c) { scopes.push(c.value); });
 				call(ADV.create, { name: name.trim(), scopes: scopes, days: days }).then(function (data) {
 					tokenEl.textContent = data.token || '';
 					onceEl.hidden = false;
 					(document.getElementById('abAdvName')).value = '';
+					if (daysEl) { daysEl.value = '0'; paintWhen(); }
 					say(data.message || ADV.done, false);
 					load();
 				}).catch(function (err) { say(err.message, true); });

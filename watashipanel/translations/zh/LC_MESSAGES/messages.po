@@ -11216,3 +11216,51 @@ msgstr "请从列表中选择 ShadowTLS 版本。"
 
 msgid "Pick a Snell version from the list."
 msgstr "请从列表中选择 Snell 版本。"
+
+msgid "Expires:"
+msgstr "到期："
+
+msgid "Keys for scripts and external clients. Each key is shown once, when it is made."
+msgstr "用于脚本和外部客户端的密钥。每个密钥仅在创建时显示一次。"
+
+msgid "Last used:"
+msgstr "上次使用："
+
+msgid "No expiry"
+msgstr "永不过期"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Read allows GET requests and Write allows the rest. If none of the access categories is ticked, the key works on every API its creator can use; tick any of them to limit the key to those parts."
+msgstr "读取允许 GET 请求，写入允许其余请求。如果未勾选任何访问类别，密钥可用于其创建者能使用的所有 API；勾选后将限制为该类别。"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Revoke"
+msgstr "撤销"
+
+msgid "Pick read or write for this key."
+msgstr "请为此密钥选择读取或写入。"
+
+msgid "Expiry must be between 0 and %(max)s days (0 means never)."
+msgstr "有效期必须在 0 到 %(max)s 天之间（0 表示永不过期）。"
+
+msgid "Days to expiry (0 = never)"
+msgstr "到期天数（0 = 永不过期）"
+
+msgid "Messages"
+msgstr "消息"
+
+msgid "Tunnels"
+msgstr "隧道"
+
+msgid "API keys"
+msgstr "API 密钥"
+
+msgid "From the panel settings"
+msgstr "来自面板设置"
+
+msgid "Enter the database settings manually"
+msgstr "手动输入数据库设置"

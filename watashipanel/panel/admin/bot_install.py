@@ -86,6 +86,34 @@ def _php_quote(value):
     return "'" + str(value).replace('\\', '\\\\').replace("'", "\\'") + "'"
 
 
+def _panel_db_url():
+    from flask import current_app
+    from sqlalchemy.engine.url import make_url
+    url = make_url(current_app.config.get('SQLALCHEMY_DATABASE_URI') or '')
+    if not url.drivername.startswith('mysql'):
+        return None
+    return url
+
+
+def panel_db_settings():
+    """The panel's own database host and user for the form; the password stays on the server."""
+    try:
+        url = _panel_db_url()
+        if url is None:
+            return {}
+        return {'host': url.host or 'localhost', 'user': url.username or '', 'has_pass': bool(url.password)}
+    except Exception as err:
+        logger.warning('watashi: cannot read the panel database settings: %s' % err)
+        return {}
+
+
+def panel_db_credentials():
+    url = _panel_db_url()
+    if url is None or not url.username or not url.password:
+        raise InstallError('The panel database settings are not available; enter the MySQL admin user and password manually.')
+    return url.host or 'localhost', url.username, url.password
+
+
 def _config_php(db_host, db_name, db_user, db_pass, api_key, admin_id, domain, username):
     db_host = re.sub(r'[^A-Za-z0-9_.:\-]', '', str(db_host or 'localhost')) or 'localhost'
     return (
@@ -116,7 +144,13 @@ def _setup_database(db_host, db_name, db_user, db_pass):
         raise InstallError('Could not connect to MySQL (%s): %s' % (db_host or 'localhost', err))
     try:
         cur = conn.cursor()
-        cur.execute('CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci' % db_name)
+        try:
+            cur.execute('CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci' % db_name)
+        except Exception as err:
+            code = err.args[0] if err.args else None
+            if code in (1044, 1045):
+                raise InstallError('The MySQL user "%s" cannot create the database. Untick the automatic database settings and enter a MySQL admin user (root) and its password.' % db_user)
+            raise
         bot_user = db_user
         bot_pass = db_pass
         rnd = 'Wb' + secrets.token_urlsafe(14).replace('-', '').replace('_', '')[:20]
@@ -169,7 +203,9 @@ def _start_local_web(install_dir, port):
         with open('/etc/systemd/system/watashi-bot.service', 'w') as fh:
             fh.write(unit)
         _run(['systemctl', 'daemon-reload'])
-        code, out = _run(['systemctl', 'enable', '--now', 'watashi-bot.service'])
+        code, out = _run(['systemctl', 'enable', 'watashi-bot.service'])
+        if code == 0:
+            code, out = _run(['systemctl', 'restart', 'watashi-bot.service'])
         if code != 0:
             raise InstallError('Could not start the bot service: %s' % out.strip()[:300])
         return 'systemd'
@@ -255,6 +291,8 @@ def _finish_install(token, admin_id, public_url, db_user, db_name, hash_token):
 
 def local_install(data, save_connection):
     token, admin_id, public_url, db = _check_inputs(data)
+    if _val(data, 'db_auto') == '1':
+        db['host'], db['user'], db['pass'] = panel_db_credentials()
     install_dir = _val(data, 'install_dir', DEFAULT_DIR) or DEFAULT_DIR
     if not install_dir.startswith('/'):
         raise InstallError('The install path must be absolute.')
@@ -412,7 +450,7 @@ def ssh_install(data, save_connection):
     start = (
         'if [ "${EUID:-$(id -u)}" = "0" ] && command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then '
         'printf "[Unit]\\nDescription=Watashi bot\\nAfter=network.target mysql.service\\n[Service]\\nWorkingDirectory=%s\\nExecStart=/usr/bin/php -S 0.0.0.0:%s -t %s\\nRestart=always\\n[Install]\\nWantedBy=multi-user.target\\n" > /etc/systemd/system/watashi-bot.service && '
-        'systemctl daemon-reload && systemctl enable --now watashi-bot.service; '
+        'systemctl daemon-reload && systemctl enable watashi-bot.service && systemctl restart watashi-bot.service; '
         'else cd %s && (nohup php -S 0.0.0.0:%s -t %s >/tmp/watashi-bot.log 2>&1 &) ; fi; echo STARTED'
     ) % (install_dir, port, install_dir, shlex.quote(install_dir), port, install_dir)
     _ssh_run(data, start)
@@ -487,6 +525,7 @@ def ftp_install(data, save_connection):
     ftp = _ftp_connect(data)
     try:
         _ftp_mkdirs(ftp, remote_dir)
+        _ftp_mkdirs(ftp, remote_dir + '/api')
         ftp.cwd(remote_dir)
         ftp.storbinary('STOR _ws_bot.zip', io.BytesIO(raw))
         ftp.storbinary('STOR _ws_unzip.php', io.BytesIO(unzip_php.encode()))

@@ -26,7 +26,10 @@ class ApiAdmin(FlaskView):
     @route('/')
     def index(self):
         from watashipanel.models.admin_perms import ws_can
+        from watashipanel.models.adv_api_key import WS_ADV_KEY_MAX_DAYS, WS_ADV_KEY_SCOPES
         return render_template('api_guide.html', can_advkeys=bool(ws_can('advkeys')),
+                               adv_scopes=WS_ADV_KEY_SCOPES,
+                               adv_max_days=WS_ADV_KEY_MAX_DAYS,
                                **ws_api_book.page_data())
 
     @route('/facts/')

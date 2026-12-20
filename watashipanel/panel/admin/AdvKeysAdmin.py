@@ -12,17 +12,10 @@ from flask_classful import FlaskView, route
 from watashipanel.auth import login_required
 from watashipanel.database import db
 from watashipanel.models import Role
-from watashipanel.models.adv_api_key import AdvApiKey
+from watashipanel.models.adv_api_key import (AdvApiKey, WS_ADV_KEY_MAX_DAYS,
+                                             WS_ADV_KEY_SCOPES,
+                                             WS_ADV_KEY_SCOPE_KEYS)
 from watashipanel.panel.admin.NodesAdmin import ws_signed
-
-WS_ADV_KEY_SCOPES = (
-    ('read', 'Read'),
-    ('write', 'Write'),
-    ('users', 'Users'),
-    ('configs', 'Configs'),
-    ('outbounds', 'Outbounds'),
-    ('routing', 'Routing'),
-)
 
 
 class AdvKeysAdmin(FlaskView):
@@ -35,6 +28,7 @@ class AdvKeysAdmin(FlaskView):
             'ok': True,
             'keys': [r.to_public() for r in rows],
             'scopes': [{'key': k, 'label': l} for k, l in WS_ADV_KEY_SCOPES],
+            'max_days': WS_ADV_KEY_MAX_DAYS,
         })
 
     @route('/create', methods=['POST'])
@@ -45,13 +39,18 @@ class AdvKeysAdmin(FlaskView):
         name = str(body.get('name', '') or '').strip()
         if not name or len(name) > 64:
             return jsonify({'ok': False, 'errors': [_('Give the key a name.')]}), 400
-        allowed = {k for k, _l in WS_ADV_KEY_SCOPES}
         raw_scopes = body.get('scopes') or []
-        scopes = [s for s in raw_scopes if s in allowed] if isinstance(raw_scopes, list) else []
+        picked = {s for s in raw_scopes if s in WS_ADV_KEY_SCOPE_KEYS} if isinstance(raw_scopes, list) else set()
+        scopes = [k for k, _l in WS_ADV_KEY_SCOPES if k in picked]
+        if not ({'read', 'write'} & picked):
+            return jsonify({'ok': False, 'errors': [_('Pick read or write for this key.')]}), 400
+        raw_days = body.get('days', 0)
         try:
-            days = int(body.get('days', 0) or 0)
+            days = int(raw_days or 0)
         except Exception:
-            days = 0
+            days = -1
+        if days < 0 or days > WS_ADV_KEY_MAX_DAYS:
+            return jsonify({'ok': False, 'errors': [_('Expiry must be between 0 and %(max)s days (0 means never).', max=WS_ADV_KEY_MAX_DAYS)]}), 400
         account = getattr(g, 'account', None)
         creator = str(getattr(account, 'uuid', '') or getattr(account, 'username', '') or '')
         row, token = AdvApiKey.make(name, scopes, creator, days)

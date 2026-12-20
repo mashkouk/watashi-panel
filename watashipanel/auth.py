@@ -1,6 +1,6 @@
 # watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
 
-from flask import g, redirect, request, session
+from flask import g, jsonify, redirect, request, session
 from watashipanel.hutils.flask import hurl_for
 from flask_login.utils import _get_user
 from functools import wraps
@@ -186,6 +186,8 @@ def get_account_by_api_key(api_key, is_admin):
             if row is not None and row.created_by:
                 account = AdminUser.by_uuid(row.created_by) or AdminUser.query.filter_by(
                     username=row.created_by).first()
+                if account is not None:
+                    g.adv_api_key = row
         except BaseException:
             account = None
     return account
@@ -269,6 +271,10 @@ def auth_before_request():
                 return
 
         if not account:
+            # an API client cannot follow a sign in redirect: a paused,
+            # revoked or expired key answers 401 in plain json instead
+            if hutils.flask.is_api_call(request.path) or '/api/' in request.path:
+                return jsonify({'ok': False, 'message': 'Invalid, paused or expired API key'}), 401
             return logout_redirect()
     elif request.authorization and not request.args.get('force'):
         # watashi v12.2.60: a browser keeps sending the credentials it once
@@ -330,6 +336,14 @@ def auth_before_request():
         from watashipanel.models.admin_perms import ws_endpoint_allowed
         if not ws_endpoint_allowed(account, request.endpoint):
             return ws_access_denied()  # type: ignore
+        # an advanced API key is narrower than its creator: the scopes picked
+        # when it was made decide the method and the part of the panel
+        adv_row = g.get('adv_api_key', None)
+        if adv_row is not None:
+            from watashipanel.models.adv_api_key import ws_adv_key_allows
+            allowed, reason = ws_adv_key_allows(adv_row, request.endpoint, request.method, request.path)
+            if not allowed:
+                return jsonify({'ok': False, 'message': reason, 'errors': [reason]}), 403
         if next_url is None:
             return
         # watashi v12.3.73dev: this return must not swallow a uuid panel link.

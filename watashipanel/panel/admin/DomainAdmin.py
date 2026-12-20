@@ -1055,9 +1055,13 @@ class DomainAdmin(AdminLTEModelView):
                     server_ip=server_ips_str, domain_ip=dips_str))
                 
         if domain_ip_matches_server and model.mode in [DomainType.cdn, DomainType.relay, DomainType.fake, DomainType.auto_cdn_ip]:
-            raise ValidationError(
-                __("In CDN mode, Domain IP=%(domain_ip)s should be different to your ip=%(server_ip)s",
-                    server_ip=server_ips_str, domain_ip=dips_str))
+            # watashi: with a forced cdn_ip the configs connect to that IP and
+            # the domain only carries sni/host, so resolving to this server is
+            # intentional; only flag it when no forced IP is set.
+            if not str(model.cdn_ip or '').strip():
+                raise ValidationError(
+                    __("In CDN mode, Domain IP=%(domain_ip)s should be different to your ip=%(server_ip)s",
+                        server_ip=server_ips_str, domain_ip=dips_str))
                 
         return True
     
