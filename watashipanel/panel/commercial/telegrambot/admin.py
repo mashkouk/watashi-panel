@@ -14,6 +14,18 @@ from watashipanel import hutils
 from . import bot
 
 
+def resolve_admin_sender(chat_id):
+    admin_user = AdminUser.query.filter(AdminUser.telegram_id == chat_id).first()
+    if not admin_user:
+        configured = str(hconfig(ConfigEnum.telegram_admin_id) or "").strip()
+        if configured.isdigit() and int(configured) == chat_id:
+            admin_user = AdminUser.query.filter(AdminUser.mode == AdminMode.super_admin).order_by(AdminUser.id).first()
+            if admin_user:
+                admin_user.telegram_id = chat_id
+                db.session.commit()
+    return admin_user
+
+
 @bot.message_handler(commands=['start'], func=lambda message: "admin" in message.text)
 def send_welcome(message):
     text = message.text
@@ -25,14 +37,7 @@ def send_welcome(message):
             admin_user.telegram_id = message.chat.id
             db.session.commit()
     else:
-        admin_user = AdminUser.query.filter(AdminUser.telegram_id == message.chat.id).first()
-        if not admin_user:
-            configured = str(hconfig(ConfigEnum.telegram_admin_id) or "").strip()
-            if configured.isdigit() and int(configured) == message.chat.id:
-                admin_user = AdminUser.query.filter(AdminUser.mode == AdminMode.super_admin).order_by(AdminUser.id).first()
-                if admin_user:
-                    admin_user.telegram_id = message.chat.id
-                    db.session.commit()
+        admin_user = resolve_admin_sender(message.chat.id)
 
     if admin_user:
         with force_locale(admin_user.lang or hconfig(ConfigEnum.admin_lang)):

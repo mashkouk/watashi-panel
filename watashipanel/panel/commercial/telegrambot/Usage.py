@@ -18,6 +18,14 @@ def send_usage(message):
 
 @bot.message_handler(commands=['start'], func=lambda message: "admin" not in message.text)
 def send_welcome(message):
+    if (message.text or "").startswith("/start"):
+        from .admin import resolve_admin_sender, start_admin
+
+        admin_user = resolve_admin_sender(message.chat.id)
+        if admin_user:
+            with force_locale(admin_user.lang or hconfig(ConfigEnum.admin_lang)):
+                start_admin(message)
+            return
     text = message.text
     uuid = text.split()[-1] if len(text.split()) > 0 else None
     if hutils.auth.is_uuid_valid(uuid):
