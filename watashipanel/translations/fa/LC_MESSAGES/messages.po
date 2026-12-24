@@ -16296,3 +16296,6 @@ msgstr "آیدی تلگرام نامعتبر است"
 
 msgid "Online users"
 msgstr "کاربران آنلاین"
+
+msgid "Apply changes"
+msgstr "اعمال تغییرات"

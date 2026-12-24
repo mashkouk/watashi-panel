@@ -66,7 +66,7 @@ def admin_keyboard_main():
                 callback_data='adm:system'
             ),
             types.InlineKeyboardButton(
-                text="⚙️ " + _("Apply"),
+                text="⚙️ " + _("Apply changes"),
                 callback_data='adm:apply'
             ),
         ],

@@ -11031,3 +11031,6 @@ msgstr "Invalid Telegram ID"
 
 msgid "Online users"
 msgstr "Online users"
+
+msgid "Apply changes"
+msgstr "Apply changes"
