@@ -16158,3 +16158,129 @@ msgstr "از تنظیمات پنل"
 
 msgid "Enter the database settings manually"
 msgstr "تنظیمات دیتابیس را دستی وارد کنید"
+
+msgid "Status:"
+msgstr "وضعیت:"
+
+msgid "Usage finished"
+msgstr "حجم تمام شده"
+
+msgid "Last online:"
+msgstr "آخرین آنلاین:"
+
+msgid "System info"
+msgstr "اطلاعات سیستم"
+
+msgid "Search user"
+msgstr "جستجوی کاربر"
+
+msgid "free"
+msgstr "آزاد"
+
+msgid "Uptime"
+msgstr "آپتایم"
+
+msgid "Online (5 min)"
+msgstr "آنلاین (۵ دقیقه اخیر)"
+
+msgid "Total users"
+msgstr "کل کاربران"
+
+msgid "Page"
+msgstr "صفحه"
+
+msgid "Search results"
+msgstr "نتایج جستجو"
+
+msgid "No user found"
+msgstr "کاربری پیدا نشد"
+
+msgid "One-time"
+msgstr "یک‌بار مصرف"
+
+msgid "Bulk create users"
+msgstr "ساخت گروهی کاربر"
+
+msgid "Enter username:"
+msgstr "نام کاربری را وارد کنید:"
+
+msgid "Username must be 3-32 characters: a-z, A-Z, 0-9, underscore, dot, dash."
+msgstr "نام کاربری باید ۳ تا ۳۲ کاراکتر باشد: حروف و اعداد انگلیسی، آندرلاین، نقطه و خط تیره."
+
+msgid "This username already exists."
+msgstr "این نام کاربری قبلاً وجود دارد."
+
+msgid "How many users?"
+msgstr "چند کاربر بسازید؟"
+
+msgid "Data limit in GB (0 for unlimited):"
+msgstr "سقف حجم (گیگابایت) — برای نامحدود 0:"
+
+msgid "Count must be a number."
+msgstr "تعداد باید عدد باشد."
+
+msgid "Count must be between 1 and 50."
+msgstr "تعداد باید بین ۱ تا ۵۰ باشد."
+
+msgid "Value must be a number."
+msgstr "مقدار باید عدد باشد."
+
+msgid "Value must be greater than or equal to 0."
+msgstr "مقدار نمی‌تواند منفی باشد."
+
+msgid "Choose user status:"
+msgstr "وضعیت کاربر را انتخاب کنید:"
+
+msgid "Active: expiry starts now"
+msgstr "فعال: انقضا از همین حالا شروع می‌شود"
+
+msgid "On hold: expiry starts after first connection"
+msgstr "در انتظار: انقضا پس از اولین اتصال شروع می‌شود"
+
+msgid "On hold"
+msgstr "در انتظار"
+
+msgid "On-hold timeout days (e.g. 30D):"
+msgstr "مدت انتظار را وارد کنید (مثل 30D):"
+
+msgid "Expire days (e.g. 30, 30D, 2M; 0 = never):"
+msgstr "تعداد روز انقضا (مثل 30 یا 30D یا 2M؛ 0 = بدون انقضا):"
+
+msgid "Invalid expire value. Use a days number, 30D or 30M."
+msgstr "مقدار انقضا نامعتبر است؛ عدد روز یا مثل 30D و 30M بفرستید."
+
+msgid "Confirm creation?"
+msgstr "از ساخت کاربر مطمئن هستید؟"
+
+msgid "Data limit"
+msgstr "سقف حجم"
+
+msgid "Expires"
+msgstr "انقضا"
+
+msgid "Users created:"
+msgstr "کاربر ساخته شد:"
+
+msgid "Creation failed:"
+msgstr "خطا در ساخت:"
+
+msgid "Random username"
+msgstr "نام کاربری تصادفی"
+
+msgid "Username:"
+msgstr "نام کاربری:"
+
+msgid "Data limit:"
+msgstr "سقف حجم:"
+
+msgid "Used traffic:"
+msgstr "حجم مصرف‌شده:"
+
+msgid "remaining"
+msgstr "باقی‌مانده"
+
+msgid "Expiry date:"
+msgstr "تاریخ انقضا:"
+
+msgid "Subscription page"
+msgstr "صفحه اشتراک"

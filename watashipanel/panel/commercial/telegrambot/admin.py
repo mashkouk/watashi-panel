@@ -3,6 +3,9 @@ from flask_babel import force_locale
 from flask_babel import gettext as _
 from telebot import types
 import datetime
+import random
+import re
+import string
 
 from watashipanel.database import db
 from watashipanel.panel import watashi
@@ -44,12 +47,39 @@ def get_admin_by_tgid(message):
 
 def admin_keyboard_main():
 
-    return types.InlineKeyboardMarkup(keyboard=[[
-        types.InlineKeyboardButton(
-            text=_("Create Package"),
-            callback_data=f'create_package'
-        )
-    ]
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(
+                text=_("Create Package"),
+                callback_data=f'create_package'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🖥️ " + _("System info"),
+                callback_data='adm:system'
+            ),
+            types.InlineKeyboardButton(
+                text="👥 " + _("Users"),
+                callback_data='adm:users:1'
+            ),
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔍 " + _("Search user"),
+                callback_data='adm:search'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="➕ " + _("Create user"),
+                callback_data='adm:create'
+            ),
+            types.InlineKeyboardButton(
+                text="➕ " + _("Bulk create users"),
+                callback_data='adm:create_bulk'
+            ),
+        ],
     ]
     )
 
@@ -170,3 +200,616 @@ def create_package(call):  # <- passes a CallbackQuery type object to your funct
             # new_text=f"Error {e}"
             # bot.edit_message_text(new_text, call.message.chat.id, call.message.message_id,reply_markup=admin_keyboard_main())
             # bot.answer_callback_query(call.id,cache_time =1)
+
+
+def _admin_by_tgid(tgid):
+    return AdminUser.query.filter(AdminUser.telegram_id == tgid).first()
+
+
+def _answer(call, **kwargs):
+    """Best-effort callback answer: an expired query must not kill the handler."""
+    try:
+        bot.answer_callback_query(call.id, **kwargs)
+    except Exception:
+        pass
+
+
+def _edit_quiet(chat_id, message_id, text, reply_markup=None):
+    try:
+        bot.edit_message_text(text, chat_id, message_id, reply_markup=reply_markup)
+    except Exception as exc:
+        if "message is not modified" in str(exc):
+            return
+        try:
+            bot.delete_message(chat_id, message_id)
+        except Exception:
+            pass
+        bot.send_message(chat_id, text, reply_markup=reply_markup)
+
+
+def _guard_admin_call(call):
+    admin = _admin_by_tgid(call.from_user.id)
+    if not admin:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return None
+    return admin
+
+
+def _back_row():
+    return [types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data="adm:menu")]
+
+
+def _system_info_text():
+    import os
+    import shutil
+
+    try:
+        load1, load5, load15 = os.getloadavg()
+        load_line = f"{load1:.2f} / {load5:.2f} / {load15:.2f}"
+    except OSError:
+        load_line = "-"
+    mem_total = mem_avail = 0
+    try:
+        for line in open("/proc/meminfo", encoding="utf-8"):
+            if line.startswith("MemTotal:"):
+                mem_total = int(line.split()[1]) * 1024
+            elif line.startswith("MemAvailable:"):
+                mem_avail = int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    try:
+        uptime_s = int(float(open("/proc/uptime", encoding="utf-8").read().split()[0]))
+    except (OSError, ValueError, IndexError):
+        uptime_s = 0
+    disk = shutil.disk_usage("/")
+    online_cutoff = datetime.datetime.now() - datetime.timedelta(minutes=5)
+    online = User.query.filter(User.last_online >= online_cutoff).count()
+    total_users = User.query.count()
+    gb = 1024 ** 3
+    return "\n".join([
+        "🖥️ <b>" + _("System info") + "</b>",
+        "",
+        f"📈 <b>{_('Load average')}:</b> <code>{load_line}</code>",
+        f"💾 <b>{_('RAM')}:</b> <code>{(mem_total - mem_avail) / gb:.1f} / {mem_total / gb:.1f} GB</code>",
+        f"📦 <b>{_('Disk')}:</b> <code>{disk.used / gb:.1f} / {disk.total / gb:.1f} GB</code> ({disk.free / gb:.1f} GB {_('free')})",
+        f"⏱️ <b>{_('Uptime')}:</b> <code>{uptime_s // 86400}d {(uptime_s % 86400) // 3600}h</code>",
+        f"🟢 <b>{_('Online (5 min)')}:</b> <code>{online}</code>",
+        f"👥 <b>{_('Total users')}:</b> <code>{total_users}</code>",
+    ])
+
+
+_STATUS_ICONS = {"active": "✅", "inactive": "⏸️", "expired": "⏳", "limited": "🔴", "disabled": "⛔"}
+
+
+def _user_row_button(user):
+    from .Usage import _status_key
+
+    icon = _STATUS_ICONS.get(_status_key(user), "👤")
+    limit = float(user.usage_limit_GB or 0)
+    percent = (float(user.current_usage_GB or 0) / limit * 100) if limit > 0 else 0.0
+    label = user.name or user.username or str(user.uuid)[:8]
+    return types.InlineKeyboardButton(
+        text=f"{icon} {label} • {percent:.0f}%",
+        callback_data=f"adm:user:{user.id}",
+    )
+
+
+def _users_keyboard(users, page, total_pages):
+    rows = [[_user_row_button(u)] for u in users]
+    if total_pages > 1:
+        nav = []
+        if page > 1:
+            nav.append(types.InlineKeyboardButton(text="◀️", callback_data=f"adm:users:{page - 1}"))
+        nav.append(types.InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data=f"adm:users:{page}"))
+        if page < total_pages:
+            nav.append(types.InlineKeyboardButton(text="▶️", callback_data=f"adm:users:{page + 1}"))
+        rows.append(nav)
+    rows.append(_back_row())
+    return types.InlineKeyboardMarkup(keyboard=rows)
+
+
+def _users_page(page: int):
+    total = User.query.count()
+    total_pages = max(1, (total + 9) // 10)
+    page = max(1, min(page, total_pages))
+    users = User.query.order_by(User.id.desc()).offset((page - 1) * 10).limit(10).all()
+    text = f"👥 <b>{_('Users')}</b> — {_('Page')} {page} / {total_pages}"
+    return text, _users_keyboard(users, page, total_pages)
+
+
+def _send_search_results(chat_id, query_text):
+    q = (query_text or "").strip()
+    conditions = [
+        User.name.ilike(f"%{q}%"),
+        User.username.ilike(f"%{q}%"),
+        User.uuid.ilike(f"%{q}%"),
+    ]
+    if q.lstrip("-").isdigit():
+        conditions.append(User.telegram_id == int(q))
+    results = User.query.filter(db.or_(*conditions)).order_by(User.id.desc()).limit(10).all()
+    if not results:
+        bot.send_message(chat_id, _("No user found"))
+        return
+    rows = [[_user_row_button(u)] for u in results]
+    rows.append(_back_row())
+    bot.send_message(
+        chat_id,
+        f"🔍 <b>{_('Search results')}</b> ({len(results)}):",
+        reply_markup=types.InlineKeyboardMarkup(keyboard=rows),
+    )
+
+
+def _search_step(message):
+    admin = _admin_by_tgid(message.from_user.id)
+    if not admin:
+        return
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        _send_search_results(message.chat.id, message.text or "")
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:menu")
+def _admin_menu_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        _edit_quiet(call.message.chat.id, call.message.message_id, _("bot.admin_welcome"), reply_markup=admin_keyboard_main())
+    _answer(call, cache_time=1)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:system")
+def _admin_system_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        keyboard = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")],
+            _back_row(),
+        ])
+        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
+    _answer(call, cache_time=1)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:users:"))
+def _admin_users_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    try:
+        page = int(call.data.rsplit(":", 1)[-1])
+    except ValueError:
+        page = 1
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        text, keyboard = _users_page(page)
+        _edit_quiet(call.message.chat.id, call.message.message_id, text, reply_markup=keyboard)
+    _answer(call, cache_time=1)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:user:"))
+def _admin_user_detail_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    try:
+        user_id = int(call.data.rsplit(":", 1)[-1])
+    except ValueError:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    user = User.by_id(user_id)
+    if not user:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if getattr(call.message, "photo", None):
+            caption, link = _created_user_text_and_link(user, detail=True)
+            keyboard = _created_card_keyboard(user, link, detail=True)
+            try:
+                bot.edit_message_caption(caption, call.message.chat.id, call.message.message_id, reply_markup=keyboard)
+            except Exception as exc:
+                if "message is not modified" not in str(exc):
+                    raise
+        else:
+            _send_created_user(call.message.chat.id, user, detail=True)
+            try:
+                bot.delete_message(call.message.chat.id, call.message.message_id)
+            except Exception:
+                pass
+    _answer(call, cache_time=1)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:search")
+def _admin_search_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        prompt = bot.send_message(
+            call.message.chat.id,
+            "🔍 " + _("Search user") + ":\n" + _("Send a name, username, UUID or Telegram ID."),
+            reply_markup=types.InlineKeyboardMarkup(keyboard=[_back_row()]),
+        )
+    bot.register_next_step_handler(prompt, _search_step)
+
+
+@bot.message_handler(commands=['search'])
+def _admin_search_command(message):
+    admin = _admin_by_tgid(message.from_user.id)
+    if not admin:
+        bot.reply_to(message, "⛔")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if len(parts) > 1 and parts[1].strip():
+            _send_search_results(message.chat.id, parts[1])
+        else:
+            prompt = bot.reply_to(message, "🔍 " + _("Search user") + ":\n" + _("Send a name, username, UUID or Telegram ID."))
+            bot.register_next_step_handler(prompt, _search_step)
+
+
+# --- user creation wizard (ported from the Marzban fork bot flow) ---
+_create_state = {}
+
+
+def _create_cancel_keyboard():
+    return types.InlineKeyboardMarkup(keyboard=[[
+        types.InlineKeyboardButton(text="✖️ " + _("Cancel"), callback_data="adm:create:cancel")
+    ]])
+
+
+def _create_username_keyboard():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [types.InlineKeyboardButton(text="🎲 " + _("Random username"), callback_data="adm:create:random")],
+        [types.InlineKeyboardButton(text="✖️ " + _("Cancel"), callback_data="adm:create:cancel")],
+    ])
+
+
+def _create_ask(chat_id, text, next_step, state, reply_markup=None):
+    sent = bot.send_message(chat_id, text, reply_markup=reply_markup or _create_cancel_keyboard())
+    bot.register_next_step_handler(sent, next_step, state)
+    return sent
+
+
+def _random_username() -> str:
+    alphabet = string.ascii_letters + string.digits
+    for _ in range(100):
+        username = random.choice(string.ascii_letters) + "".join(random.choices(alphabet, k=7))
+        if not User.query.filter_by(username=username).first():
+            return username
+    return username
+
+
+def _create_after_username(chat_id, admin, state):
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if state.get("bulk"):
+            _create_ask(chat_id, "🔢 " + _("How many users?"), _create_count_step, state)
+        else:
+            _create_ask(chat_id, "⬆️ " + _("Data limit in GB (0 for unlimited):"), _create_data_step, state)
+
+
+def _create_guard(message):
+    admin = _admin_by_tgid(message.from_user.id)
+    if not admin:
+        bot.reply_to(message, "⛔")
+        return None
+    return admin
+
+
+def _begin_create(call, bulk: bool):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    _answer(call, cache_time=1)
+    state = {"admin_id": admin.id, "bulk": bulk, "count": 1}
+    _create_state[call.message.chat.id] = state
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        _create_ask(
+            call.message.chat.id,
+            "👤 " + _("Enter username:") + "\n" + _("Username must be 3-32 characters: a-z, A-Z, 0-9, underscore, dot, dash."),
+            _create_username_step, state,
+            reply_markup=_create_username_keyboard(),
+        )
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data in ("adm:create", "adm:create_bulk"))
+def _create_start_callback(call):
+    _begin_create(call, bulk=call.data == "adm:create_bulk")
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:create:random")
+def _create_random_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    state = _create_state.get(call.message.chat.id)
+    if not state or state.get("username"):
+        _answer(call, cache_time=1)
+        return
+    try:
+        bot.clear_step_handler_by_chat_id(call.message.chat.id)
+    except Exception:
+        pass
+    username = _random_username()
+    state["username"] = username
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        try:
+            bot.edit_message_text(
+                f"🎲 {_('Username')}: <code>{username}</code>",
+                call.message.chat.id, call.message.message_id,
+            )
+        except Exception:
+            pass
+    _create_after_username(call.message.chat.id, admin, state)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:create:cancel")
+def _create_cancel_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    _create_state.pop(call.message.chat.id, None)
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        _edit_quiet(call.message.chat.id, call.message.message_id, _("bot.admin_welcome"), reply_markup=admin_keyboard_main())
+
+
+def _create_username_step(message, state):
+    admin = _create_guard(message)
+    if not admin or _create_state.get(message.chat.id) is not state:
+        return
+    username = (message.text or "").strip()
+    import re as _re
+
+    if not _re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", username):
+        with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+            _create_ask(message.chat.id, "❌ " + _("Username must be 3-32 characters: a-z, A-Z, 0-9, underscore, dot, dash."), _create_username_step, state, reply_markup=_create_username_keyboard())
+        return
+    if User.query.filter_by(username=username).first():
+        with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+            _create_ask(message.chat.id, "❌ " + _("This username already exists."), _create_username_step, state, reply_markup=_create_username_keyboard())
+        return
+    state["username"] = username
+    _create_after_username(message.chat.id, admin, state)
+
+
+def _parse_plain_number(text: str) -> float | None:
+    cleaned = (text or "").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace(",", "").replace("٫", ".")
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
+def _create_count_step(message, state):
+    admin = _create_guard(message)
+    if not admin or _create_state.get(message.chat.id) is not state:
+        return
+    count = _parse_plain_number(message.text or "")
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if count is None or count != int(count):
+            _create_ask(message.chat.id, "❌ " + _("Count must be a number."), _create_count_step, state)
+            return
+        if int(count) < 1 or int(count) > 50:
+            _create_ask(message.chat.id, "❌ " + _("Count must be between 1 and 50."), _create_count_step, state)
+            return
+        state["count"] = int(count)
+        _create_ask(message.chat.id, "⬆️ " + _("Data limit in GB (0 for unlimited):"), _create_data_step, state)
+
+
+def _create_data_step(message, state):
+    admin = _create_guard(message)
+    if not admin or _create_state.get(message.chat.id) is not state:
+        return
+    value = _parse_plain_number(message.text or "")
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if value is None:
+            _create_ask(message.chat.id, "❌ " + _("Value must be a number."), _create_data_step, state)
+            return
+        if value < 0:
+            _create_ask(message.chat.id, "❌ " + _("Value must be greater than or equal to 0."), _create_data_step, state)
+            return
+        state["gig"] = value
+        keyboard = types.InlineKeyboardMarkup(keyboard=[[
+            types.InlineKeyboardButton(text="✅ " + _("Active"), callback_data="adm:create:status:active"),
+            types.InlineKeyboardButton(text="⏳ " + _("On hold"), callback_data="adm:create:status:onhold"),
+        ], _create_cancel_keyboard().keyboard[0]])
+        bot.send_message(
+            message.chat.id,
+            "⚡ " + _("Choose user status:") + "\n" + _("Active: expiry starts now") + "\n" + _("On hold: expiry starts after first connection"),
+            reply_markup=keyboard,
+        )
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:create:status:"))
+def _create_status_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    state = _create_state.get(call.message.chat.id)
+    status = call.data.rsplit(":", 1)[-1]
+    if not state or status not in ("active", "onhold"):
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    state["status"] = status
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if status == "onhold":
+            prompt = "⏳ " + _("On-hold timeout days (e.g. 30D):")
+        else:
+            prompt = "📅 " + _("Expire days (e.g. 30, 30D, 2M; 0 = never):")
+        _create_ask(call.message.chat.id, prompt, _create_expire_step, state)
+
+
+def _parse_expire_days(text: str) -> int | None:
+    cleaned = (text or "").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
+    if cleaned == "0":
+        return 0
+    match = re.fullmatch(r"([0-9]{1,4})([MmDd])?", cleaned)
+    if not match:
+        return None
+    number = int(match.group(1))
+    return number * 30 if (match.group(2) or "D").upper() == "M" else number
+
+
+def _create_expire_step(message, state):
+    admin = _create_guard(message)
+    if not admin or _create_state.get(message.chat.id) is not state:
+        return
+    days = _parse_expire_days(message.text or "")
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if days is None or (state.get("status") == "onhold" and days <= 0):
+            _create_ask(message.chat.id, "❌ " + _("Invalid expire value. Use a days number, 30D or 30M."), _create_expire_step, state)
+            return
+        state["days"] = days
+        limit_text = _("Unlimited") if not state.get("gig") else f"{state['gig']:g} GB"
+        expire_text = _("Never") if days == 0 else f"{days} {_('days')}"
+        status_text = _("Active") if state.get("status") == "active" else _("On hold")
+        text = "\n".join([
+            "✅ <b>" + _("Confirm creation?") + "</b>",
+            "",
+            f"👤 {_('Username')}: <code>{state['username']}</code>",
+            f"🔢 {_('Count')}: <code>{state.get('count', 1)}</code>",
+            f"⬆️ {_('Data limit')}: <code>{limit_text}</code>",
+            f"⚡ {_('Status')}: <code>{status_text}</code>",
+            f"📅 {_('Expires')}: <code>{expire_text}</code>",
+        ])
+        keyboard = types.InlineKeyboardMarkup(keyboard=[[
+            types.InlineKeyboardButton(text="✅ " + _("Create"), callback_data="adm:create:confirm"),
+            types.InlineKeyboardButton(text="✖️ " + _("Cancel"), callback_data="adm:create:cancel"),
+        ]])
+        bot.send_message(message.chat.id, text, reply_markup=keyboard)
+
+
+def _bulk_username(base: str, index: int) -> str:
+    match = re.search(r"(\d+)$", base)
+    if match:
+        return base[:match.start(1)] + str(int(match.group(1)) + index)
+    return base + (str(index + 1) if index > 0 else "")
+
+
+def _created_user_text_and_link(user, detail: bool = False):
+    from .Usage import _status_key
+
+    domain = Domain.get_domains(include_sub_link_only=True)[0]
+    link = watashi.get_account_panel_link(user, domain.domain)
+
+    if user.start_date is None:
+        status_icon, status_label = "⏳", _("On hold")
+        expiry_text = f"⏰ <b>{_('On hold')}:</b> <code>{user.package_days} {_('days')}</code>"
+    else:
+        status_icon, status_label = {
+            "active": ("✅", _("Active")),
+            "inactive": ("⏸️", _("Inactive")),
+            "expired": ("⏳", _("Expired")),
+            "limited": ("🔴", _("Usage finished")),
+            "disabled": ("⛔", _("Disabled")),
+        }[_status_key(user)]
+        if user.package_days and user.package_days >= 10000:
+            expiry_text = f"📅 <b>{_('Expiry date:')}</b> <code>{_('Never')}</code>"
+        else:
+            expire_date = user.start_date + datetime.timedelta(days=user.package_days or 0)
+            expiry_text = f"📅 <b>{_('Expiry date:')}</b> <code>{expire_date}</code> ({user.remaining_days} {_('days')})"
+
+    limit_gb = float(user.usage_limit_GB or 0)
+    unlimited = limit_gb >= 1_000_000
+    limit_text = _("Unlimited") if unlimited else f"{limit_gb:.1f} GB"
+    used_gb = float(user.current_usage_GB or 0)
+    used_text = "-" if used_gb == 0 else f"{used_gb:.2f} GB"
+    remaining_text = "-" if unlimited else f"{max(limit_gb - used_gb, 0):.1f} GB"
+
+    text = (
+        f"{status_icon} <b>{_('Status:')}</b> <code>{status_label}</code>\n\n"
+        f"🔤 <b>{_('Username:')}</b> <code>{user.username}</code>\n\n"
+        f"🔋 <b>{_('Data limit:')}</b> <code>{limit_text}</code>\n"
+        f"📶 <b>{_('Used traffic:')}</b> <code>{used_text}</code> (<code>{remaining_text}</code> {_('remaining')})\n"
+        f"{expiry_text}\n"
+        f'🚀 <b><a href="{link}">{_("Subscription")}</a>:</b> <code>{link}</code>'
+    )
+    return text, link
+
+
+def _created_card_keyboard(user, link, detail: bool = False):
+    rows = []
+    if detail:
+        rows.append([types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data=f"adm:user:{user.id}")])
+    rows.append([types.InlineKeyboardButton(text="🚀 " + _("Subscription page"), url=link)])
+    rows.append(_back_row())
+    return types.InlineKeyboardMarkup(keyboard=rows)
+
+
+def _send_created_user(chat_id, user, detail: bool = False):
+    text, link = _created_user_text_and_link(user, detail=detail)
+    keyboard = _created_card_keyboard(user, link, detail=detail)
+    photo = None
+    try:
+        import io
+        import subprocess
+
+        result = subprocess.run(
+            ["qrencode", "-o", "-", "-s", "10", "-m", "2", "-l", "M", link],
+            capture_output=True, timeout=15, check=True,
+        )
+        photo = io.BytesIO(result.stdout)
+    except Exception:
+        photo = None
+    if photo is not None:
+        bot.send_photo(chat_id, photo=photo, caption=text, reply_markup=keyboard)
+    else:
+        bot.send_message(chat_id, text, reply_markup=keyboard)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:create:confirm")
+def _create_confirm_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    state = _create_state.pop(call.message.chat.id, None)
+    if not state:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    _answer(call, cache_time=1)
+
+    from watashipanel.drivers import user_driver
+
+    count = int(state.get("count", 1))
+    gig = 1024 * 1024 if not state.get("gig") else float(state["gig"])
+    created = []
+    failed = 0
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        for i in range(count):
+            username = _bulk_username(state["username"], i) if count > 1 else state["username"]
+            if User.query.filter_by(username=username).first():
+                failed += 1
+                continue
+            user = User(
+                username=username,
+                name=username,
+                usage_limit_GB=gig,
+                package_days=int(state["days"]) if state["days"] else 36500,
+                start_date=datetime.date.today() if state.get("status") == "active" else None,
+                added_by=admin.id,
+            )
+            db.session.add(user)
+            try:
+                db.session.commit()
+            except Exception as exc:  # noqa: BLE001
+                db.session.rollback()
+                failed += 1
+                print(f"bulk create failed for {username}: {exc}")
+                continue
+            created.append(user)
+            # live-add to the running cores first (same as the panel create API):
+            # the quick apply below re-renders configs and reloads the cores
+            # without a live user API, but xray only learns users via add_client.
+            user_driver.add_client(user)
+            _send_created_user(call.message.chat.id, user)
+
+        summary = f"✅ {_('Users created:')} <code>{len(created)}</code>"
+        if failed:
+            summary += f"\n❌ {_('Creation failed:')} <code>{failed}</code>"
+        _edit_quiet(call.message.chat.id, call.message.message_id, summary, reply_markup=admin_keyboard_main())
+
+        if created:
+            watashi.quick_apply_users()
