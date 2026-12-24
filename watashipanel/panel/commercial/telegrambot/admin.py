@@ -66,11 +66,15 @@ def admin_keyboard_main():
                 callback_data='adm:system'
             ),
             types.InlineKeyboardButton(
-                text="👥 " + _("Users"),
-                callback_data='adm:users:1'
+                text="⚙️ " + _("Apply"),
+                callback_data='adm:apply'
             ),
         ],
         [
+            types.InlineKeyboardButton(
+                text="👥 " + _("Users"),
+                callback_data='adm:users:1'
+            ),
             types.InlineKeyboardButton(
                 text="🔍 " + _("Search user"),
                 callback_data='adm:search'
@@ -385,6 +389,23 @@ def _admin_system_callback(call):
         ])
         _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
     _answer(call, cache_time=1)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:apply")
+def _admin_apply_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    from watashipanel.panel.run_commander import Command, commander
+
+    try:
+        commander(Command.apply)
+    except Exception:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        bot.send_message(call.message.chat.id, "⚙️ " + _("Applying..."))
 
 
 @bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:users:"))
