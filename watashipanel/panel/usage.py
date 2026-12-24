@@ -107,16 +107,22 @@ def _ws_apply_notify_check():
         set_hconfig(ConfigEnum.telegram_apply_notify, "")
         return
     text = ""
+    done = failed = False
     try:
         path = _ws_apply_log_path()
         with open(path, "rb") as fh:
-            fh.seek(min(offset, os.path.getsize(path)))
+            fh.seek(max(0, os.path.getsize(path) - 262144))
             text = fh.read().decode("utf-8", "ignore")
+        # The install job truncates this log when it starts (tee without -a),
+        # so the recorded offset can land at EOF of the new log and hide the
+        # done line. The log tail plus a fresh mtime is the reliable signal:
+        # a previous apply's done line has an mtime older than this press.
+        fresh = os.path.getmtime(path) >= started - 2
+        done = fresh and "watashi-job: install done" in text
+        failed = fresh and "watashi-job: install failed" in text
     except OSError:
         pass
-    done = "watashi-job: install done" in text
-    failed = "watashi-job: install failed" in text
-    if not (done or failed or time.time() - started > 25 * 60):
+    if not (done or failed or time.time() - started > 120 * 60):
         return
     set_hconfig(ConfigEnum.telegram_apply_notify, "")
     if not (done or failed) or not hconfig(ConfigEnum.telegram_bot_token):
@@ -125,6 +131,12 @@ def _ws_apply_notify_check():
 
     from watashipanel.panel.commercial.telegrambot import bot
 
+    try:
+        from watashipanel.panel.user_notifications import ws_ensure_bot
+
+        ws_ensure_bot()
+    except Exception:
+        pass
     admin = AdminUser.query.filter(AdminUser.telegram_id == chat_id).first()
     msg = f"✅ {_('Apply changes completed')}" if done else f"❌ {_('Apply changes failed')}"
     try:
