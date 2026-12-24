@@ -62,12 +62,6 @@ def admin_keyboard_main():
     return types.InlineKeyboardMarkup(keyboard=[
         [
             types.InlineKeyboardButton(
-                text=_("Create Package"),
-                callback_data=f'create_package'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
                 text="🖥️ " + _("System info"),
                 callback_data='adm:system'
             ),
@@ -276,6 +270,13 @@ def _system_info_text():
     disk = shutil.disk_usage("/")
     online_cutoff = datetime.datetime.now() - datetime.timedelta(minutes=5)
     online = User.query.filter(User.last_online >= online_cutoff).count()
+    from .Usage import _status_key
+
+    counts = {"active": 0, "expired": 0, "disabled": 0}
+    for user in User.query.all():
+        key = _status_key(user)
+        if key in counts:
+            counts[key] += 1
     total_users = User.query.count()
     gb = 1024 ** 3
     return "\n".join([
@@ -287,6 +288,9 @@ def _system_info_text():
         f"⏱️ <b>{_('Uptime')}:</b> <code>{uptime_s // 86400}d {(uptime_s % 86400) // 3600}h</code>",
         f"🟢 <b>{_('Online (5 min)')}:</b> <code>{online}</code>",
         f"👥 <b>{_('Total users')}:</b> <code>{total_users}</code>",
+        f"✅ <b>{_('Active')}:</b> <code>{counts['active']}</code>",
+        f"⏳ <b>{_('Expired')}:</b> <code>{counts['expired']}</code>",
+        f"⛔ <b>{_('Disabled')}:</b> <code>{counts['disabled']}</code>",
     ])
 
 
