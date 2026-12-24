@@ -11028,3 +11028,6 @@ msgstr "Enter the main admin's numeric Telegram ID so they can open the admin bo
 
 msgid "config.Invalid_telegram_admin_id"
 msgstr "Invalid Telegram ID"
+
+msgid "Online users"
+msgstr "Online users"

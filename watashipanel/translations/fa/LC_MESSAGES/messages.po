@@ -16293,3 +16293,6 @@ msgstr "آیدی عددی تلگرام ادمین اصلی را وارد کنی�
 
 msgid "config.Invalid_telegram_admin_id"
 msgstr "آیدی تلگرام نامعتبر است"
+
+msgid "Online users"
+msgstr "کاربران آنلاین"

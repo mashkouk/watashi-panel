@@ -286,7 +286,7 @@ def _system_info_text():
         f"💾 <b>{_('RAM')}:</b> <code>{(mem_total - mem_avail) / gb:.1f} / {mem_total / gb:.1f} GB</code>",
         f"📦 <b>{_('Disk')}:</b> <code>{disk.used / gb:.1f} / {disk.total / gb:.1f} GB</code> ({disk.free / gb:.1f} GB {_('free')})",
         f"⏱️ <b>{_('Uptime')}:</b> <code>{uptime_s // 86400}d {(uptime_s % 86400) // 3600}h</code>",
-        f"🟢 <b>{_('Online')}:</b> <code>{online}</code>",
+        f"🟢 <b>{_('Online users')}:</b> <code>{online}</code>",
         f"👥 <b>{_('Total users')}:</b> <code>{total_users}</code>",
         f"✅ <b>{_('Active')}:</b> <code>{counts['active']}</code>",
         f"⏳ <b>{_('Expired')}:</b> <code>{counts['expired']}</code>",
