@@ -11019,3 +11019,12 @@ msgstr "From the panel settings"
 
 msgid "Enter the database settings manually"
 msgstr "Enter the database settings manually"
+
+msgid "config.telegram_admin_id.label"
+msgstr "Admin Telegram ID"
+
+msgid "config.telegram_admin_id.description"
+msgstr "Enter the main admin's numeric Telegram ID so they can open the admin bot with a plain /start, no UUID link needed"
+
+msgid "config.Invalid_telegram_admin_id"
+msgstr "Invalid Telegram ID"

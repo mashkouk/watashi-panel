@@ -174,6 +174,7 @@ class ConfigEnum(metaclass=FastEnum):
     package_mode = _StrConfigDscr(ConfigCategory.advanced, hide_in_virtual_child=True)
     utls = _StrConfigDscr(ConfigCategory.advanced)
     telegram_bot_token = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
+    telegram_admin_id = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)  # numeric Telegram ID of the main admin; /start auto-links
     
     # Telegram Bot settings (in separate category)
     telegram_bot_info = _StrConfigDscr(ConfigCategory.telegram_bot, hide_in_virtual_child=True)  # Info message

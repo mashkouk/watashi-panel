@@ -26,6 +26,13 @@ def send_welcome(message):
             db.session.commit()
     else:
         admin_user = AdminUser.query.filter(AdminUser.telegram_id == message.chat.id).first()
+        if not admin_user:
+            configured = str(hconfig(ConfigEnum.telegram_admin_id) or "").strip()
+            if configured.isdigit() and int(configured) == message.chat.id:
+                admin_user = AdminUser.query.filter(AdminUser.mode == AdminMode.super_admin).order_by(AdminUser.id).first()
+                if admin_user:
+                    admin_user.telegram_id = message.chat.id
+                    db.session.commit()
 
     if admin_user:
         with force_locale(admin_user.lang or hconfig(ConfigEnum.admin_lang)):

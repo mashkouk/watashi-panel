@@ -523,6 +523,7 @@
     "Invalid_port": "Invalid Port. it should be comma separated Integer e.g.  2052,2053",
     "Invalid_proxy_path": "Invalid Proxy Path. It should be ASCI string (a-z A-Z 0-9)",
     "Invalid_telegram_bot_token": "Invalid Telegram Bot Token",
+    "Invalid_telegram_admin_id": "Invalid Telegram ID",
     "access_log_enable": {
       "description": "Enable access logs to see websites visited by users. ⚠️ May impact performance.",
       "label": "📜 Enable User Access Logs"
@@ -1312,6 +1313,10 @@
     "telegram_bot_token": {
       "description": "To add Telegram bot feature. you need to create a bot with <a href=\"https://t.me/BotFather\" target=\"_blank\">@BotFather</a> and enter the API code in this field",
       "label": "🔐 Telegram Bot Token"
+    },
+    "telegram_admin_id": {
+      "description": "Enter the main admin's numeric Telegram ID so they can open the admin bot with a plain /start, no UUID link needed",
+      "label": "🆔 Admin Telegram ID"
     },
     "telegram_enable": {
       "description": "Telegram MTProto is used for Encapsulate Telegram Proxy as a tls traffic<br>⚠️ <span style=\"color:#d32f2f;\"><strong>This protocol requires a Direct Domain</strong></span>",

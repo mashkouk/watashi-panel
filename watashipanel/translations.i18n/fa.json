@@ -680,6 +680,7 @@
         "Invalid_port": "پورت نامعتبر است. اعداد باید با کاما از هم جدا شود، مثلاً 1000,1001",
         "Invalid_proxy_path": "مسیر پروکسی نامعتبر است. باید رشته متن asci باشد. ( شامل a-z A-Z 0-9)",
         "Invalid_telegram_bot_token": "توکن ربات تلگرام نامعتبر است",
+        "Invalid_telegram_admin_id": "آیدی تلگرام نامعتبر است",
         "access_log_enable": {
             "description": "فعال کردن لاگ دسترسی برای دیدن سایت‌های بازدید شده توسط کاربران. ⚠️ ممکن است بر performance تأثیر بگذارد.",
             "label": "📜 فعال کردن لاگ دسترسی کاربران"
@@ -1469,6 +1470,10 @@
         "telegram_bot_token": {
             "description": "برای افزودن قابلیت ربات تلگرام نیاز است تا یک ربات با <a href=\"https://t.me/BotFather\" target=\"_blank\">BotFather@</a> بسازید و کد API را در این قسمت وارد کنید",
             "label": "🔐 توکن ربات تلگرام"
+        },
+        "telegram_admin_id": {
+            "description": "آیدی عددی تلگرام ادمین اصلی را وارد کنید تا با دستور /start (بدون لینک UUID) مستقیم وارد بات ادمین شود",
+            "label": "🆔 آیدی تلگرام ادمین"
         },
         "telegram_enable": {
             "description": "برای کپسوله کردن پروکسی تلگرام در قالب ترافیک TLS استفاده می‌شود<br>⚠️ <span style=\"color:#d32f2f;\"><strong>این پروتکل نیاز به دامنه مستقیم دارد</strong></span>",

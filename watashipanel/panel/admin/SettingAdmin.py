@@ -406,6 +406,8 @@ def get_config_form():
                     validators.append(wtf.validators.Regexp("()|(http(s|)://([A-Za-z0-9\\-\\.]+\\.[a-zA-Z]{2,})/.*)", re.IGNORECASE, _("Invalid admin link")))
                 if c.key == ConfigEnum.telegram_bot_token:
                     validators.append(wtf.validators.Regexp("()|^([0-9]{8,12}:[a-zA-Z0-9_-]{30,40})|$", re.IGNORECASE, _("config.Invalid_telegram_bot_token")))
+                if c.key == ConfigEnum.telegram_admin_id:
+                    validators.append(wtf.validators.Regexp(r"^(\d{5,15})?$", re.IGNORECASE, _("config.Invalid_telegram_admin_id")))
                 if c.key == ConfigEnum.branding_site:
                     validators.append(wtf.validators.Regexp(
                         "()|(http(s|)://([A-Za-z0-9\\-\\.]+\\.[a-zA-Z]{2,})/?.*)", re.IGNORECASE, _("config.Invalid_brand_link")))
@@ -522,7 +524,7 @@ WS_KEY_HOME = {}
 
 # Boxes the panel owner has to fill in themselves. We never guess these.
 WS_KEEP_EMPTY = set([
-    "telegram_bot_token", "telegram_adtag", "telegram_bot_info",
+    "telegram_bot_token", "telegram_admin_id", "telegram_adtag", "telegram_bot_info",
     "branding_title", "branding_site", "branding_freetext",
     "cloudflare", "warp_plus_code", "warp_sites", "block_ads_custom",
     "parent_panel", "parent_domain", "parent_admin_proxy_path",

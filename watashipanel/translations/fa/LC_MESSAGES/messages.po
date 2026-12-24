@@ -16284,3 +16284,12 @@ msgstr "تاریخ انقضا:"
 
 msgid "Subscription page"
 msgstr "صفحه اشتراک"
+
+msgid "config.telegram_admin_id.label"
+msgstr "آیدی تلگرام ادمین"
+
+msgid "config.telegram_admin_id.description"
+msgstr "آیدی عددی تلگرام ادمین اصلی را وارد کنید تا با دستور /start (بدون لینک UUID) مستقیم وارد بات ادمین شود"
+
+msgid "config.Invalid_telegram_admin_id"
+msgstr "آیدی تلگرام نامعتبر است"
