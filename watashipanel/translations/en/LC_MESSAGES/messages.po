@@ -11034,3 +11034,9 @@ msgstr "Online users"
 
 msgid "Apply changes"
 msgstr "Apply changes"
+
+msgid "Apply changes completed"
+msgstr "Apply changes completed"
+
+msgid "Apply changes failed"
+msgstr "Apply changes failed"

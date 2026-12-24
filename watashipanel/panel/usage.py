@@ -72,6 +72,68 @@ def ws_apply_users_once(min_gap: int = 20) -> None:
     watashi.quick_apply_users()
 
 
+def _ws_apply_log_path():
+    import os
+
+    candidates = []
+    env = os.environ.get("WATASHI_CONFIG_PATH")
+    if env:
+        candidates.append(env)
+    candidates.append("/opt/watashi-manager")
+    for base in candidates:
+        path = os.path.join(base, "log/system/0-install.log")
+        if os.path.exists(path):
+            return path
+    return os.path.join(candidates[-1], "log/system/0-install.log")
+
+
+def _ws_apply_notify_check():
+    """Send the bot 'apply finished' message once the install job log shows the end.
+
+    The pending state lives in the database because a full apply restarts this
+    panel process, while this periodic task runs in the background worker,
+    which a panel restart does not touch.
+    """
+    import os
+    import time
+
+    raw = str(hconfig(ConfigEnum.telegram_apply_notify) or "").strip()
+    if not raw:
+        return
+    try:
+        chat_id_s, offset_s, started_s = raw.split(":")[:3]
+        chat_id, offset, started = int(chat_id_s), int(offset_s), int(started_s)
+    except (ValueError, IndexError):
+        set_hconfig(ConfigEnum.telegram_apply_notify, "")
+        return
+    text = ""
+    try:
+        path = _ws_apply_log_path()
+        with open(path, "rb") as fh:
+            fh.seek(min(offset, os.path.getsize(path)))
+            text = fh.read().decode("utf-8", "ignore")
+    except OSError:
+        pass
+    done = "watashi-job: install done" in text
+    failed = "watashi-job: install failed" in text
+    if not (done or failed or time.time() - started > 25 * 60):
+        return
+    set_hconfig(ConfigEnum.telegram_apply_notify, "")
+    if not (done or failed) or not hconfig(ConfigEnum.telegram_bot_token):
+        return
+    from flask_babel import force_locale, lazy_gettext as _
+
+    from watashipanel.panel.commercial.telegrambot import bot
+
+    admin = AdminUser.query.filter(AdminUser.telegram_id == chat_id).first()
+    msg = f"✅ {_('Apply changes completed')}" if done else f"❌ {_('Apply changes failed')}"
+    try:
+        with force_locale((admin.lang if admin else None) or hconfig(ConfigEnum.admin_lang)):
+            bot.send_message(chat_id, msg)
+    except Exception:
+        logger.exception("watashi: could not send the apply-done bot message")
+
+
 @shared_task(ignore_result=True)
 def update_local_usage():
     lock_key = "lock-update-local-usage"
@@ -101,6 +163,10 @@ def update_local_usage():
 
 
 def update_local_usage_not_lock():
+    try:
+        _ws_apply_notify_check()
+    except Exception:
+        logger.exception("watashi: apply notify check failed")
     # 1. drain the cores; their counters are zero now, so these bytes are only here
     res = user_driver.get_users_usage(reset=True)
     fresh = {uuid: int(uinfo.get("usage") or 0) for uuid, uinfo in res.items() if (uinfo.get("usage") or 0) > 0}

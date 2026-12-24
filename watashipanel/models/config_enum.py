@@ -175,6 +175,7 @@ class ConfigEnum(metaclass=FastEnum):
     utls = _StrConfigDscr(ConfigCategory.advanced)
     telegram_bot_token = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
     telegram_admin_id = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)  # numeric Telegram ID of the main admin; /start auto-links
+    telegram_apply_notify = _StrConfigDscr(ConfigCategory.hidden, hide_in_virtual_child=True)  # chat_id:log_offset:started_ts while a bot-triggered apply runs
     
     # Telegram Bot settings (in separate category)
     telegram_bot_info = _StrConfigDscr(ConfigCategory.telegram_bot, hide_in_virtual_child=True)  # Info message

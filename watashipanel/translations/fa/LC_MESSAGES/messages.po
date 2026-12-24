@@ -16299,3 +16299,9 @@ msgstr "کاربران آنلاین"
 
 msgid "Apply changes"
 msgstr "اعمال تغییرات"
+
+msgid "Apply changes completed"
+msgstr "اعمال تغییرات انجام شد"
+
+msgid "Apply changes failed"
+msgstr "اعمال تغییرات ناموفق بود"

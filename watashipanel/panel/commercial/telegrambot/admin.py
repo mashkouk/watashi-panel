@@ -399,8 +399,22 @@ def _admin_apply_callback(call):
     from watashipanel.panel.run_commander import Command, commander
 
     try:
+        import os
+        import time
+
+        log_offset = 0
+        for base in (os.environ.get("WATASHI_CONFIG_PATH"), "/opt/watashi-manager"):
+            if not base:
+                continue
+            try:
+                log_offset = os.path.getsize(os.path.join(base, "log/system/0-install.log"))
+                break
+            except OSError:
+                continue
+        set_hconfig(ConfigEnum.telegram_apply_notify, f"{call.message.chat.id}:{log_offset}:{int(time.time())}")
         commander(Command.apply)
     except Exception:
+        set_hconfig(ConfigEnum.telegram_apply_notify, "")
         _answer(call, text="⛔", show_alert=True, cache_time=1)
         return
     _answer(call, cache_time=1)
