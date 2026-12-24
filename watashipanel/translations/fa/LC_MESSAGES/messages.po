@@ -16305,3 +16305,9 @@ msgstr "اعمال تغییرات انجام شد"
 
 msgid "Apply changes failed"
 msgstr "اعمال تغییرات ناموفق بود"
+
+msgid "Creating backup..."
+msgstr "در حال ساخت بکاپ..."
+
+msgid "Backup failed"
+msgstr "ساخت بکاپ ناموفق بود"

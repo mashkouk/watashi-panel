@@ -72,9 +72,15 @@ def admin_keyboard_main():
         ],
         [
             types.InlineKeyboardButton(
+                text="💾 " + _("Backup"),
+                callback_data='adm:backup'
+            ),
+            types.InlineKeyboardButton(
                 text="👥 " + _("Users"),
                 callback_data='adm:users:1'
             ),
+        ],
+        [
             types.InlineKeyboardButton(
                 text="🔍 " + _("Search user"),
                 callback_data='adm:search'
@@ -389,6 +395,49 @@ def _admin_system_callback(call):
         ])
         _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
     _answer(call, cache_time=1)
+
+
+def _backup_thread_main(app_obj, chat_id):
+    import os
+
+    with app_obj.app_context():
+        result = {}
+        try:
+            from watashipanel.panel.cli import backup_task
+
+            result = backup_task(force=True) or {}
+        except Exception:
+            result = {"status": "failed"}
+        try:
+            admin = AdminUser.query.filter(AdminUser.telegram_id == chat_id).first()
+            if result.get("status") == "ok" and result.get("file"):
+                if result.get("reused") or not admin or admin.mode != AdminMode.super_admin:
+                    with open(result["file"], "rb") as document:
+                        bot.send_document(chat_id, document, visible_file_name=os.path.basename(result["file"]), caption="Backup")
+            elif result.get("status") == "failed":
+                with force_locale((admin.lang if admin else None) or hconfig(ConfigEnum.admin_lang)):
+                    bot.send_message(chat_id, "❌ " + _("Backup failed"))
+        except Exception:
+            pass
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:backup")
+def _admin_backup_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    from flask import current_app
+
+    _answer(call, cache_time=1)
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        bot.send_message(call.message.chat.id, "💾 " + _("Creating backup..."))
+    import threading
+
+    threading.Thread(
+        target=_backup_thread_main,
+        args=(current_app._get_current_object(), call.message.chat.id),
+        daemon=True,
+    ).start()
 
 
 @bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:apply")

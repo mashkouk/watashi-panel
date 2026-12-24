@@ -11040,3 +11040,9 @@ msgstr "Apply changes completed"
 
 msgid "Apply changes failed"
 msgstr "Apply changes failed"
+
+msgid "Creating backup..."
+msgstr "Creating backup..."
+
+msgid "Backup failed"
+msgstr "Backup failed"
