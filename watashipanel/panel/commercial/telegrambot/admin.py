@@ -311,26 +311,6 @@ def _system_info_text():
     ])
 
 
-_STAT_KINDS = {
-    "expired": ("⏳", "Expired"),
-    "disabled": ("⛔", "Disabled"),
-    "limited": ("🔴", "Limited"),
-}
-
-
-def _system_info_keyboard():
-    counts = _status_counts()
-    rows = [[
-        types.InlineKeyboardButton(
-            text=f"{icon} {_(label_key)} ({counts[kind]})",
-            callback_data=f"adm:stat:{kind}:1",
-        )
-        for kind, (icon, label_key) in _STAT_KINDS.items()
-    ]]
-    rows.append([types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")])
-    rows.append(_back_row())
-    return types.InlineKeyboardMarkup(keyboard=rows)
-
 
 _STATUS_ICONS = {"active": "✅", "inactive": "⏸️", "expired": "⏳", "limited": "🔴", "disabled": "⛔"}
 
@@ -417,53 +397,11 @@ def _admin_system_callback(call):
     if not admin:
         return
     with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
-        _edit_quiet(
-            call.message.chat.id, call.message.message_id,
-            _system_info_text(), reply_markup=_system_info_keyboard(),
-        )
-    _answer(call, cache_time=1)
-
-
-def _status_users_page(kind, page):
-    from .Usage import _status_key
-
-    icon, label_key = _STAT_KINDS[kind]
-    users = [u for u in User.query.order_by(User.id.desc()).all() if _status_key(u) == kind]
-    total = len(users)
-    total_pages = max(1, (total + 9) // 10)
-    page = max(1, min(page, total_pages))
-    items = users[(page - 1) * 10: page * 10]
-    text = f"{icon} <b>{_(label_key)}</b> — {_('Page')} {page} / {total_pages} ({total})"
-    rows = [[_user_row_button(u)] for u in items]
-    if total_pages > 1:
-        nav = []
-        if page > 1:
-            nav.append(types.InlineKeyboardButton(text="◀️", callback_data=f"adm:stat:{kind}:{page - 1}"))
-        nav.append(types.InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data=f"adm:stat:{kind}:{page}"))
-        if page < total_pages:
-            nav.append(types.InlineKeyboardButton(text="▶️", callback_data=f"adm:stat:{kind}:{page + 1}"))
-        rows.append(nav)
-    rows.append([types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data="adm:system")])
-    return text, types.InlineKeyboardMarkup(keyboard=rows)
-
-
-@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:stat:"))
-def _admin_stat_list_callback(call):
-    admin = _guard_admin_call(call)
-    if not admin:
-        return
-    parts = call.data.split(":")
-    kind = parts[2] if len(parts) > 2 else ""
-    if kind not in _STAT_KINDS:
-        _answer(call, text="⛔", show_alert=True, cache_time=1)
-        return
-    try:
-        page = int(parts[3]) if len(parts) > 3 else 1
-    except ValueError:
-        page = 1
-    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
-        text, keyboard = _status_users_page(kind, page)
-        _edit_quiet(call.message.chat.id, call.message.message_id, text, reply_markup=keyboard)
+        keyboard = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")],
+            _back_row(),
+        ])
+        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
     _answer(call, cache_time=1)
 
 
