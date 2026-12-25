@@ -255,6 +255,9 @@ def _back_row():
     return [types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data="adm:menu")]
 
 
+_sysinfo_last_sample = {}
+
+
 def _status_counts():
     from .Usage import _status_key
 
@@ -324,6 +327,8 @@ def _system_info_text():
     import shutil
     import time
 
+    global _sysinfo_last_sample
+
     mem = {}
     try:
         for line in open("/proc/meminfo", encoding="utf-8"):
@@ -343,19 +348,49 @@ def _system_info_text():
         cached = mem.get("Cached", 0) + mem.get("SReclaimable", 0) - mem.get("Shmem", 0)
         mem_used = max(0, mem_total - mem_free - mem.get("Buffers", 0) - cached)
 
-    cpu_total0, cpu_idle0 = _cpu_times()
-    rx0, tx0 = _net_totals()
-    started = time.monotonic()
-    time.sleep(0.5)
-    elapsed = max(time.monotonic() - started, 0.001)
+    # CPU%/speeds are computed from the delta since the previous tap, so
+    # ordinary taps (seconds apart) add no sampling delay at all. Only the
+    # first call after a panel restart takes one short 0.2s sample.
     cpu_total1, cpu_idle1 = _cpu_times()
     rx1, tx1 = _net_totals()
-    cpu_delta = cpu_total1 - cpu_total0
+    now_mono = time.monotonic()
+    prev = _sysinfo_last_sample
     cpu_usage = 0.0
-    if cpu_delta > 0:
-        cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu_idle0) / cpu_delta) * 100))
-    down_speed = max(0, rx1 - rx0) / elapsed
-    up_speed = max(0, tx1 - tx0) / elapsed
+    down_speed = 0.0
+    up_speed = 0.0
+    if prev and now_mono - prev["t"] >= 0.2:
+        elapsed = now_mono - prev["t"]
+        cpu_delta = cpu_total1 - prev["cpu_total"]
+        if cpu_delta > 0:
+            cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - prev["cpu_idle"]) / cpu_delta) * 100))
+            down_speed = max(0, rx1 - prev["rx"]) / elapsed
+            up_speed = max(0, tx1 - prev["tx"]) / elapsed
+        else:
+            cpu_usage = prev["cpu_usage"]
+            down_speed = prev["down_speed"]
+            up_speed = prev["up_speed"]
+    elif prev:
+        cpu_usage = prev["cpu_usage"]
+        down_speed = prev["down_speed"]
+        up_speed = prev["up_speed"]
+    else:
+        cpu0_total, cpu0_idle = cpu_total1, cpu_idle1
+        rx0, tx0 = rx1, tx1
+        t_before = time.monotonic()
+        time.sleep(0.2)
+        cpu_total1, cpu_idle1 = _cpu_times()
+        rx1, tx1 = _net_totals()
+        elapsed = max(time.monotonic() - t_before, 0.001)
+        cpu_delta = cpu_total1 - cpu0_total
+        if cpu_delta > 0:
+            cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu0_idle) / cpu_delta) * 100))
+        down_speed = max(0, rx1 - rx0) / elapsed
+        up_speed = max(0, tx1 - tx0) / elapsed
+    _sysinfo_last_sample = {
+        "t": time.monotonic(), "cpu_total": cpu_total1, "cpu_idle": cpu_idle1,
+        "rx": rx1, "tx": tx1, "cpu_usage": cpu_usage,
+        "down_speed": down_speed, "up_speed": up_speed,
+    }
 
     try:
         uptime_s = int(float(open("/proc/uptime", encoding="utf-8").read().split()[0]))
