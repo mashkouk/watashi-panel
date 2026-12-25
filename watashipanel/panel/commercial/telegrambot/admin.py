@@ -233,9 +233,24 @@ def _answer(call, **kwargs):
 def _edit_quiet(chat_id, message_id, text, reply_markup=None):
     try:
         bot.edit_message_text(text, chat_id, message_id, reply_markup=reply_markup)
+        return
     except Exception as exc:
         if "message is not modified" in str(exc):
             return
+        if "Too Many Requests" in str(exc):
+            try:
+                import time as _time
+
+                retry_after = 1
+                try:
+                    retry_after = int(exc.result_json["parameters"]["retry_after"])
+                except Exception:
+                    pass
+                _time.sleep(min(retry_after, 3) + 0.1)
+                bot.edit_message_text(text, chat_id, message_id, reply_markup=reply_markup)
+                return
+            except Exception:
+                pass
         try:
             bot.delete_message(chat_id, message_id)
         except Exception:
@@ -322,7 +337,7 @@ def _net_totals():
     return rx, tx
 
 
-def _system_info_text():
+def _system_info_text(force_fresh: bool = False):
     import os
     import shutil
     import time
@@ -350,7 +365,10 @@ def _system_info_text():
 
     # CPU%/speeds are computed from the delta since the previous tap, so
     # ordinary taps (seconds apart) add no sampling delay at all. Only the
-    # first call after a panel restart takes one short 0.2s sample.
+    # first call after a panel restart takes one short 0.2s sample. A
+    # Refresh tap forces a fresh mini-sample: reusing the delta path there
+    # could reproduce the displayed text verbatim, and Telegram then
+    # silently refuses the edit as "not modified" (double-tap bug).
     cpu_total1, cpu_idle1 = _cpu_times()
     rx1, tx1 = _net_totals()
     now_mono = time.monotonic()
@@ -358,7 +376,7 @@ def _system_info_text():
     cpu_usage = 0.0
     down_speed = 0.0
     up_speed = 0.0
-    if prev and now_mono - prev["t"] >= 0.2:
+    if not force_fresh and prev and now_mono - prev["t"] >= 0.2:
         elapsed = now_mono - prev["t"]
         cpu_delta = cpu_total1 - prev["cpu_total"]
         if cpu_delta > 0:
@@ -369,7 +387,7 @@ def _system_info_text():
             cpu_usage = prev["cpu_usage"]
             down_speed = prev["down_speed"]
             up_speed = prev["up_speed"]
-    elif prev:
+    elif prev and not force_fresh:
         cpu_usage = prev["cpu_usage"]
         down_speed = prev["down_speed"]
         up_speed = prev["up_speed"]
@@ -507,7 +525,7 @@ def _admin_menu_callback(call):
     _answer(call, cache_time=1)
 
 
-@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:system")
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data in ("adm:system", "adm:system:refresh"))
 def _admin_system_callback(call):
     admin = _guard_admin_call(call)
     if not admin:
@@ -517,10 +535,10 @@ def _admin_system_callback(call):
     _answer(call, cache_time=1)
     with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
         keyboard = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")],
+            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system:refresh")],
             _back_row(),
         ])
-        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
+        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(force_fresh=str(call.data).endswith(":refresh")), reply_markup=keyboard)
 
 
 def _backup_thread_main(app_obj, chat_id):
