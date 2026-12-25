@@ -270,9 +270,6 @@ def _back_row():
     return [types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data="adm:menu")]
 
 
-_sysinfo_last_sample = {}
-
-
 def _status_counts():
     from .Usage import _status_key
 
@@ -337,12 +334,10 @@ def _net_totals():
     return rx, tx
 
 
-def _system_info_text(force_fresh: bool = False):
+def _system_info_text():
     import os
     import shutil
     import time
-
-    global _sysinfo_last_sample
 
     mem = {}
     try:
@@ -363,52 +358,24 @@ def _system_info_text(force_fresh: bool = False):
         cached = mem.get("Cached", 0) + mem.get("SReclaimable", 0) - mem.get("Shmem", 0)
         mem_used = max(0, mem_total - mem_free - mem.get("Buffers", 0) - cached)
 
-    # CPU%/speeds are computed from the delta since the previous tap, so
-    # ordinary taps (seconds apart) add no sampling delay at all. Only the
-    # first call after a panel restart takes one short 0.2s sample. A
-    # Refresh tap forces a fresh mini-sample: reusing the delta path there
-    # could reproduce the displayed text verbatim, and Telegram then
-    # silently refuses the edit as "not modified" (double-tap bug).
+    # Sampled over a fixed 1s window (same basis as top/psutil) so CPU%
+    # and speeds are accurate. The callback is answered before this runs,
+    # so the second does not block the button spinner. (Delta-between-taps
+    # sampling showed long-window averages on open and jittery 0.2s reads
+    # on refresh, which looked inaccurate next to top.)
+    cpu_total0, cpu_idle0 = _cpu_times()
+    rx0, tx0 = _net_totals()
+    started = time.monotonic()
+    time.sleep(1)
+    elapsed = max(time.monotonic() - started, 0.001)
     cpu_total1, cpu_idle1 = _cpu_times()
     rx1, tx1 = _net_totals()
-    now_mono = time.monotonic()
-    prev = _sysinfo_last_sample
+    cpu_delta = cpu_total1 - cpu_total0
     cpu_usage = 0.0
-    down_speed = 0.0
-    up_speed = 0.0
-    if not force_fresh and prev and now_mono - prev["t"] >= 0.2:
-        elapsed = now_mono - prev["t"]
-        cpu_delta = cpu_total1 - prev["cpu_total"]
-        if cpu_delta > 0:
-            cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - prev["cpu_idle"]) / cpu_delta) * 100))
-            down_speed = max(0, rx1 - prev["rx"]) / elapsed
-            up_speed = max(0, tx1 - prev["tx"]) / elapsed
-        else:
-            cpu_usage = prev["cpu_usage"]
-            down_speed = prev["down_speed"]
-            up_speed = prev["up_speed"]
-    elif prev and not force_fresh:
-        cpu_usage = prev["cpu_usage"]
-        down_speed = prev["down_speed"]
-        up_speed = prev["up_speed"]
-    else:
-        cpu0_total, cpu0_idle = cpu_total1, cpu_idle1
-        rx0, tx0 = rx1, tx1
-        t_before = time.monotonic()
-        time.sleep(0.2)
-        cpu_total1, cpu_idle1 = _cpu_times()
-        rx1, tx1 = _net_totals()
-        elapsed = max(time.monotonic() - t_before, 0.001)
-        cpu_delta = cpu_total1 - cpu0_total
-        if cpu_delta > 0:
-            cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu0_idle) / cpu_delta) * 100))
-        down_speed = max(0, rx1 - rx0) / elapsed
-        up_speed = max(0, tx1 - tx0) / elapsed
-    _sysinfo_last_sample = {
-        "t": time.monotonic(), "cpu_total": cpu_total1, "cpu_idle": cpu_idle1,
-        "rx": rx1, "tx": tx1, "cpu_usage": cpu_usage,
-        "down_speed": down_speed, "up_speed": up_speed,
-    }
+    if cpu_delta > 0:
+        cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu_idle0) / cpu_delta) * 100))
+    down_speed = max(0, rx1 - rx0) / elapsed
+    up_speed = max(0, tx1 - tx0) / elapsed
 
     try:
         uptime_s = int(float(open("/proc/uptime", encoding="utf-8").read().split()[0]))
@@ -525,7 +492,7 @@ def _admin_menu_callback(call):
     _answer(call, cache_time=1)
 
 
-@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data in ("adm:system", "adm:system:refresh"))
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data == "adm:system")
 def _admin_system_callback(call):
     admin = _guard_admin_call(call)
     if not admin:
@@ -535,10 +502,10 @@ def _admin_system_callback(call):
     _answer(call, cache_time=1)
     with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
         keyboard = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system:refresh")],
+            [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")],
             _back_row(),
         ])
-        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(force_fresh=str(call.data).endswith(":refresh")), reply_markup=keyboard)
+        _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
 
 
 def _backup_thread_main(app_obj, chat_id):
