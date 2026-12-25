@@ -8,6 +8,7 @@ Sends automatic Telegram notifications to users for:
 """
 
 import datetime
+import json
 from celery import shared_task
 from loguru import logger
 
@@ -317,3 +318,137 @@ def ws_send_test_notification(uuid: str = None) -> dict:
     if not out["admins"] and not out["user"]:
         out["errors"].append("nobody has connected the bot yet: open the bot and press start")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Admin status-change notifications (limited / expired / disabled / active)
+# ---------------------------------------------------------------------------
+
+WS_ADMIN_STATUS_KEY = "ws:admin-status-state"
+_ADMIN_STATUS_HEADERS = {
+    "limited": "🪫 #Limited",
+    "expired": "⏳ #Expired",
+    "disabled": "⛔ #Disabled",
+    "active": "✅ #Active",
+}
+
+
+def _admin_status_text(user, status_key):
+    from flask_babel import gettext as _
+    import html as _html
+
+    limit_gb = float(user.usage_limit_GB or 0)
+    limit_text = _("Unlimited") if limit_gb >= 1_000_000 else f"{limit_gb:.1f} GB"
+    if user.start_date is None:
+        expiry_text = f"{user.package_days} {_('days')} ({_('On hold')})"
+    elif user.package_days and user.package_days >= 10000:
+        expiry_text = _("Never")
+    else:
+        exp_date = user.start_date + datetime.timedelta(days=user.package_days or 0)
+        expiry_text = f"{exp_date} ({user.remaining_days} {_('days')})"
+    belongs = "None"
+    try:
+        admin_obj = user.admin
+        if admin_obj is not None:
+            belongs = (
+                getattr(admin_obj, "username", None)
+                or getattr(admin_obj, "name", None)
+                or str(admin_obj.id)
+            )
+    except Exception:
+        belongs = "None"
+    return (
+        f"{_ADMIN_STATUS_HEADERS[status_key]}\n"
+        f"{'➖' * 10}\n"
+        f"{_('Username:')} <code>{_html.escape(str(user.username))}</code>\n"
+        f"{_('Data limit:')} <code>{limit_text}</code>\n"
+        f"{_('Used traffic:')} <code>{float(user.current_usage_GB or 0):.1f} GB</code>\n"
+        f"{_('Expiry date:')} <code>{expiry_text}</code>\n"
+        f"{_('Belongs to:')} {_html.escape(str(belongs))}"
+    )
+
+
+def _notify_admins_status(user, status_key) -> int:
+    if not ws_ensure_bot():
+        return 0
+    from flask_babel import force_locale
+    from watashipanel.models import AdminUser, AdminMode
+    from watashipanel.panel.commercial.telegrambot import bot
+
+    sent = 0
+    admins = db.session.query(AdminUser).filter(
+        AdminUser.mode == AdminMode.super_admin,
+        AdminUser.telegram_id.isnot(None),
+        AdminUser.telegram_id != 0).all()
+    for admin in admins:
+        try:
+            with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+                text = _admin_status_text(user, status_key)
+            bot.send_message(admin.telegram_id, text)
+            sent += 1
+        except Exception as e:
+            logger.error(f"watashi: admin status notification failed ({e})")
+    return sent
+
+
+def check_admin_status_changes() -> dict:
+    """Diff every user's status against the last tick (redis-backed state,
+    written under the usage task's lock) and notify admins when a user
+    enters limited/expired/disabled/active. State is always refreshed, so
+    toggling the option on never floods; the first run only seeds."""
+    from watashipanel.cache import redis_client
+    from watashipanel.panel.commercial.telegrambot.Usage import _status_key
+
+    result = {"seeded": False, "events": 0, "sent": 0}
+    users = db.session.query(User).all()
+    current = {}
+    for user in users:
+        try:
+            current[user.id] = _status_key(user)
+        except Exception:
+            continue
+
+    try:
+        raw = redis_client.get(WS_ADMIN_STATUS_KEY)
+    except Exception as e:
+        logger.warning(f"watashi: admin status state read failed ({e})")
+        return result
+    previous = {}
+    if raw:
+        try:
+            previous = {int(k): v for k, v in json.loads(raw.decode() if isinstance(raw, bytes) else raw).items()}
+        except Exception:
+            previous = {}
+
+    seeded_now = not previous
+    events = []
+    if seeded_now:
+        result["seeded"] = True
+        logger.info(f"watashi: admin status state seeded with {len(current)} users (no notifications)")
+    else:
+        for user in users:
+            key = current.get(user.id)
+            prev = previous.get(user.id)
+            if key in _ADMIN_STATUS_HEADERS and prev is not None and prev != key:
+                events.append((user, key))
+
+    try:
+        redis_client.set(WS_ADMIN_STATUS_KEY, json.dumps(current))
+    except Exception as e:
+        logger.warning(f"watashi: admin status state write failed ({e})")
+        return result
+
+    if seeded_now or not events:
+        return result
+    if not hconfig(ConfigEnum.notify_admin_status_enable):
+        return result
+
+    for user, key in events:
+        result["events"] += 1
+        try:
+            result["sent"] += _notify_admins_status(user, key)
+        except Exception as e:
+            logger.error(f"watashi: admin status notification for {user.username} failed ({e})")
+    if result["events"]:
+        logger.info(f"watashi: admin status notifications events={result['events']} sent={result['sent']}")
+    return result

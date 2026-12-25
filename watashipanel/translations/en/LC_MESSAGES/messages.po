@@ -11075,3 +11075,12 @@ msgstr "Upload speed"
 
 msgid "Download speed"
 msgstr "Download speed"
+
+msgid "config.notify_admin_status_enable.label"
+msgstr "Notify admins on user status change"
+
+msgid "config.notify_admin_status_enable.description"
+msgstr "Notify linked admins in the bot when a user becomes limited, expired, disabled or active again."
+
+msgid "Belongs to:"
+msgstr "Belongs to:"

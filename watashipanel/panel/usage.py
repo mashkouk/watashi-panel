@@ -128,6 +128,13 @@ def update_local_usage_not_lock():
     )
     if merged and not stored["done"]:
         logger.error("watashi: the usage was not stored; it stays in the journal for the next run")
+
+    try:
+        from watashipanel.panel.user_notifications import check_admin_status_changes
+
+        check_admin_status_changes()
+    except Exception:
+        logger.exception("watashi: admin status check failed")
     return result
 
 

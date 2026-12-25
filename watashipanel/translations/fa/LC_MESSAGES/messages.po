@@ -16340,3 +16340,12 @@ msgstr "سرعت آپلود"
 
 msgid "Download speed"
 msgstr "سرعت دانلود"
+
+msgid "config.notify_admin_status_enable.label"
+msgstr "نوتیف تغییر وضعیت کاربر به ادمین"
+
+msgid "config.notify_admin_status_enable.description"
+msgstr "هر وقت کاربری محدود، منقضی، مسدود یا دوباره فعال شود، به ادمین‌های لینک‌شده در بات خبر بدهد."
+
+msgid "Belongs to:"
+msgstr "ادمین سازنده:"
