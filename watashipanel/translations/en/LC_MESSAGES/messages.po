@@ -11042,3 +11042,36 @@ msgstr "Creating backup..."
 
 msgid "Backup failed"
 msgstr "Backup failed"
+
+msgid "CPU cores"
+msgstr "CPU cores"
+
+msgid "CPU usage"
+msgstr "CPU usage"
+
+msgid "Total memory"
+msgstr "Total memory"
+
+msgid "Used memory"
+msgstr "Used memory"
+
+msgid "Free memory"
+msgstr "Free memory"
+
+msgid "Download traffic"
+msgstr "Download traffic"
+
+msgid "Upload traffic"
+msgstr "Upload traffic"
+
+msgid "Total traffic"
+msgstr "Total traffic"
+
+msgid "Disabled/expired"
+msgstr "Disabled/expired"
+
+msgid "Upload speed"
+msgstr "Upload speed"
+
+msgid "Download speed"
+msgstr "Download speed"

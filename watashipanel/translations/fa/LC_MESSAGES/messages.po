@@ -16307,3 +16307,36 @@ msgstr "در حال ساخت بکاپ..."
 
 msgid "Backup failed"
 msgstr "ساخت بکاپ ناموفق بود"
+
+msgid "CPU cores"
+msgstr "تعداد هسته‌های CPU"
+
+msgid "CPU usage"
+msgstr "مصرف CPU"
+
+msgid "Total memory"
+msgstr "رم کل"
+
+msgid "Used memory"
+msgstr "رم مصرف‌شده"
+
+msgid "Free memory"
+msgstr "رم آزاد"
+
+msgid "Download traffic"
+msgstr "ترافیک دانلود"
+
+msgid "Upload traffic"
+msgstr "ترافیک آپلود"
+
+msgid "Total traffic"
+msgstr "مجموع ترافیک"
+
+msgid "Disabled/expired"
+msgstr "غیرفعال/منقضی"
+
+msgid "Upload speed"
+msgstr "سرعت آپلود"
+
+msgid "Download speed"
+msgstr "سرعت دانلود"
