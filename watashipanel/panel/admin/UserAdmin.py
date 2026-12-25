@@ -744,6 +744,9 @@ class UserAdmin(AdminLTEModelView):
         return form
 
     def on_model_change(self, form, model, is_created):
+        from sqlalchemy import inspect as _sa_inspect
+        _uuid_hist = _sa_inspect(model).attrs.uuid.history
+        _old_uuid = _uuid_hist.deleted[0] if _uuid_hist.has_changes() and _uuid_hist.deleted else None
         # Validate hwid_limit (0 = use global default)
         try:
             model.hwid_limit = max(0, min(int(model.hwid_limit or 0), 10000))
@@ -789,8 +792,15 @@ class UserAdmin(AdminLTEModelView):
                                     left=round(g.account.remaining_data() / WS_ONE_GIG, 2),
                                     need=round((model.usage_limit or 0) / WS_ONE_GIG, 2)))
                                   
-        # Handle UUID changes
-        if old_user and old_user.uuid != model.uuid:
+        # Handle UUID changes. NOTE: User.by_id() returns the identity-
+        # mapped instance (the same object as model after form populate),
+        # so old_user.uuid always equals model.uuid here and the old
+        # client was never removed. Use the attribute history captured
+        # at function entry, before any query autoflushes the change.
+        if _old_uuid and _old_uuid != model.uuid:
+            from types import SimpleNamespace as _NS
+            user_driver.remove_client(_NS(uuid=_old_uuid, ed25519_public_key=model.ed25519_public_key))
+        elif old_user and old_user.uuid != model.uuid:
             user_driver.remove_client(old_user)
 
         # generated automatically
@@ -1214,6 +1224,8 @@ class UserAdmin(AdminLTEModelView):
             if not user:
                 hutils.flask.flash(_('User not found.'), 'danger')
                 return redirect(ws_list_url())
+            from types import SimpleNamespace as _NS
+            _old_uuid_snapshot = _NS(uuid=user.uuid, ed25519_public_key=user.ed25519_public_key)
             name = (request.form.get('name') or '').strip()
             if name:
                 user.name = name
@@ -1252,6 +1264,8 @@ class UserAdmin(AdminLTEModelView):
                 user.start_date = None
             self.session.commit()
             self.apply([user])
+            if _old_uuid_snapshot.uuid != user.uuid:
+                user_driver.remove_client(_old_uuid_snapshot)
             hutils.flask.flash(_('User was successfully updated.'), 'success')
         except Exception as e:
             self.session.rollback()
