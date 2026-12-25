@@ -258,59 +258,139 @@ def _back_row():
 def _status_counts():
     from .Usage import _status_key
 
-    counts = {"active": 0, "expired": 0, "disabled": 0, "limited": 0}
+    counts = {"active": 0, "expired": 0, "disabled": 0, "limited": 0, "onhold": 0, "active_started": 0}
     for user in User.query.all():
         key = _status_key(user)
         if key in counts:
             counts[key] += 1
+        would_be_active = (
+            bool(user.enable)
+            and user.remaining_days >= 0
+            and (user.current_usage or 0) < (user.usage_limit or 0)
+        )
+        if user.start_date is None and would_be_active:
+            counts["onhold"] += 1
+        elif user.start_date is not None and key == "active":
+            counts["active_started"] += 1
     counts["total"] = User.query.count()
+    counts["disabled_expired"] = counts["total"] - counts["active_started"] - counts["onhold"]
     counts["online"] = User.query.filter(
-        User.last_online >= datetime.datetime.now() - datetime.timedelta(minutes=5)
+        User.last_online >= datetime.datetime.now() - datetime.timedelta(minutes=1)
     ).count()
     return counts
+
+
+def _fmt_bytes(value):
+    n = float(value or 0)
+    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
+        if n < 1024 or unit == "PB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.2f} {unit}"
+        n /= 1024
+    return f"{n:.2f} PB"
+
+
+def _cpu_times():
+    try:
+        with open("/proc/stat", encoding="utf-8") as fh:
+            parts = fh.readline().split()
+        values = [int(x) for x in parts[1:]]
+        idle = values[3] + (values[4] if len(values) > 4 else 0)
+        return sum(values), idle
+    except Exception:
+        return 0, 0
+
+
+def _net_totals():
+    rx = tx = 0
+    try:
+        with open("/proc/net/dev", encoding="utf-8") as fh:
+            for line in fh:
+                if ":" not in line:
+                    continue
+                iface, data = line.split(":", 1)
+                if iface.strip() == "lo":
+                    continue
+                fields = data.split()
+                if len(fields) >= 9:
+                    rx += int(fields[0])
+                    tx += int(fields[8])
+    except Exception:
+        pass
+    return rx, tx
 
 
 def _system_info_text():
     import os
     import shutil
+    import time
 
-    try:
-        load1, load5, load15 = os.getloadavg()
-        load_line = f"{load1:.2f} / {load5:.2f} / {load15:.2f}"
-    except OSError:
-        load_line = "-"
-    mem_total = mem_avail = 0
+    mem = {}
     try:
         for line in open("/proc/meminfo", encoding="utf-8"):
-            if line.startswith("MemTotal:"):
-                mem_total = int(line.split()[1]) * 1024
-            elif line.startswith("MemAvailable:"):
-                mem_avail = int(line.split()[1]) * 1024
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].endswith(":"):
+                try:
+                    mem[parts[0][:-1]] = int(parts[1]) * 1024
+                except ValueError:
+                    pass
     except OSError:
         pass
+    mem_total = mem.get("MemTotal", 0)
+    mem_free = mem.get("MemFree", 0)
+    if "MemAvailable" in mem and "Buffers" not in mem:
+        mem_used = max(0, mem_total - mem["MemAvailable"])
+    else:
+        cached = mem.get("Cached", 0) + mem.get("SReclaimable", 0) - mem.get("Shmem", 0)
+        mem_used = max(0, mem_total - mem_free - mem.get("Buffers", 0) - cached)
+
+    cpu_total0, cpu_idle0 = _cpu_times()
+    rx0, tx0 = _net_totals()
+    started = time.monotonic()
+    time.sleep(1)
+    elapsed = max(time.monotonic() - started, 0.001)
+    cpu_total1, cpu_idle1 = _cpu_times()
+    rx1, tx1 = _net_totals()
+    cpu_delta = cpu_total1 - cpu_total0
+    cpu_usage = 0.0
+    if cpu_delta > 0:
+        cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu_idle0) / cpu_delta) * 100))
+    down_speed = max(0, rx1 - rx0) / elapsed
+    up_speed = max(0, tx1 - tx0) / elapsed
+
     try:
         uptime_s = int(float(open("/proc/uptime", encoding="utf-8").read().split()[0]))
     except (OSError, ValueError, IndexError):
         uptime_s = 0
     disk = shutil.disk_usage("/")
     counts = _status_counts()
+    sep = "➖" * 7
     gb = 1024 ** 3
     return "\n".join([
         "🖥️ <b>" + _("System info") + "</b>",
         "",
-        f"📈 <b>{_('Load average')}:</b> <code>{load_line}</code>",
-        f"💾 <b>{_('RAM')}:</b> <code>{(mem_total - mem_avail) / gb:.1f} / {mem_total / gb:.1f} GB</code>",
+        f"🎛 {_('CPU cores')}: <code>{os.cpu_count() or '-'}</code>",
+        f"🖥 {_('CPU usage')}: <code>{cpu_usage:.1f}%</code>",
+        sep,
+        f"📊 {_('Total memory')}: <code>{_fmt_bytes(mem_total)}</code>",
+        f"📈 {_('Used memory')}: <code>{_fmt_bytes(mem_used)}</code>",
+        f"📉 {_('Free memory')}: <code>{_fmt_bytes(mem_free)}</code>",
+        sep,
+        f"⬇️ {_('Download traffic')}: <code>{_fmt_bytes(rx1)}</code>",
+        f"⬆️ {_('Upload traffic')}: <code>{_fmt_bytes(tx1)}</code>",
+        f"↕️ {_('Total traffic')}: <code>{_fmt_bytes(rx1 + tx1)}</code>",
+        sep,
+        f"👥 {_('Total users')}: <code>{counts['total']}</code>",
+        f"🟢 {_('Active users')}: <code>{counts['active_started']}</code>",
+        f"🟡 {_('Online users')} (1 min): <code>{counts['online']}</code>",
+        f"🟣 {_('On hold')}: <code>{counts['onhold']}</code>",
+        f"🔴 {_('Disabled/expired')}: <code>{counts['disabled_expired']}</code>",
+        sep,
+        f"⏫ {_('Upload speed')}: <code>{_fmt_bytes(up_speed)}/s</code>",
+        f"⏬ {_('Download speed')}: <code>{_fmt_bytes(down_speed)}/s</code>",
+        sep,
         f"📦 <b>{_('Disk')}:</b> <code>{disk.used / gb:.1f} / {disk.total / gb:.1f} GB</code> ({disk.free / gb:.1f} GB {_('free')})",
         f"⏱️ <b>{_('Uptime')}:</b> <code>{uptime_s // 86400}d {(uptime_s % 86400) // 3600}h</code>",
-        f"🟢 <b>{_('Online users')}:</b> <code>{counts['online']}</code>",
-        f"👥 <b>{_('Total users')}:</b> <code>{counts['total']}</code>",
-        f"✅ <b>{_('Active')}:</b> <code>{counts['active']}</code>",
-        f"⏳ <b>{_('Expired')}:</b> <code>{counts['expired']}</code>",
-        f"⛔ <b>{_('Disabled')}:</b> <code>{counts['disabled']}</code>",
-        f"🔴 <b>{_('Limited')}:</b> <code>{counts['limited']}</code>",
     ])
-
-
 
 _STATUS_ICONS = {"active": "✅", "inactive": "⏸️", "expired": "⏳", "limited": "🔴", "disabled": "⛔"}
 
