@@ -346,7 +346,7 @@ def _system_info_text():
     cpu_total0, cpu_idle0 = _cpu_times()
     rx0, tx0 = _net_totals()
     started = time.monotonic()
-    time.sleep(1)
+    time.sleep(0.5)
     elapsed = max(time.monotonic() - started, 0.001)
     cpu_total1, cpu_idle1 = _cpu_times()
     rx1, tx1 = _net_totals()
@@ -477,13 +477,15 @@ def _admin_system_callback(call):
     admin = _guard_admin_call(call)
     if not admin:
         return
+    # Answer first: the info text samples CPU/network over a short window,
+    # and the button spinner should not wait for that plus the edit roundtrip.
+    _answer(call, cache_time=1)
     with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
         keyboard = types.InlineKeyboardMarkup(keyboard=[
             [types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data="adm:system")],
             _back_row(),
         ])
         _edit_quiet(call.message.chat.id, call.message.message_id, _system_info_text(), reply_markup=keyboard)
-    _answer(call, cache_time=1)
 
 
 def _backup_thread_main(app_obj, chat_id):
