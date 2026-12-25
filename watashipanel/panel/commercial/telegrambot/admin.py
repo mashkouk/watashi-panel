@@ -486,6 +486,10 @@ def _admin_user_detail_callback(call):
     if not admin:
         return
     try:
+        bot.clear_step_handler_by_chat_id(call.message.chat.id)
+    except Exception:
+        pass
+    try:
         user_id = int(call.data.rsplit(":", 1)[-1])
     except ValueError:
         _answer(call, text="⛔", show_alert=True, cache_time=1)
@@ -509,6 +513,230 @@ def _admin_user_detail_callback(call):
                 bot.delete_message(call.message.chat.id, call.message.message_id)
             except Exception:
                 pass
+    _answer(call, cache_time=1)
+
+
+# --- user edit (days / volume, separately or reset) ---
+_uedit_state = {}
+
+
+def _uedit_limit_text(user):
+    limit_gb = float(user.usage_limit_GB or 0)
+    return _("Unlimited") if limit_gb >= 1_000_000 else f"{limit_gb:.1f} GB"
+
+
+def _uedit_menu_text(user):
+    return (
+        f"✏️ <b>{_('Edit')}</b> — <code>{user.username}</code>\n\n"
+        f"📅 <b>{_('days')}:</b> <code>{user.remaining_days} ({user.package_days} {_('days')})</code>\n"
+        f"🔋 <b>{_('Data limit:')}</b> <code>{_uedit_limit_text(user)}</code>\n"
+        f"📶 <b>{_('Used traffic:')}</b> <code>{float(user.current_usage_GB or 0):.2f} GB</code>"
+    )
+
+
+def _uedit_menu_keyboard(user):
+    uid = user.id
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="📅 " + _("Edit") + " " + _("days"), callback_data=f"adm:uedit:days:{uid}"),
+            types.InlineKeyboardButton(text="🔋 " + _("Edit") + " " + _("Data limit:").rstrip(":"), callback_data=f"adm:uedit:volume:{uid}"),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔄 " + _("Reset") + " " + _("days"), callback_data=f"adm:uedit:rday:{uid}"),
+            types.InlineKeyboardButton(text="🔄 " + _("Reset") + " " + _("Usage"), callback_data=f"adm:uedit:rvol:{uid}"),
+        ],
+        [types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data=f"adm:user:{uid}")],
+    ])
+
+
+def _uedit_confirm_keyboard(action, uid):
+    return types.InlineKeyboardMarkup(keyboard=[[
+        types.InlineKeyboardButton(text="✅ " + _("Confirm"), callback_data=f"adm:uedit:confirm:{action}:{uid}"),
+        types.InlineKeyboardButton(text="✖️ " + _("Cancel"), callback_data=f"adm:uedit:menu:{uid}"),
+    ]])
+
+
+def _uedit_back_keyboard(uid):
+    return types.InlineKeyboardMarkup(keyboard=[[
+        types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data=f"adm:user:{uid}"),
+    ]])
+
+
+def _uedit_package_for_remaining(user, desired):
+    elapsed = (datetime.date.today() - user.start_date).days if user.start_date else 0
+    return max(0, elapsed + int(desired))
+
+
+def _uedit_mutate(user, action, value):
+    if action == "days":
+        user.package_days = _uedit_package_for_remaining(user, value)
+    elif action == "volume":
+        user.usage_limit_GB = 1_000_000 if value is None else float(value)
+    elif action == "rday":
+        user.start_date = None
+    elif action == "rvol":
+        user.reset_usage(commit=False)
+
+
+def _uedit_apply(user):
+    db.session.commit()
+    try:
+        from watashipanel.drivers import user_driver
+
+        if user.is_active:
+            user_driver.add_client(user)
+        else:
+            user_driver.remove_client(user)
+    except Exception:
+        pass
+
+
+def _uedit_preview(chat_id, user, action, value=None):
+    if action == "days":
+        new_package = _uedit_package_for_remaining(user, value)
+        text = (
+            f"📅 <b>{_('Edit')} {_('days')}</b>\n\n"
+            f"{_('Remaining')}: <code>{user.remaining_days} → {value}</code>\n"
+            f"{_('days')}: <code>{user.package_days} → {new_package}</code>"
+        )
+    elif action == "volume":
+        new_text = _("Unlimited") if value is None else f"{float(value):.1f} GB"
+        text = (
+            f"🔋 <b>{_('Edit')} {_('Data limit:')}</b>\n\n"
+            f"{_('Data limit:')} <code>{_uedit_limit_text(user)} → {new_text}</code>"
+        )
+    elif action == "rday":
+        text = (
+            f"🔄 <b>{_('Reset')} {_('days')}</b>\n\n"
+            f"<code>{user.username}</code>\n"
+            f"{_('days')}: <code>→ {user.package_days} {_('days')} ({_('On hold')})</code>"
+        )
+    else:
+        text = (
+            f"🔄 <b>{_('Reset')} {_('Usage')}</b>\n\n"
+            f"{_('Used traffic:')} <code>{float(user.current_usage_GB or 0):.2f} GB → 0</code>"
+        )
+    bot.send_message(chat_id, text, reply_markup=_uedit_confirm_keyboard(action, user.id))
+
+
+def _uedit_norm_digits(text):
+    trans = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    return (text or "").translate(trans).strip()
+
+
+def _uedit_days_step(message, uid):
+    admin = _create_guard(message)
+    if not admin:
+        return
+    user = User.by_id(uid)
+    if not user:
+        return
+    text = _uedit_norm_digits(message.text or "").replace(",", "").replace("٬", "")
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if text in ("لغو", "cancel", "/cancel"):
+            bot.send_message(message.chat.id, _uedit_menu_text(user), reply_markup=_uedit_menu_keyboard(user))
+            return
+        try:
+            value = int(text)
+        except ValueError:
+            value = -1
+        if not 0 <= value <= 36500:
+            sent = bot.send_message(message.chat.id, "⛔ " + _("days") + ": <code>0-36500</code>")
+            bot.register_next_step_handler(sent, _uedit_days_step, uid)
+            return
+        _uedit_state[message.chat.id] = {"uid": uid, "action": "days", "value": value}
+        _uedit_preview(message.chat.id, user, "days", value)
+
+
+def _uedit_volume_step(message, uid):
+    admin = _create_guard(message)
+    if not admin:
+        return
+    user = User.by_id(uid)
+    if not user:
+        return
+    raw = (message.text or "").strip()
+    text = _uedit_norm_digits(raw).replace(",", "").replace("٬", "")
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if text in ("لغو", "cancel", "/cancel"):
+            bot.send_message(message.chat.id, _uedit_menu_text(user), reply_markup=_uedit_menu_keyboard(user))
+            return
+        if raw in ("نامحدود", "بی‌نهایت", "بینهایت", "unlimited", "∞", "-") or text == "0":
+            value = None
+        else:
+            try:
+                value = float(text)
+            except ValueError:
+                value = -1
+            if not (0 < value <= 1_000_000):
+                sent = bot.send_message(message.chat.id, "⛔ " + _("Data limit:").rstrip(":") + ": <code>GB</code>")
+                bot.register_next_step_handler(sent, _uedit_volume_step, uid)
+                return
+        _uedit_state[message.chat.id] = {"uid": uid, "action": "volume", "value": value}
+        _uedit_preview(message.chat.id, user, "volume", value)
+
+
+@bot.callback_query_handler(func=lambda call: bool(call.data) and call.data.startswith("adm:uedit:"))
+def _admin_uedit_callback(call):
+    admin = _guard_admin_call(call)
+    if not admin:
+        return
+    parts = call.data.split(":")
+    action = parts[2] if len(parts) > 2 else ""
+    try:
+        uid = int(parts[-1])
+    except ValueError:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    user = User.by_id(uid)
+    if not user:
+        _answer(call, text="⛔", show_alert=True, cache_time=1)
+        return
+    chat_id = call.message.chat.id
+    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+        if action == "menu":
+            _uedit_state.pop(chat_id, None)
+            try:
+                bot.clear_step_handler_by_chat_id(chat_id)
+            except Exception:
+                pass
+            _edit_quiet(chat_id, call.message.message_id, _uedit_menu_text(user), reply_markup=_uedit_menu_keyboard(user))
+        elif action in ("days", "volume"):
+            if action == "days":
+                prompt_text = (
+                    f"📅 <b>{_('Edit')} {_('days')}</b>\n"
+                    f"{_('Remaining')}: <code>{user.remaining_days}</code>\n<code>0-36500</code>"
+                )
+                step = _uedit_days_step
+            else:
+                prompt_text = (
+                    f"🔋 <b>{_('Edit')} {_('Data limit:')}</b>\n"
+                    f"{_('Data limit:')} <code>{_uedit_limit_text(user)}</code>\n"
+                    f"<code>GB · 0 = {_('Unlimited')}</code>"
+                )
+                step = _uedit_volume_step
+            sent = bot.send_message(chat_id, prompt_text, reply_markup=_uedit_back_keyboard(uid))
+            bot.register_next_step_handler(sent, step, uid)
+        elif action in ("rday", "rvol"):
+            _uedit_state[chat_id] = {"uid": uid, "action": action, "value": None}
+            _uedit_preview(chat_id, user, action)
+        elif action == "confirm":
+            sub = parts[3] if len(parts) > 3 else ""
+            state = _uedit_state.get(chat_id)
+            if not state or state.get("uid") != uid or state.get("action") != sub:
+                _answer(call, text="⛔", show_alert=True, cache_time=1)
+                return
+            _uedit_mutate(user, sub, state.get("value"))
+            _uedit_apply(user)
+            _uedit_state.pop(chat_id, None)
+            _send_created_user(chat_id, user, detail=True)
+            try:
+                bot.delete_message(chat_id, call.message.message_id)
+            except Exception:
+                pass
+        else:
+            _answer(call, text="⛔", show_alert=True, cache_time=1)
+            return
     _answer(call, cache_time=1)
 
 
@@ -827,6 +1055,7 @@ def _created_user_text_and_link(user, detail: bool = False):
 def _created_card_keyboard(user, link, detail: bool = False):
     rows = []
     if detail:
+        rows.append([types.InlineKeyboardButton(text="✏️ " + _("Edit"), callback_data=f"adm:uedit:menu:{user.id}")])
         rows.append([types.InlineKeyboardButton(text="🔄 " + _("Refresh"), callback_data=f"adm:user:{user.id}")])
     rows.append([types.InlineKeyboardButton(text="🚀 " + _("Subscription page"), url=link)])
     rows.append(_back_row())
