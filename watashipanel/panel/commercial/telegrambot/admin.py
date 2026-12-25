@@ -6,6 +6,7 @@ import datetime
 import random
 import re
 import string
+import threading
 
 from watashipanel.database import db
 from watashipanel.panel import watashi
@@ -270,6 +271,47 @@ def _back_row():
     return [types.InlineKeyboardButton(text="🔙 " + _("Back"), callback_data="adm:menu")]
 
 
+_sysinfo_cache = {}
+_sysinfo_thread = None
+_sysinfo_thread_lock = threading.Lock()
+
+
+def _sysinfo_sampler_loop():
+    import time as _time
+
+    global _sysinfo_cache
+    prev_total, prev_idle = _cpu_times()
+    prev_rx, prev_tx = _net_totals()
+    prev_t = _time.monotonic()
+    while True:
+        _time.sleep(1)
+        cur_total, cur_idle = _cpu_times()
+        cur_rx, cur_tx = _net_totals()
+        now = _time.monotonic()
+        elapsed = max(now - prev_t, 0.001)
+        cpu_delta = cur_total - prev_total
+        cpu_usage = _sysinfo_cache.get("cpu_usage", 0.0)
+        if cpu_delta > 0:
+            cpu_usage = max(0.0, min(100.0, (1 - (cur_idle - prev_idle) / cpu_delta) * 100))
+        _sysinfo_cache = {
+            "t": now, "cpu_total": cur_total, "cpu_idle": cur_idle,
+            "rx": cur_rx, "tx": cur_tx, "cpu_usage": cpu_usage,
+            "down_speed": max(0, cur_rx - prev_rx) / elapsed,
+            "up_speed": max(0, cur_tx - prev_tx) / elapsed,
+        }
+        prev_total, prev_idle, prev_rx, prev_tx, prev_t = cur_total, cur_idle, cur_rx, cur_tx, now
+
+
+def _ensure_sysinfo_sampler():
+    global _sysinfo_thread
+    if _sysinfo_thread is not None and _sysinfo_thread.is_alive():
+        return
+    with _sysinfo_thread_lock:
+        if _sysinfo_thread is None or not _sysinfo_thread.is_alive():
+            _sysinfo_thread = threading.Thread(target=_sysinfo_sampler_loop, daemon=True, name="sysinfo-sampler")
+            _sysinfo_thread.start()
+
+
 def _status_counts():
     from .Usage import _status_key
 
@@ -358,24 +400,31 @@ def _system_info_text():
         cached = mem.get("Cached", 0) + mem.get("SReclaimable", 0) - mem.get("Shmem", 0)
         mem_used = max(0, mem_total - mem_free - mem.get("Buffers", 0) - cached)
 
-    # Sampled over a fixed 1s window (same basis as top/psutil) so CPU%
-    # and speeds are accurate. The callback is answered before this runs,
-    # so the second does not block the button spinner. (Delta-between-taps
-    # sampling showed long-window averages on open and jittery 0.2s reads
-    # on refresh, which looked inaccurate next to top.)
-    cpu_total0, cpu_idle0 = _cpu_times()
-    rx0, tx0 = _net_totals()
-    started = time.monotonic()
-    time.sleep(1)
-    elapsed = max(time.monotonic() - started, 0.001)
-    cpu_total1, cpu_idle1 = _cpu_times()
+    # CPU%/speeds come from a background 1s sampler thread, cached by this
+    # process and at most ~1s old, so taps are instant yet still based on
+    # a real 1s window (like top/psutil). Only before the first background
+    # sample lands does this call take its own fixed 1s sample.
+    _ensure_sysinfo_sampler()
     rx1, tx1 = _net_totals()
-    cpu_delta = cpu_total1 - cpu_total0
-    cpu_usage = 0.0
-    if cpu_delta > 0:
-        cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu_idle0) / cpu_delta) * 100))
-    down_speed = max(0, rx1 - rx0) / elapsed
-    up_speed = max(0, tx1 - tx0) / elapsed
+    cached = _sysinfo_cache
+    if cached and time.monotonic() - cached.get("t", 0) < 5:
+        cpu_usage = cached["cpu_usage"]
+        down_speed = cached["down_speed"]
+        up_speed = cached["up_speed"]
+    else:
+        cpu_total0, cpu_idle0 = _cpu_times()
+        rx0, tx0 = rx1, tx1
+        started = time.monotonic()
+        time.sleep(1)
+        cpu_total1, cpu_idle1 = _cpu_times()
+        rx1, tx1 = _net_totals()
+        elapsed = max(time.monotonic() - started, 0.001)
+        cpu_delta = cpu_total1 - cpu_total0
+        cpu_usage = 0.0
+        if cpu_delta > 0:
+            cpu_usage = max(0.0, min(100.0, (1 - (cpu_idle1 - cpu_idle0) / cpu_delta) * 100))
+        down_speed = max(0, rx1 - rx0) / elapsed
+        up_speed = max(0, tx1 - tx0) / elapsed
 
     try:
         uptime_s = int(float(open("/proc/uptime", encoding="utf-8").read().split()[0]))
