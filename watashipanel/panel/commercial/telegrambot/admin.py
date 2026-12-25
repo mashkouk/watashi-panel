@@ -770,6 +770,78 @@ def _admin_search_command(message):
             bot.register_next_step_handler(prompt, _search_step)
 
 
+# --- plain-text user name from an admin -> that user's card ---
+
+
+def _find_user_by_exact_name(query_text):
+    q = (query_text or "").strip()
+    if not q:
+        return None
+    if hutils.auth.is_uuid_valid(q):
+        user = User.by_uuid(q)
+        if user:
+            return user
+    user = User.query.filter(User.username == q).first()
+    if user:
+        return user
+    if q.lstrip("-").isdigit():
+        user = User.query.filter(User.telegram_id == int(q)).first()
+        if user:
+            return user
+    matches = User.query.filter(User.name == q).all()
+    return matches[0] if len(matches) == 1 else None
+
+
+def _admin_name_lookup(query_text):
+    user = _find_user_by_exact_name(query_text)
+    if user:
+        return user, True
+    q = (query_text or "").strip()
+    conditions = [
+        User.name.ilike(f"%{q}%"),
+        User.username.ilike(f"%{q}%"),
+        User.uuid.ilike(f"%{q}%"),
+    ]
+    if q.lstrip("-").isdigit():
+        conditions.append(User.telegram_id == int(q))
+    return None, User.query.filter(db.or_(*conditions)).first() is not None
+
+
+def _admin_plain_text(message):
+    try:
+        text = (getattr(message, "text", None) or "").strip()
+        if not text or text.startswith("/"):
+            return False
+        sender_id = getattr(getattr(message, "from_user", None), "id", None)
+        if sender_id is None:
+            sender_id = message.chat.id
+        return _admin_by_tgid(sender_id) is not None
+    except Exception:
+        return False
+
+
+@bot.message_handler(func=_admin_plain_text)
+def _admin_plain_name(message):
+    sender_id = getattr(getattr(message, "from_user", None), "id", None)
+    if sender_id is None:
+        sender_id = message.chat.id
+    admin = _admin_by_tgid(sender_id)
+    if not admin:
+        return
+    query_text = (message.text or "").strip()
+    user, has_match = _admin_name_lookup(query_text)
+    if user:
+        with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+            _send_created_user(message.chat.id, user, detail=True)
+    elif has_match:
+        with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+            _send_search_results(message.chat.id, query_text)
+    else:
+        from .Usage import send_welcome
+
+        send_welcome(message)
+
+
 # --- user creation wizard (ported from the Marzban fork bot flow) ---
 _create_state = {}
 

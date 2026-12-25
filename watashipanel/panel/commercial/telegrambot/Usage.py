@@ -11,7 +11,20 @@ from watashipanel.database import db
 from watashipanel import hutils
 
 
-@bot.message_handler(func=lambda message: "admin" not in message.text and not message.text.startswith("/search"))
+def _usage_plain_guard(message):
+    text = message.text or ""
+    if "admin" in text or text.startswith("/search"):
+        return False
+    try:
+        sender_id = getattr(getattr(message, "from_user", None), "id", None)
+        if sender_id is None:
+            sender_id = message.chat.id
+        return AdminUser.query.filter(AdminUser.telegram_id == sender_id).first() is None
+    except Exception:
+        return True
+
+
+@bot.message_handler(func=_usage_plain_guard)
 def send_usage(message):
     return send_welcome(message)
 
