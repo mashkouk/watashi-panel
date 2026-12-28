@@ -11,6 +11,7 @@ from watashipanel import hutils
 from . import bot
 from . import sysinfo
 from . import ssl_info
+from . import tools_info
 
 
 @bot.message_handler(commands=['start'], func=lambda message: "admin" in message.text)
@@ -75,6 +76,18 @@ def admin_keyboard_main():
             types.InlineKeyboardButton(
                 text="🔐 SSL / گواهی‌ها",
                 callback_data=f'ssl_menu'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🗂 پشتیبان‌گیری",
+                callback_data=f'backup_list'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="👥 کاربران",
+                callback_data=f'users_list'
             )
         ]
     ]
@@ -378,5 +391,23 @@ def ssl_renew_callback(call):
                 bot.send_message(call.message.chat.id, "✅ درخواست تمدید SSL ارسال شد؛ پنل در حال تمدید گواهی‌هاست.")
             except BaseException:
                 pass
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data in ('backup_list', 'users_list'))
+def tools_list_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        if call.data == 'backup_list':
+            text = tools_info.ws_backup_text()
+        else:
+            text = tools_info.ws_users_text()
+        if len(text) > 4000:
+            text = text[:4000]
+        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+        bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
