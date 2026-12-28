@@ -1,0 +1,978 @@
+{% extends 'theme_layout.html' %}
+{% set active_page = 'account' %}
+{% block body %}
+{% set a = ws_account %}
+
+<div class="acc-hero animated-item">
+    <div class="acc-cover"></div>
+    <div class="acc-hero-body">
+        <div class="acc-avatar-wrap">
+            {% set _ws_photo = ws_avatar_url() %}
+            <div class="acc-avatar av-{{ a.avatar }}" id="accAvatar"{% if _ws_photo %} style="background-image: url(&#39;{{ _ws_photo }}&#39;); background-size: cover; background-position: center;"{% endif %}>{% if not _ws_photo %}{{ a.initial }}{% endif %}</div>
+            <label class="acc-avatar-edit" data-tip="{{ _('Change picture') }}"><i class="fa-solid fa-camera"></i><input type="file" id="accPhoto" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button type="button" class="acc-avatar-drop" id="accPhotoDrop" data-tip="{{ _('Remove picture') }}" onclick="wsAccPhotoDrop()"{% if not _ws_photo %} hidden{% endif %}><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="acc-hero-main">
+            <div class="acc-name">
+                <span id="accHeroName">{{ a.name }}</span>
+                <span class="acc-badge acc-mode-{{ a.mode }}">{{ a.mode_label }}</span>
+            </div>
+            <div class="acc-meta">
+                <span><i class="fa-regular fa-circle-user"></i> {{ a.username or _('No username yet') }}</span>
+                {% if a.created %}<span><i class="fa-regular fa-calendar"></i> {{ _('Member since') }} <span dir="ltr">{{ a.created }}</span></span>{% endif %}
+                {% if a.parent %}<span><i class="fa-solid fa-sitemap"></i> {{ _('Created by') }} {{ a.parent }}</span>{% endif %}
+                <span><i class="fa-solid fa-users"></i> {{ _('Users') }}: <span dir="ltr">{{ a.users }}</span></span>
+            </div>
+        </div>
+        <div class="acc-hero-actions">
+            <button type="button" class="btn btn-primary" onclick="wsAccLinksOpen()"><i class="fa-solid fa-link"></i> {{ _('Sign in links') }}</button>
+            <a class="btn btn-danger" href="{{ hurl_for('common_bp.LoginView:logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> {{ _('Sign out') }}</a>
+        </div>
+    </div>
+</div>
+
+<div class="acc-stats">
+    <div class="acc-stat animated-item delay-1">
+        <div class="acc-stat-head"><span class="acc-stat-icon ico-purple"><i class="fa-solid fa-database"></i></span> {{ _('My traffic') }}</div>
+        <div class="acc-stat-value" dir="ltr">{{ a.used_gb }} <small>GB</small></div>
+        {% if a.data_unlimited %}
+        <div class="acc-stat-note">{{ _('Unlimited quota') }}</div>
+        {% else %}
+        <div class="acc-bar"><span style="width: {{ a.data_pct }}%"></span></div>
+        <div class="acc-stat-note">{{ _('of') }} <span dir="ltr">{{ a.limit_gb }} GB</span> &middot; {{ _('Remaining') }} <span dir="ltr">{{ a.data_left_gb }} GB</span></div>
+        {% endif %}
+    </div>
+    <div class="acc-stat animated-item delay-2">
+        <div class="acc-stat-head"><span class="acc-stat-icon ico-blue"><i class="fa-solid fa-users"></i></span> {{ _('My users') }}</div>
+        <div class="acc-stat-value" dir="ltr">{{ a.users }}</div>
+        {% if a.users_unlimited %}
+        <div class="acc-stat-note">{{ _('Active') }}: <span dir="ltr">{{ a.users_active }}</span> &middot; {{ _('Disabled') }}: <span dir="ltr">{{ a.users_disabled }}</span></div>
+        {% else %}
+        <div class="acc-bar"><span style="width: {{ a.users_pct }}%"></span></div>
+        <div class="acc-stat-note">{{ _('of') }} <span dir="ltr">{{ a.max_users }}</span> &middot; {{ _('Active') }}: <span dir="ltr">{{ a.users_active }}</span></div>
+        {% endif %}
+    </div>
+    <div class="acc-stat animated-item delay-3">
+        <div class="acc-stat-head"><span class="acc-stat-icon ico-green"><i class="fa-solid fa-signal"></i></span> {{ _('Online now') }}</div>
+        <div class="acc-stat-value" dir="ltr">{{ a.users_online }}</div>
+        <div class="acc-stat-note">{% if a.last_activity %}{{ _('Last activity') }} <span dir="ltr">{{ a.last_activity }}</span>{% else %}{{ _('No activity yet') }}{% endif %}</div>
+    </div>
+    <div class="acc-stat animated-item delay-4">
+        <div class="acc-stat-head"><span class="acc-stat-icon ico-amber"><i class="fa-solid fa-user-shield"></i></span> {{ _('My admins') }}</div>
+        <div class="acc-stat-value" dir="ltr">{{ a.sub_admins }}</div>
+        <div class="acc-stat-note">{% if a.can_add_admin %}{{ _('You may create admins') }}{% else %}{{ _('You may not create admins') }}{% endif %}</div>
+    </div>
+</div>
+
+<div class="acc-grid">
+    <div class="acc-col">
+        <div class="acc-card animated-item delay-1">
+            <div class="acc-card-head"><i class="fa-regular fa-user"></i> {{ _('Personal information') }}</div>
+            <form id="accProfile" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">{{ _('Display name') }}</label>
+                    <input type="text" class="form-input" id="accName" data-acc-field value="{{ a.name }}" maxlength="120" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{{ _('Username') }}</label>
+                    <input type="text" class="form-input" id="accUsername" data-acc-field value="{{ a.username }}" dir="ltr" maxlength="100" autocomplete="username" placeholder="{{ _('Pick a sign in name') }}">
+                    <span class="acc-hint">{{ _('Latin letters, numbers, dot, dash and underline. It has to be free and will become your sign in name.') }}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-brands fa-telegram" style="color: #3b82f6;"></i> {{ _('Telegram ID') }}</label>
+                    <input type="text" class="form-input" id="accTelegram" data-acc-field dir="ltr" value="{{ a.telegram_id }}" inputmode="numeric" placeholder="123456789">
+                    <span class="acc-hint">{{ _('Numbers only. Leave it empty to remove it.') }}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-regular fa-note-sticky"></i> {{ _('Note') }}</label>
+                    <textarea class="form-input acc-area" id="accComment" data-acc-field rows="3" maxlength="500" placeholder="{{ _('A short note for yourself') }}">{{ a.comment }}</textarea>
+                </div>
+            </form>
+        </div>
+
+        <div class="acc-card animated-item delay-2">
+            <div class="acc-card-head"><i class="fa-solid fa-sliders"></i> {{ _('Preferences') }}</div>
+            <div class="form-group">
+                <label class="form-label">{{ _('Panel language') }}</label>
+                <input type="hidden" id="accLang" data-acc-field value="{{ a.lang }}">
+                <div class="dropdown-container form-dropdown" id="accLangDrop">
+                    <div class="dropdown-trigger">
+                        <span id="accLangText">{{ ws_lang_labels.get(a.lang, a.lang) }}</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                    <div class="dropdown-menu">
+                        {% for key, label in ws_lang_labels.items() %}
+                        <div class="dropdown-option{% if key == a.lang %} selected{% endif %}" data-value="{{ key }}">{{ label }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <span class="acc-hint">{{ _('The panel reloads after saving so the new language can be applied.') }}</span>
+            </div>
+            <div class="acc-toggle-row">
+                <div>
+                    <div class="acc-toggle-name">{{ _('Manual sidebar') }}</div>
+                    <div class="acc-hint">{{ _('The menu stops sliding open when the pointer passes over it. It is remembered in this browser only.') }}</div>
+                </div>
+                <label class="ws-switch">
+                    <input type="checkbox" id="accCompact">
+                    <span class="ws-switch-track"><span class="ws-switch-thumb"></span></span>
+                </label>
+            </div>
+            <div class="acc-toggle-row">
+                <div>
+                    <div class="acc-toggle-name">{{ _('Light theme') }}</div>
+                    <div class="acc-hint">{{ _('The same switch that lives at the bottom of the menu.') }}</div>
+                </div>
+                <label class="ws-switch">
+                    <input type="checkbox" id="accLight">
+                    <span class="ws-switch-track"><span class="ws-switch-thumb"></span></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="acc-col">
+        <div class="acc-card animated-item delay-1">
+            <div class="acc-card-head"><i class="fa-solid fa-shield-halved"></i> {{ _('Security') }}</div>
+            <div class="form-group">
+                <label class="form-label">{{ _('Current password') }}</label>
+                <div class="password-wrap">
+                    <input type="password" class="form-input" id="accPwdOld" autocomplete="current-password" placeholder="{{ _('Leave empty if you never set one') }}">
+                    <button type="button" class="pw-toggle" onclick="wsAccEye(this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ _('New password') }}</label>
+                <div class="password-wrap">
+                    <input type="password" class="form-input" id="accPwdNew" autocomplete="new-password" oninput="wsAccPwdCheck()">
+                    <button type="button" class="pw-toggle" onclick="wsAccEye(this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+                <div class="acc-strength"><span id="accStrengthFill"></span></div>
+                <div class="acc-hint" id="accStrengthText">{{ _('At least 8 characters.') }}</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ _('Repeat the new password') }}</label>
+                <div class="password-wrap">
+                    <input type="password" class="form-input" id="accPwdAgain" autocomplete="new-password" oninput="wsAccPwdCheck()">
+                    <button type="button" class="pw-toggle" onclick="wsAccEye(this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+                <div class="acc-hint" id="accMatchText"></div>
+            </div>
+            <button type="button" class="btn btn-green acc-wide" id="accPwdBtn" onclick="wsAccPwdSave()"><i class="fa-solid fa-key"></i> {{ _('Change password') }}</button>
+        </div>
+
+        <div class="acc-card animated-item delay-2">
+            <div class="acc-card-head"><i class="fa-solid fa-link"></i> {{ _('Sign in links') }}</div>
+            <div class="acc-hint" style="margin-bottom: 12px;">{{ _('Anyone holding one of these links can reach your panel, so keep them private.') }}</div>
+            {% for item in ws_links %}
+            <div class="acc-link-row">
+                <span class="acc-link-kind {% if item.kind == 'cdn' %}kind-cdn{% else %}kind-direct{% endif %}">{% if item.kind == 'cdn' %}CDN{% else %}{{ _('Direct') }}{% endif %}</span>
+                <span class="acc-link-domain" dir="ltr" title="{{ item.domain }}">{{ item.domain }}</span>
+                {% if item.current %}<span class="acc-link-now">{{ _('Current') }}</span>{% endif %}
+                <span class="acc-link-tools">
+                    <button type="button" class="icon-btn" data-tip="{{ _('Copy') }}" onclick="wsAccCopy('{{ item.link }}', this)"><i class="fa-regular fa-copy"></i></button>
+                    <button type="button" class="icon-btn" data-tip="{{ _('QR code') }}" onclick="wsAccQr('{{ item.link }}', '{{ item.domain }}')"><i class="fa-solid fa-qrcode"></i></button>
+                    <a class="icon-btn" href="{{ item.link }}" target="_blank" rel="noopener" data-tip="{{ _('Open') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                </span>
+            </div>
+            {% endfor %}
+            <div class="acc-uuid">
+                <span class="acc-uuid-label">{{ _('Account key') }}</span>
+                <code dir="ltr" id="accUuid">{{ a.uuid }}</code>
+                <button type="button" class="icon-btn" data-tip="{{ _('Copy') }}" onclick="wsAccCopy(document.getElementById('accUuid').textContent, this)"><i class="fa-regular fa-copy"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if a.mode == 'custom' and a.perms %}
+<div class="acc-card acc-perm-card animated-item delay-3">
+    <div class="acc-card-head"><i class="fa-solid fa-sliders"></i> {{ _('What I may do') }}</div>
+    <div class="acc-hint" style="margin-bottom: 12px;">{{ _('These rights were given to your account by the owner.') }}</div>
+    <div class="acc-perm-list">
+        {% for group in ws_perm_catalog %}
+        {% for cap in group.caps %}
+        {% if cap.key in a.perms %}<span class="acc-perm-chip"><i class="fa-solid fa-check"></i> {{ cap.label }}</span>{% endif %}
+        {% endfor %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="acc-card acc-danger animated-item delay-3">
+    <div class="acc-card-head"><i class="fa-solid fa-triangle-exclamation"></i> {{ _('Danger zone') }}</div>
+    <div class="acc-danger-row">
+        <div>
+            <div class="acc-toggle-name">{{ _('Replace my sign in link') }}</div>
+            <div class="acc-hint">{{ _('A brand new account key is made. Every old link stops working at once, which signs out every other device.') }}</div>
+        </div>
+        <button type="button" class="btn btn-danger" onclick="wsAccRotate()"><i class="fa-solid fa-rotate"></i> {{ _('Replace the link') }}</button>
+    </div>
+</div>
+
+{# watashi v12.2.124: the very bar the settings and the proxy pages use, with the
+   same two buttons, so nothing is written on the server until you save. #}
+<div class="st-bar" id="accBar">
+    <div class="st-bar-in">
+        <div class="st-bar-tx">
+            <i class="fa-solid fa-circle-dot"></i>
+            <span id="accBarTx"></span>
+            <small>{{ _('Nothing is written on the server until you save.') }}</small>
+        </div>
+        <button type="button" class="st-btn st-btn-ghost" onclick="wsAccDiscard()">{{ _('Undo my changes') }}</button>
+        <button type="button" class="st-btn st-btn-green" id="accSaveBtn" onclick="wsAccSave()" disabled>
+            <i class="fa-solid fa-floppy-disk"></i><span>{{ _('Save changes') }}</span>
+        </button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="accQrModal">
+    <div class="modal-box" style="max-width: 380px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-qrcode" style="color: var(--primary-purple);"></i> <span id="accQrTitle">{{ _('QR code') }}</span></div>
+            <button type="button" class="modal-close" onclick="wsAccQrClose()"><i class="fa-solid fa-times"></i></button>
+        </div>
+        <div class="modal-body" style="text-align: center;">
+            <div id="accQrBox" class="acc-qr-box"></div>
+            <div class="acc-hint" id="accQrLink" dir="ltr" style="word-break: break-all; margin-top: 12px;"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="wsAccQrClose()">{{ _('Close') }}</button>
+            <button type="button" class="btn btn-primary" onclick="wsAccCopy(document.getElementById('accQrLink').textContent, this)"><i class="fa-regular fa-copy"></i> {{ _('Copy') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="accLinksModal">
+    <div class="modal-box" style="max-width: 560px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-link" style="color: var(--primary-purple);"></i> {{ _('Sign in links') }}</div>
+            <button type="button" class="modal-close" onclick="wsAccLinksClose()"><i class="fa-solid fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="acc-hint" style="margin-bottom: 12px;">{{ _('Anyone holding one of these links can reach your panel, so keep them private.') }}</div>
+            <div class="acc-links-list">
+                {% for item in ws_links %}
+                <div class="acc-link-row">
+                    <span class="acc-link-kind {% if item.kind == 'cdn' %}kind-cdn{% else %}kind-direct{% endif %}">{% if item.kind == 'cdn' %}CDN{% else %}{{ _('Direct') }}{% endif %}</span>
+                    <span class="acc-link-domain" dir="ltr">{{ item.domain }}</span>
+                    {% if item.current %}<span class="acc-link-now">{{ _('Current') }}</span>{% endif %}
+                    <span class="acc-link-tools">
+                        <button type="button" class="icon-btn" data-tip="{{ _('Copy') }}" onclick="wsAccCopy('{{ item.link }}', this)"><i class="fa-regular fa-copy"></i></button>
+                        <button type="button" class="icon-btn acc-qr-btn" data-tip="{{ _('QR code') }}" onclick="wsAccQrInline('{{ item.link }}', '{{ item.domain }}', this)"><i class="fa-solid fa-qrcode"></i></button>
+                        <a class="icon-btn" href="{{ item.link }}" target="_blank" rel="noopener" data-tip="{{ _('Open') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+                    <div class="acc-qr-panel" id="accLinksQrPanel">
+                <div class="acc-qr-inline" id="accLinksQrBox" title="{{ _('Click to copy this QR code as an image') }}"></div>
+                <div class="acc-qr-label" id="accLinksQrLabel"></div>
+            </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="wsAccLinksClose()">{{ _('Close') }}</button>
+        </div>
+    </div>
+</div>
+<script src="{{ static_url_for(filename='js/qrcode.js') }}"></script>
+
+<style>
+    .acc-hero { position: relative; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--card-shadow); margin-bottom: 24px; overflow: hidden; }
+    .acc-cover { height: 200px; background: linear-gradient(135deg, rgb(var(--ws-a-600)), rgb(var(--ws-i)) 45%, #ec4899); background-size: 200% 200%; animation: accCover 12s ease infinite; }{# watashi v12.3.44dev: palette colour #}
+    .acc-cover::after { content: ''; display: block; height: 100%; background: radial-gradient(circle at 18% 120%, rgba(255, 255, 255, 0.22), transparent 55%); }
+    @keyframes accCover { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    .acc-hero-body { display: flex; align-items: center; gap: 26px; padding: 20px 30px; min-height: 108px; flex-wrap: wrap; }
+    .acc-avatar { width: 120px; height: 120px; border-radius: 30px; border: 4px solid var(--bg-card); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 700; color: #fff; flex-shrink: 0; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28); background-image: linear-gradient(135deg, rgb(var(--ws-a-500)) 0%, rgb(var(--ws-a-700)) 100%); }{# watashi v12.3.44dev: palette colour #}
+    /* the same twelve colours the rest of the panel uses for avatars */
+    .acc-avatar.av-0 { background-image: linear-gradient(135deg, rgb(var(--ws-a-500)) 0%, rgb(var(--ws-a-700)) 100%); }{# watashi v12.3.44dev: palette colour #}
+    .acc-avatar.av-1 { background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+    .acc-avatar.av-2 { background-image: linear-gradient(135deg, rgb(var(--ws-b-500)) 0%, rgb(var(--ws-b-700)) 100%); }{# watashi v12.3.44dev: palette colour #}
+    .acc-avatar.av-3 { background-image: linear-gradient(135deg, #10b981 0%, #047857 100%); }
+    .acc-avatar.av-4 { background-image: linear-gradient(135deg, #f59e0b 0%, #b45309 100%); }
+    .acc-avatar.av-5 { background-image: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+    .acc-avatar.av-6 { background-image: linear-gradient(135deg, #ec4899 0%, #be185d 100%); }
+    .acc-avatar.av-7 { background-image: linear-gradient(135deg, rgb(var(--ws-i)) 0%, rgb(var(--ws-i-700)) 100%); }{# watashi v12.3.44dev: palette colour #}
+    .acc-avatar.av-8 { background-image: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%); }
+    .acc-avatar.av-9 { background-image: linear-gradient(135deg, #84cc16 0%, #4d7c0f 100%); }
+    .acc-avatar.av-10 { background-image: linear-gradient(135deg, #f97316 0%, #c2410c 100%); }
+    .acc-avatar.av-11 { background-image: linear-gradient(135deg, rgb(var(--ws-p)) 0%, #7e22ce 100%); }{# watashi v12.3.44dev: palette colour #}
+    .acc-hero-main { flex: 1 1 300px; min-width: 0; }
+    .acc-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 26px; font-weight: 700; color: var(--text-main); }
+    .acc-badge { font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 20px; line-height: 1; align-self: center; }
+    .acc-mode-super_admin { background: rgb(var(--ws-a-500) / 0.16); color: rgb(var(--ws-a-400)); }{# watashi v12.3.44dev: palette colour #}
+    .acc-mode-admin { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .acc-mode-agent { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .acc-mode-custom { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+    .acc-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+    .acc-meta > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; background: var(--bg-body); border: 1px solid var(--border-color); white-space: nowrap; }
+    .acc-meta i { color: var(--primary-purple); font-size: 11px; }
+    .acc-hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-inline-start: auto; }
+    .acc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .acc-stat { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 18px 20px; box-shadow: var(--card-shadow); }
+    .acc-stat-head { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .acc-stat-icon { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+    .ico-purple { background: rgb(var(--ws-a-500) / 0.16); color: rgb(var(--ws-a-400)); }{# watashi v12.3.44dev: palette colour #}
+    .ico-blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .ico-green { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .ico-amber { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+    .acc-stat-value { font-size: 26px; font-weight: 700; color: var(--text-main); margin: 12px 0 6px; }
+    .acc-stat-value small { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .acc-stat-note { font-size: 11px; color: var(--text-muted); }
+    .acc-bar { height: 6px; border-radius: 6px; background: var(--bg-body); overflow: hidden; margin-bottom: 8px; }
+    .acc-bar span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, rgb(var(--ws-i)), rgb(var(--ws-a-500))); }
+    html[dir="rtl"] .acc-bar span { background: linear-gradient(270deg, rgb(var(--ws-i)), rgb(var(--ws-a-500))); } /* watashi v12.3.44dev: right to left the bar fills from the right, so its colours run the other way */
+    .acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    .acc-col { display: flex; flex-direction: column; gap: 24px; }
+    .acc-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 24px; box-shadow: var(--card-shadow); }
+    .acc-card-head { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--text-main); padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border-color); }
+    .acc-card-head i { color: var(--primary-purple); }
+    .acc-card .form-group { margin-bottom: 16px; }
+    .acc-hint { display: block; font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.8; }
+    .acc-area { min-height: 84px; resize: none; font-family: inherit; line-height: 1.9; }
+    .acc-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px dashed rgba(148, 163, 184, 0.16); }
+    .acc-toggle-name { font-size: 13px; font-weight: 600; color: var(--text-main); }
+    .acc-wide { width: 100%; justify-content: center; }
+    .acc-strength { height: 6px; border-radius: 6px; background: var(--bg-body); overflow: hidden; margin-top: 10px; }
+    .acc-strength span { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--primary-red); transition: width 0.25s ease, background 0.25s ease; }
+    .acc-link-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.16); }
+    .acc-link-row:last-of-type { border-bottom: none; }
+    .acc-link-kind { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; }
+    .kind-cdn { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .kind-direct { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .acc-link-domain { flex: 1; font-size: 12px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-link-now { font-size: 10px; color: var(--primary-purple); border: 1px solid rgb(var(--ws-a-500) / 0.4); border-radius: 20px; padding: 2px 8px; flex-shrink: 0; }{# watashi v12.3.44dev: palette colour #}
+    .acc-link-tools { display: flex; gap: 6px; flex-shrink: 0; }
+    .acc-uuid { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 12px; background: var(--bg-body); }
+    .acc-uuid-label { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+    .acc-uuid code { flex: 1; font-size: 11px; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-perm-card { margin-top: 24px; }
+    .acc-perm-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .acc-perm-chip { font-size: 11px; padding: 6px 12px; border-radius: 20px; background: rgba(16, 185, 129, 0.12); color: #34d399; }
+    .acc-danger { margin-top: 24px; border-color: rgba(239, 68, 68, 0.35); }
+    .acc-danger .acc-card-head i { color: var(--primary-red); }
+    .acc-danger-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    /* watashi v12.2.124: the save bar of the settings and the proxy pages, brought
+       here whole, so every page of the panel asks to be saved the same way. */
+    .st-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5500; padding: 14px 40px; background: rgba(11, 15, 25, .82); backdrop-filter: blur(14px); border-top: 1px solid var(--border-color, #2d3748); transform: translateY(120%); transition: transform .4s cubic-bezier(.4, 0, .2, 1); }
+    [data-theme="light"] .st-bar { background: rgba(255, 255, 255, .88); }
+    .st-bar.st-show { transform: translateY(0); }
+    .st-bar-in { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    .st-bar-tx { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-main, #fff); }
+    .st-bar-tx i { color: var(--primary-orange, #f59e0b); }
+    .st-bar-tx small { font-weight: 500; color: var(--text-muted, #8b92a5); font-size: 12px; }
+    .st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease; }
+    .st-btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; box-shadow: 0 4px 15px rgba(16, 185, 129, .3); }
+    .st-btn-green:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, .42); }
+    .st-btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted, #8b92a5); }
+    .st-btn-ghost:hover { color: var(--primary-red, #ef4444); }
+    .st-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+    @media (max-width: 700px) { .st-bar { padding: 12px 16px; } .st-bar-tx small { display: none; } }
+    .btn.btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+    .btn.btn-outline:hover { border-color: var(--primary-purple); color: var(--primary-purple); }
+    .acc-qr-box { display: inline-flex; align-items: center; justify-content: center; padding: 12px; border-radius: 16px; background: #fff; min-height: 190px; min-width: 190px; }
+    /* every look of the page belongs to the panel, never to the browser */
+    .acc-hero-actions a, .acc-link-tools a, .acc-card a { text-decoration: none; }
+    .acc-card input, .acc-card textarea { outline: none; }
+    .acc-card input:focus, .acc-card textarea:focus, .acc-card .dropdown-trigger:focus { outline: none; border-color: var(--primary-purple); box-shadow: 0 0 0 3px rgb(var(--ws-a-500) / 0.18); }{# watashi v12.3.44dev: palette colour #}
+    .acc-card input::placeholder, .acc-card textarea::placeholder { color: var(--text-muted); opacity: 0.65; }
+    .acc-card input:-webkit-autofill, .acc-card input:-webkit-autofill:focus { -webkit-text-fill-color: var(--text-main); box-shadow: 0 0 0 1000px var(--bg-body) inset; }
+    .acc-card input[type=number]::-webkit-outer-spin-button, .acc-card input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+    .acc-card input::-ms-reveal, .acc-card input::-ms-clear { display: none; }
+    .acc-card ::selection { background: rgb(var(--ws-a-500) / 0.35); color: #fff; }{# watashi v12.3.44dev: palette colour #}
+    /* the panel draws its own hints instead of the grey browser bubble */
+    [data-tip] { position: relative; }
+    [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px); background: var(--bg-modal, #1f2937); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+    [data-tip]:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .acc-links-list { display: flex; flex-direction: column; gap: 4px; }
+    @media (max-width: 1200px) { .acc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .acc-grid { grid-template-columns: 1fr; } .acc-stats { grid-template-columns: 1fr; } .acc-hero-body { padding: 18px 20px; } .acc-avatar-wrap { margin-top: -56px; margin-bottom: -14px; } .acc-hero-actions { margin-inline-start: 0; width: 100%; } .acc-hero-actions .btn { flex: 1; justify-content: center; } }
+    /* ---- everything below used to be borrowed from another page ---- */
+    .password-wrap { position: relative; display: flex; align-items: center; }
+    .password-wrap input { width: 100%; padding-inline-end: 44px; }
+    .pw-toggle { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; color: var(--text-muted); cursor: pointer; padding: 7px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; transition: color 0.2s ease, background 0.2s ease; }
+    .pw-toggle:hover { color: var(--primary-purple); background: rgb(var(--ws-a-500) / 0.12); }{# watashi v12.3.44dev: palette colour #}
+    .acc-card input::-ms-reveal, .acc-card input::-ms-clear { display: none; }
+    .ws-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex: 0 0 auto; }
+    .ws-switch input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; pointer-events: none; }
+    .ws-switch-track { width: 46px; height: 26px; border-radius: 20px; background: rgba(148, 163, 184, 0.3); border: 1px solid var(--border-color); display: inline-flex; align-items: center; padding: 2px; transition: background 0.25s ease, border-color 0.25s ease; }
+    .ws-switch-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); transition: margin 0.25s ease; }
+    .ws-switch input:checked + .ws-switch-track { background: var(--primary-purple); border-color: var(--primary-purple); }
+    .ws-switch input:checked + .ws-switch-track .ws-switch-thumb { margin-inline-start: 20px; }
+    .ws-switch input:focus-visible + .ws-switch-track { box-shadow: 0 0 0 3px rgb(var(--ws-a-500) / 0.2); }{# watashi v12.3.44dev: palette colour #}
+    /* ---- the badge has to be readable, not a whisper ---- */
+    .acc-badge { border: 1px solid transparent; letter-spacing: 0.2px; }
+    .acc-mode-super_admin { background: rgb(var(--ws-a-500) / 0.34); color: rgb(var(--ws-a-50)); border-color: rgb(var(--ws-a-400) / 0.65); }{# watashi v12.3.44dev: palette colour #}
+    .acc-mode-admin { background: rgba(59, 130, 246, 0.34); color: #eff6ff; border-color: rgba(96, 165, 250, 0.65); }
+    .acc-mode-agent { background: rgba(16, 185, 129, 0.34); color: #ecfdf5; border-color: rgba(52, 211, 153, 0.65); }
+    .acc-mode-custom { background: rgba(245, 158, 11, 0.34); color: #fffbeb; border-color: rgba(251, 191, 36, 0.65); }
+    body.light-mode .acc-mode-super_admin { background: rgb(var(--ws-a-500) / 0.16); color: rgb(var(--ws-a-800)); border-color: rgb(var(--ws-a-500) / 0.4); }{# watashi v12.3.44dev: palette colour #}
+    body.light-mode .acc-mode-admin { background: rgba(59, 130, 246, 0.16); color: #1e40af; border-color: rgba(59, 130, 246, 0.4); }
+    body.light-mode .acc-mode-agent { background: rgba(16, 185, 129, 0.16); color: #065f46; border-color: rgba(16, 185, 129, 0.4); }
+    body.light-mode .acc-mode-custom { background: rgba(245, 158, 11, 0.18); color: #92400e; border-color: rgba(245, 158, 11, 0.45); }
+    /* ---- the cards lean forward under the pointer like the other pages ---- */
+    /* both names open a modal, so a slip can never hide one again */
+    .modal-overlay.active { visibility: visible; opacity: 1; }
+    .modal-overlay.active .modal-box { transform: scale(1) translateY(0); opacity: 1; }
+    /* The entry animation used to hold transform at zero for ever, which is
+       why no hover lift could ever show on this page. It rides the separate
+       translate property now, so the hover keeps transform for itself. */
+    @keyframes accRise { from { opacity: 0; translate: 0 20px; } to { opacity: 1; translate: 0 0; } }
+    .acc-stat.animated-item { animation-name: accRise; }
+    /* a QR drawn inside the links window, exactly like the users page */
+    .acc-qr-panel { display: none; flex-direction: column; align-items: center; gap: 9px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+    .acc-qr-panel.open { display: flex; }
+    .acc-qr-inline { padding: 12px; background: #fff; border-radius: 12px; line-height: 0; cursor: pointer; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); transition: transform 0.25s ease; }
+    .acc-qr-inline:hover { transform: scale(1.03); }
+    .acc-qr-label { font-size: 11px; font-weight: 600; color: var(--text-main); text-align: center; unicode-bidi: plaintext; }
+    .acc-qr-btn.active { color: #fff; background: var(--primary-purple); border-color: var(--primary-purple); }
+    .acc-qr-box { cursor: pointer; }
+    /* the very same movement the stat cards of the other pages have */
+    .acc-stat { transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.5s ease, background-color 0.5s ease; }
+    .acc-stat:hover { transform: translateY(-6px); border-color: var(--primary-purple); }
+    [data-theme="light"] .acc-stat:hover { box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    body.light-mode .acc-stat:hover { box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    .acc-avatar { transition: transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.32s ease; }
+    .acc-hero:hover .acc-avatar { transform: translateY(-3px) scale(1.03); }
+    /* ---- the reading order follows the wording, not the browser ---- */
+    .acc-meta > span, .acc-hint, .acc-toggle-name, .acc-stat-note, .acc-stat-head, .acc-name, .acc-card-head, .acc-perm-chip, .acc-danger-row { unicode-bidi: plaintext; }
+    .acc-avatar-wrap { position: relative; flex: 0 0 auto; margin-top: -70px; margin-bottom: -20px; }
+    .acc-avatar-edit { position: absolute; inset-block-end: -4px; inset-inline-end: -4px; width: 32px; height: 32px; border-radius: 50%; background: var(--primary-purple); color: #fff; border: 3px solid var(--bg-card); display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; box-shadow: 0 6px 16px rgb(var(--ws-a-600) / 0.45); transition: transform 0.25s ease, background 0.25s ease; }{# watashi v12.3.44dev: palette colour #}
+    .acc-avatar-edit:hover { transform: scale(1.08); }
+    .acc-avatar-drop { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-card); color: var(--primary-red); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: transform 0.25s ease, color 0.25s ease; }
+    .acc-avatar-drop:hover { transform: scale(1.1); background: rgba(239, 68, 68, 0.12); }
+    .acc-avatar-drop[hidden] { display: none; }
+
+</style>
+
+<script>
+    (function () {
+        var ACC_CSRF = {{ ws_csrf|tojson }};  /* Watashi v12.2.36b */
+        var TEXT = {
+            saved: {{ _('Your account was saved.') | tojson }},
+            unsaved: {{ _('You have unsaved changes.') | tojson }},
+            failed: {{ _('The change could not be saved.') | tojson }},
+            copied: {{ _('Copied') | tojson }},
+            copyFailed: {{ _('The text could not be copied.') | tojson }},
+            weak: {{ _('Weak') | tojson }},
+            fair: {{ _('Fair') | tojson }},
+            good: {{ _('Good') | tojson }},
+            strong: {{ _('Strong') | tojson }},
+            short: {{ _('At least 8 characters.') | tojson }},
+            same: {{ _('The two passwords match.') | tojson }},
+            notSame: {{ _('The two passwords are not the same.') | tojson }},
+            rotateTitle: {{ _('Replace my sign in link') | tojson }},
+            rotateBody: {{ _('Every old link stops working right away and you will be sent to the new address. Continue?') | tojson }},
+            rotateYes: {{ _('Yes, replace it') | tojson }},
+            leaving: {{ _('Your new address is opening...') | tojson }},
+            badUser: {{ _('The sign in name may hold latin letters, numbers, dot, dash and underline only, at least three of them.') | tojson }}
+        };
+        var QR_SIZE = 190;
+
+        function say(message, kind) {
+            if (window.wsToast) { window.wsToast(message, kind || 'success'); }
+        }
+
+        function fields() {
+            return Array.prototype.slice.call(document.querySelectorAll('[data-acc-field]'));
+        }
+
+        function snapshot() {
+            return fields().map(function (el) { return el.value; }).join('\u0001');
+        }
+
+        var clean = snapshot();
+        var bar = document.getElementById('accBar');
+
+        {# watashi v12.2.124: the bar stays over the content, never under the sidebar,
+           exactly as it does on the proxy page. #}
+        var accSide = document.querySelector('.sidebar');
+        function placeBar() {
+            if (!bar) return;
+            var w = window.innerWidth || 0;
+            if (!accSide) { bar.style.left = '0px'; bar.style.right = '0px'; return; }
+            var r = accSide.getBoundingClientRect();
+            var mid = w / 2;
+            if (!r.width || r.width >= w - 4) { bar.style.left = '0px'; bar.style.right = '0px'; return; }
+            if (r.left < mid) {
+                bar.style.left = Math.max(0, Math.min(r.right, mid)) + 'px';
+                bar.style.right = '0px';
+            } else {
+                bar.style.left = '0px';
+                bar.style.right = Math.max(0, Math.min(w - r.left, mid)) + 'px';
+            }
+        }
+
+        function refresh() {
+            if (!bar) { return; }
+            var waiting = snapshot() !== clean;
+            var barTx = document.getElementById('accBarTx');
+            if (barTx) { barTx.textContent = waiting ? TEXT.unsaved : ''; }
+            var barBtn = document.getElementById('accSaveBtn');
+            if (barBtn) { barBtn.disabled = !waiting; }
+            bar.classList.toggle('st-show', waiting);
+            placeBar();
+        }
+
+        fields().forEach(function (el) {
+            el.addEventListener('input', refresh);
+            el.addEventListener('change', refresh);
+        });
+
+        refresh();
+        placeBar();
+        window.addEventListener('resize', placeBar);
+        window.addEventListener('load', placeBar);
+        document.addEventListener('click', function () { setTimeout(placeBar, 480); });
+        if (accSide) {
+            accSide.addEventListener('transitionend', placeBar);
+            try {
+                if (window.ResizeObserver) { new ResizeObserver(placeBar).observe(accSide); }
+                if (window.MutationObserver) {
+                    new MutationObserver(placeBar).observe(accSide, { attributes: true, attributeFilter: ['class', 'style'] });
+                }
+            } catch (e) { }
+        }
+
+        window.wsAccDiscard = function () {
+            window.location.reload();
+        };
+
+        window.wsAccSave = function () {
+            var button = document.getElementById('accSaveBtn');
+            var name = document.getElementById('accName');
+            if (!name.value.trim()) { name.focus(); return; }
+            var body = new URLSearchParams();
+            body.append('name', name.value.trim());
+            var user = document.getElementById('accUsername');
+            if (user) {
+                var wanted = user.value.trim();
+                if (wanted && !/^[A-Za-z0-9._-]{3,100}$/.test(wanted)) {
+                    say(TEXT.badUser, 'error');
+                    user.focus();
+                    return;
+                }
+                body.append('username', wanted);
+            }
+            body.append('telegram_id', document.getElementById('accTelegram').value.trim());
+            body.append('comment', document.getElementById('accComment').value.trim());
+            body.append('lang', document.getElementById('accLang').value);
+            button.disabled = true;
+            fetch({{ hurl_for('admin.AccountAdmin:save_profile') | tojson }}, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': ACC_CSRF },
+                body: body.toString(),
+                credentials: 'same-origin'
+            }).then(function (res) { return res.json().catch(function () { return { ok: false }; }); })
+                .then(function (data) {
+                    button.disabled = false;
+                    if (data && data.ok) {
+                        say(data.msg || TEXT.saved, 'success');
+                        window.setTimeout(function () { window.location.reload(); }, 700);
+                    } else {
+                        say((data && data.msg) || TEXT.failed, 'error');
+                    }
+                }).catch(function () {
+                    button.disabled = false;
+                    say(TEXT.failed, 'error');
+                });
+        };
+
+        window.wsAccEye = function (button) {
+            var input = button.parentNode.querySelector('input');
+            var icon = button.querySelector('i');
+            if (!input) { return; }
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        };
+
+        function score(value) {
+            var points = 0;
+            if (value.length >= 8) { points += 1; }
+            if (value.length >= 12) { points += 1; }
+            if (/[A-Z]/.test(value) && /[a-z]/.test(value)) { points += 1; }
+            if (/[0-9]/.test(value)) { points += 1; }
+            if (/[^A-Za-z0-9]/.test(value)) { points += 1; }
+            return Math.min(4, points);
+        }
+
+        window.wsAccPwdCheck = function () {
+            var value = document.getElementById('accPwdNew').value;
+            var again = document.getElementById('accPwdAgain').value;
+            var fill = document.getElementById('accStrengthFill');
+            var label = document.getElementById('accStrengthText');
+            var match = document.getElementById('accMatchText');
+            var level = score(value);
+            var colours = ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#10b981'];
+            var names = [TEXT.weak, TEXT.weak, TEXT.fair, TEXT.good, TEXT.strong];
+            fill.style.width = value ? ((level + 1) * 20) + '%' : '0';
+            fill.style.background = colours[level];
+            label.textContent = value ? names[level] : TEXT.short;
+            if (!again) { match.textContent = ''; match.style.color = ''; return; }
+            if (again === value) { match.textContent = TEXT.same; match.style.color = 'var(--primary-green)'; }
+            else { match.textContent = TEXT.notSame; match.style.color = 'var(--primary-red)'; }
+        };
+
+        window.wsAccPwdSave = function () {
+            var button = document.getElementById('accPwdBtn');
+            var body = new URLSearchParams();
+            body.append('current', document.getElementById('accPwdOld').value);
+            body.append('password', document.getElementById('accPwdNew').value);
+            body.append('confirm', document.getElementById('accPwdAgain').value);
+            button.disabled = true;
+            fetch({{ hurl_for('admin.AccountAdmin:change_password') | tojson }}, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': ACC_CSRF },
+                body: body.toString(),
+                credentials: 'same-origin'
+            }).then(function (res) { return res.json().catch(function () { return { ok: false }; }); })
+                .then(function (data) {
+                    button.disabled = false;
+                    if (data && data.ok) {
+                        say(data.msg || TEXT.saved, 'success');
+                        ['accPwdOld', 'accPwdNew', 'accPwdAgain'].forEach(function (id) {
+                            document.getElementById(id).value = '';
+                        });
+                        window.wsAccPwdCheck();
+                    } else {
+                        say((data && data.msg) || TEXT.failed, 'error');
+                    }
+                }).catch(function () {
+                    button.disabled = false;
+                    say(TEXT.failed, 'error');
+                });
+        };
+
+        window.wsAccCopy = function (text, button) {
+            if (!text) { return; }
+            function done() {
+                say(TEXT.copied, 'success');
+                if (button && button.querySelector('i')) {
+                    var icon = button.querySelector('i');
+                    var old = icon.className;
+                    icon.className = 'fa-solid fa-check';
+                    window.setTimeout(function () { icon.className = old; }, 1200);
+                }
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(done).catch(function () { fallback(text, done); });
+            } else {
+                fallback(text, done);
+            }
+        };
+
+        function fallback(text, done) {
+            var area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+            document.body.removeChild(area);
+            if (ok) { done(); } else { say(TEXT.copyFailed, 'error'); }
+        }
+
+        window.wsAccQr = function (link, title) {
+            var box = document.getElementById('accQrBox');
+            box.innerHTML = '';
+            document.getElementById('accQrTitle').textContent = title || '';
+            document.getElementById('accQrLink').textContent = link;
+            try {
+                new QRCode(box, { text: link, width: QR_SIZE, height: QR_SIZE, correctLevel: QRCode.CorrectLevel.M });
+            } catch (err) {
+                box.textContent = link;
+            }
+            var modal = document.getElementById('accQrModal');
+            modal.classList.add('show');
+        };
+
+        window.wsAccQrClose = function () {
+            document.getElementById('accQrModal').classList.remove('show');
+        };
+
+                var QR_TEXT = {
+            copyTip: {{ _('Click to copy this QR code as an image') | tojson }},
+            copied: {{ _('QR code image copied') | tojson }},
+            copyFail: {{ _('Could not copy the QR image') | tojson }},
+            noImages: {{ _('This browser cannot copy images') | tojson }},
+            nothing: {{ _('No QR code to copy') | tojson }},
+            broken: {{ _('Could not build the QR image') | tojson }}
+        };
+        function wsAccSay(msg, kind) {
+            if (window.wsToast) { window.wsToast(msg, kind); }
+        }
+        function wsAccCanvasCopy(canvas) {
+            if (!navigator.clipboard || !window.ClipboardItem || !canvas.toBlob) { wsAccSay(QR_TEXT.noImages, 'warning'); return; }
+            canvas.toBlob(function (blob) {
+                if (!blob) { wsAccSay(QR_TEXT.broken, 'error'); return; }
+                var pack = new ClipboardItem({ 'image/png': blob });
+                navigator.clipboard.write([pack]).then(function () {
+                    wsAccSay(QR_TEXT.copied, 'success');
+                }).catch(function () {
+                    wsAccSay(QR_TEXT.copyFail, 'error');
+                });
+            }, 'image/png');
+        }
+        window.wsAccQrCopy = function (box) {
+            if (!box) { return; }
+            var drawn = box.querySelector('canvas');
+            if (drawn) { wsAccCanvasCopy(drawn); return; }
+            var shot = box.querySelector('img');
+            if (!shot) { wsAccSay(QR_TEXT.nothing, 'warning'); return; }
+            var made = document.createElement('canvas');
+            made.width = shot.naturalWidth || QR_SIZE;
+            made.height = shot.naturalHeight || QR_SIZE;
+            made.getContext('2d').drawImage(shot, 0, 0, made.width, made.height);
+            wsAccCanvasCopy(made);
+        };
+        window.wsAccQrInline = function (link, title, btn) {
+            var panel = document.getElementById('accLinksQrPanel');
+            var box = document.getElementById('accLinksQrBox');
+            var label = document.getElementById('accLinksQrLabel');
+            if (!panel || !box) { return; }
+            var already = btn && btn.classList.contains('active');
+            var marked = document.querySelectorAll('.acc-qr-btn.active');
+            for (var i = 0; i < marked.length; i++) { marked[i].classList.remove('active'); }
+            if (already) { panel.classList.remove('open'); box.innerHTML = ''; return; }
+            if (typeof QRCode === 'undefined') { wsAccSay(TEXT.failed, 'error'); return; }
+            if (btn) { btn.classList.add('active'); }
+            if (label) { label.textContent = title || ''; }
+            box.innerHTML = '';
+            new QRCode(box, { text: link, width: QR_SIZE, height: QR_SIZE, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+            panel.classList.add('open');
+        };
+        window.wsAccLinksOpen = function () {
+            var modal = document.getElementById('accLinksModal');
+            if (modal) { modal.classList.add('show'); }
+        };
+
+        window.wsAccLinksClose = function () {
+            var modal = document.getElementById('accLinksModal');
+            if (modal) { modal.classList.remove('show'); }
+            var qrPanel = document.getElementById('accLinksQrPanel');
+            var qrHold = document.getElementById('accLinksQrBox');
+            if (qrPanel) { qrPanel.classList.remove('open'); }
+            if (qrHold) { qrHold.innerHTML = ''; }
+            var lit = document.querySelectorAll('.acc-qr-btn.active');
+            for (var c = 0; c < lit.length; c++) { lit[c].classList.remove('active'); }
+        };
+
+        window.wsAccRotate = function () {
+            function run() {
+                fetch({{ hurl_for('admin.AccountAdmin:rotate_link') | tojson }}, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': ACC_CSRF },
+                    body: '',
+                    credentials: 'same-origin'
+                }).then(function (res) { return res.json().catch(function () { return { ok: false }; }); })
+                    .then(function (data) {
+                        if (data && data.ok) {
+                            say(data.msg || TEXT.saved, 'success');
+                            say(TEXT.leaving, 'success');
+                            window.setTimeout(function () {
+                                if (data.link) { window.location.href = data.link; }
+                                else { window.location.reload(); }
+                            }, 1500);
+                        } else {
+                            say((data && data.msg) || TEXT.failed, 'error');
+                        }
+                    }).catch(function () { say(TEXT.failed, 'error'); });
+            }
+            if (window.wsConfirm) {
+                window.wsConfirm({
+                    title: TEXT.rotateTitle,
+                    body: TEXT.rotateBody,
+                    confirmText: TEXT.rotateYes,
+                    kind: 'danger',
+                    onConfirm: run
+                });
+            } else { run(); }
+        };
+
+        var drop = document.getElementById('accLangDrop');
+        if (drop) {
+            var trigger = drop.querySelector('.dropdown-trigger');
+            trigger.addEventListener('click', function (event) {
+                event.stopPropagation();
+                drop.classList.toggle('open');
+            });
+            drop.querySelectorAll('.dropdown-option').forEach(function (option) {
+                option.addEventListener('click', function () {
+                    drop.querySelectorAll('.dropdown-option').forEach(function (other) { other.classList.remove('selected'); });
+                    option.classList.add('selected');
+                    document.getElementById('accLangText').textContent = option.textContent;
+                    document.getElementById('accLang').value = option.getAttribute('data-value');
+                    drop.classList.remove('open');
+                    refresh();
+                });
+            });
+            document.addEventListener('click', function () { drop.classList.remove('open'); });
+        }
+
+        var compact = document.getElementById('accCompact');
+        if (compact) {
+            compact.checked = localStorage.getItem('compactSidebar') === 'true';
+            compact.addEventListener('change', function () {
+                localStorage.setItem('compactSidebar', compact.checked ? 'true' : 'false');
+                var button = document.getElementById('sidebarToggleBtn');
+                var sidebar = document.getElementById('sidebar');
+                if (sidebar) { sidebar.classList.toggle('compact', compact.checked); }
+                if (button) { button.classList.toggle('active', compact.checked); }
+            });
+        }
+
+        var light = document.getElementById('accLight');
+        if (light) {
+            light.checked = localStorage.getItem('theme') === 'light';
+            light.addEventListener('change', function () {
+                var box = document.getElementById('checkbox');
+                if (box) { box.checked = light.checked; box.dispatchEvent(new Event('change')); }
+                else {
+                    document.body.classList.toggle('light-mode', light.checked);
+                    localStorage.setItem('theme', light.checked ? 'light' : 'dark');
+                }
+            });
+        }
+
+        var inlineBox = document.getElementById('accLinksQrBox');
+        if (inlineBox) {
+            inlineBox.addEventListener('click', function () { window.wsAccQrCopy(inlineBox); });
+        }
+        var mainBox = document.getElementById('accQrBox');
+        if (mainBox) {
+            mainBox.classList.add('acc-qr-box');
+            mainBox.setAttribute('title', QR_TEXT.copyTip);
+            mainBox.addEventListener('click', function () { window.wsAccQrCopy(mainBox); });
+        }
+        var qrModal = document.getElementById('accQrModal');
+        if (qrModal) {
+            qrModal.addEventListener('click', function (event) {
+                if (event.target.classList.contains('modal-overlay')) { window.wsAccQrClose(); }
+            });
+        }
+        var linksModal = document.getElementById('accLinksModal');
+        if (linksModal) {
+            linksModal.addEventListener('click', function (event) {
+                if (event.target.classList.contains('modal-overlay')) { window.wsAccLinksClose(); }
+            });
+        }
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') { window.wsAccQrClose(); window.wsAccLinksClose(); }
+        });
+        window.wsAccPwdCheck();
+    })();
+</script>
+
+<script>
+    (function () {
+        var names = ['wsAccDiscard', 'wsAccSave', 'wsAccEye', 'wsAccPwdCheck', 'wsAccPwdSave',
+                     'wsAccCopy', 'wsAccQr', 'wsAccQrClose', 'wsAccQrInline', 'wsAccQrCopy', 'wsAccLinksOpen', 'wsAccLinksClose',
+                     'wsAccRotate'];
+        var lost = [];
+        for (var i = 0; i < names.length; i++) {
+            var one = names[i];
+            if (typeof window[one] !== 'function') { lost.push(one); }
+        }
+        if (!lost.length) { document.body.setAttribute('data-acc-boot', 'ready'); return; }
+        document.body.setAttribute('data-acc-boot', 'partial');
+        var note = {{ _('Please reload the page and try again.')|tojson }};
+        for (var k = 0; k < lost.length; k++) {
+            var gone = lost[k];
+            window[gone] = function () {
+                if (window.wsToast) { window.wsToast(note, 'danger'); }
+            };
+        }
+    })();
+</script>
+<script>
+    // the profile picture and the manual menu choice
+    (function () {
+        {# watashi v12.2.124: the token was declared inside the other block, so every
+           picture call threw before it could even reach the server. #}
+        var ACC_CSRF = {{ ws_csrf|tojson }};
+        var PHOTO_TEXT = {
+            saved: {{ _('The picture was saved.')|tojson }},
+            failed: {{ _('Saving failed.')|tojson }},
+            gone: {{ _('The picture was removed.')|tojson }},
+            heavy: {{ _('The picture has to stay under three megabytes.')|tojson }},
+            sidebarOn: {{ _('The menu will only open with the button now.')|tojson }},
+            sidebarOff: {{ _('The menu opens by itself again when the pointer passes over it.')|tojson }}
+        };
+        function talk(text, kind) {
+            if (window.wsToast) { window.wsToast(text, kind || 'success'); }
+        }
+        var pick = document.getElementById('accPhoto');
+        var face = document.getElementById('accAvatar');
+        var drop = document.getElementById('accPhotoDrop');
+        if (pick) {
+            function wsPhotoSend() {
+                var file = pick.files && pick.files[0];
+                if (!file) { return; }
+                if (file.size > 3 * 1024 * 1024) { talk(PHOTO_TEXT.heavy, 'danger'); pick.value = ''; return; }
+                var body = new FormData();
+                body.append('photo', file);
+                fetch({{ hurl_for('admin.AccountAdmin:upload_photo')|tojson }}, { method: 'POST', body: body, headers: { 'X-CSRFToken': ACC_CSRF } })
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        if (!data || !data.ok) { talk((data && data.msg) || PHOTO_TEXT.failed, 'danger'); return; }
+                        if (face) {
+                            face.style.backgroundImage = 'url(' + data.photo + ')';
+                            face.style.backgroundSize = 'cover';
+                            face.style.backgroundPosition = 'center';
+                            face.textContent = '';
+                        }
+                        var badge = document.querySelector('.ws-prof-btn .avatar-img');
+                        if (badge) {
+                            if (badge.tagName === 'IMG') { badge.src = data.photo; }
+                            else {
+                                var shot = document.createElement('img');
+                                shot.className = 'avatar-img';
+                                shot.src = data.photo;
+                                badge.parentNode.replaceChild(shot, badge);
+                            }
+                        }
+                        if (drop) { drop.hidden = false; }
+                        talk(data.msg || PHOTO_TEXT.saved);
+                    })
+                    .catch(function () { talk(PHOTO_TEXT.failed, 'danger'); });
+            }
+            pick.addEventListener('change', function () {
+                try { wsPhotoSend(); } catch (err) { talk(PHOTO_TEXT.failed, 'danger'); }
+            });
+        }
+        function wsPhotoDropSend() {
+            fetch({{ hurl_for('admin.AccountAdmin:remove_photo')|tojson }}, { method: 'POST', headers: { 'X-CSRFToken': ACC_CSRF } })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (!data || !data.ok) { talk((data && data.msg) || PHOTO_TEXT.failed, 'danger'); return; }
+                    talk(data.msg || PHOTO_TEXT.gone);
+                    window.location.reload();
+                })
+                .catch(function () { talk(PHOTO_TEXT.failed, 'danger'); });
+        }
+        window.wsAccPhotoDrop = function () {
+            try { wsPhotoDropSend(); } catch (err) { talk(PHOTO_TEXT.failed, 'danger'); }
+        };
+        var compact = document.getElementById('accCompact');
+        if (compact) {
+            compact.checked = localStorage.getItem('compactSidebar') === 'true';
+            compact.addEventListener('change', function () {
+                localStorage.setItem('compactSidebar', compact.checked ? 'true' : 'false');
+                document.body.classList.toggle('compact-mode', compact.checked);
+                var tag = document.getElementById('wsProfSidebarState');
+                if (tag && window.wsProfSidebar) { tag.textContent = tag.textContent; }
+                talk(compact.checked ? PHOTO_TEXT.sidebarOn : PHOTO_TEXT.sidebarOff);
+            });
+        }
+    })();
+</script>
+{% endblock %}
+

@@ -1,0 +1,163 @@
+{% extends 'theme_layout.html' %}
+{% set active_page = 'usage' %}
+{% block body %}
+<div class="usage-container">
+<style>
+.usage-container{display:flex;flex-direction:column;gap:20px;padding:24px;}
+.usage-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.usage-stat-card{position:relative;overflow:hidden;background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:20px;transition:transform .3s ease,box-shadow .3s ease;}
+.usage-stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.12);}
+.usage-stat-card .icon{position:absolute;inset-inline-end:16px;top:14px;font-size:44px;opacity:.13;}
+.usage-stat-card .stat-title{font-size:13px;color:var(--text-secondary,#94a3b8);margin-bottom:8px;}
+.usage-stat-card .stat-value{font-size:26px;font-weight:700;color:var(--text-primary,#e2e8f0);line-height:1.2;}
+.usage-stat-card .stat-sub{font-size:11px;color:var(--text-secondary,#94a3b8);margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.delta{display:inline-flex;align-items:center;gap:2px;font-weight:700;padding:1px 6px;border-radius:20px;font-size:11px;}
+.delta.up{color:#10b981;background:rgba(16,185,129,.12);}
+.delta.down{color:#ef4444;background:rgba(239,68,68,.12);}
+.chart-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:24px;display:flex;flex-direction:column;transition:transform .3s ease,box-shadow .3s ease;}
+.chart-card:hover{box-shadow:0 8px 30px rgba(0,0,0,.1);}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+.chart-head-left{display:flex;flex-direction:column;gap:2px;}
+.chart-head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.chart-title{font-size:16px;font-weight:600;color:var(--text-primary,#e2e8f0);}
+.chart-sub{font-size:12px;color:var(--text-secondary,#94a3b8);}
+.forecast-pill{display:flex;flex-direction:column;align-items:flex-end;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(249,115,22,.14),rgba(249,115,22,.04));border:1px solid rgba(249,115,22,.25);}
+.forecast-pill .fc-label{font-size:11px;color:var(--text-secondary,#94a3b8);}
+.forecast-pill .fc-value{font-size:18px;font-weight:700;color:#f97316;line-height:1.2;}
+.forecast-pill .fc-sub{font-size:10px;color:var(--text-secondary,#94a3b8);}
+.csv-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary,#e2e8f0);font-size:13px;cursor:pointer;transition:background .2s ease,transform .2s ease;}
+.csv-btn:hover{background:rgba(59,130,246,.12);transform:translateY(-1px);}
+.chart-body{position:relative;width:100%;height:300px;}
+.chart-body.tall{height:340px;}
+.chart-grid-sub{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.empty-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-secondary,#94a3b8);font-size:13px;}
+@media (max-width:1024px){.usage-stats-grid{grid-template-columns:1fr 1fr;}.chart-grid-sub{grid-template-columns:1fr;}}
+@media (max-width:768px){.usage-container{padding:16px;gap:16px;}.usage-stats-grid{gap:12px;}.chart-card{padding:16px;}.chart-body{height:250px;}.chart-body.tall{height:280px;}.chart-title{font-size:15px;}.usage-stat-card .stat-value{font-size:22px;}.usage-stat-card .icon{font-size:40px;}.chart-head-right{width:100%;justify-content:space-between;}.forecast-pill{align-items:flex-start;}}
+@media (max-width:480px){.usage-container{padding:12px;gap:12px;}.usage-stats-grid{grid-template-columns:1fr;}.usage-stat-card .stat-value{font-size:20px;}}
+</style>
+
+<div class="usage-stats-grid">
+  <div class="usage-stat-card"><i class="fa-solid fa-chart-line icon" style="color:#3b82f6;"></i><div class="stat-title">{{ _('Total Traffic') }}</div><div class="stat-value">{{ summary.total_30d_gb }} GB</div><div class="stat-sub">{% if summary.total_change_pct is not none %}<span class="delta {% if summary.total_change_pct >= 0 %}up{% else %}down{% endif %}">{% if summary.total_change_pct >= 0 %}+{% endif %}{{ summary.total_change_pct }}%</span>{% endif %}{{ _('vs previous 30 days') }}</div></div>
+  <div class="usage-stat-card"><i class="fa-solid fa-calendar-day icon" style="color:#10b981;"></i><div class="stat-title">{{ _('Average Daily Usage') }}</div><div class="stat-value">{{ summary.avg_daily_gb }} GB</div><div class="stat-sub">{% if summary.avg_change_pct is not none %}<span class="delta {% if summary.avg_change_pct >= 0 %}up{% else %}down{% endif %}">{% if summary.avg_change_pct >= 0 %}+{% endif %}{{ summary.avg_change_pct }}%</span>{% endif %}{{ _('vs previous 30 days') }}</div></div>
+  <div class="usage-stat-card"><i class="fa-solid fa-arrow-trend-up icon" style="color:#f97316;"></i><div class="stat-title">{{ _('Peak Day') }}</div><div class="stat-value">{{ summary.peak_gb }} GB</div><div class="stat-sub">{{ summary.peak_date }}</div></div>
+  <div class="usage-stat-card"><i class="fa-solid fa-users icon" style="color:rgb(var(--ws-p));"></i><div class="stat-title">{{ _('Active Users') }}</div><div class="stat-value">{{ summary.active_users }}</div><div class="stat-sub">{{ summary.total_users }} {{ _('Total Users') }}</div></div>{# watashi v12.3.44dev: palette colour #}
+</div>
+
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-head-left"><div class="chart-title">{{ _('Daily Traffic') }}</div><div class="chart-sub">{{ _('Last 30 Days') }} · {{ _('Forecast (next 7 days)') }}</div></div>
+    <div class="chart-head-right">
+      <div class="forecast-pill"><span class="fc-label">{{ _('Projected this month') }}</span><span class="fc-value">{{ summary.projected_month_gb }} GB</span><span class="fc-sub">{{ summary.month_so_far_gb }} GB {{ _('so far') }} · {{ summary.month_progress_pct }}%</span></div>
+      <button type="button" id="csvBtn" class="csv-btn" title="{{ _('Export CSV') }}"><i class="fa-solid fa-file-csv"></i> CSV</button>
+    </div>
+  </div>
+  <div class="chart-body tall"><canvas id="dailyTrafficChart"></canvas></div>
+</div>
+
+<div class="chart-grid-sub">
+  <div class="chart-card">
+    <div class="chart-header"><div class="chart-head-left"><div class="chart-title">{{ _('Online Users') }}</div><div class="chart-sub">{{ _('Last 30 Days') }}</div></div></div>
+    <div class="chart-body"><canvas id="onlineUsersChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-header"><div class="chart-head-left"><div class="chart-title">{{ _('Usage Share') }}</div></div></div>
+    <div class="chart-body"><canvas id="usageShareChart" data-others="{{ _('Others') }}"></canvas>{% if not top_users %}<div class="empty-note">{{ _('No data') }}</div>{% endif %}</div>
+  </div>
+</div>
+
+<div class="chart-card">
+  <div class="chart-header"><div class="chart-head-left"><div class="chart-title">{{ _('Top Users by Usage') }}</div></div></div>
+  <div class="chart-body tall"><canvas id="topUsersChart"></canvas>{% if not top_users %}<div class="empty-note">{{ _('No data') }}</div>{% endif %}</div>
+</div>
+
+{# watashi v12.2.130cg: chart.js 4.4.1, same build, now shipped with the panel. #}
+<script src="{{ url_for("static", filename="js/chart.umd.min.js") }}"></script>
+<script>
+(function(){
+  const DAILY = {{ daily_series | tojson }};
+  const FORECAST = {{ forecast_series | tojson }};
+  const TOPU = {{ top_users | tojson }};
+  if (typeof Chart === 'undefined') { return; }
+
+  const css = getComputedStyle(document.documentElement);
+  const val = (n, fb) => { const x = css.getPropertyValue(n); return (x && x.trim()) || fb; };
+  const textColor = val('--text-secondary', '#94a3b8');
+  const gridColor = val('--border-color', 'rgba(148,163,184,.15)');
+  Chart.defaults.color = textColor;
+  const bodyFont = getComputedStyle(document.body).fontFamily;
+  if (bodyFont) { Chart.defaults.font.family = bodyFont; }
+
+  const mkGrad = (ctx, color) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 320);
+    g.addColorStop(0, color + '55');
+    g.addColorStop(1, color + '00');
+    return g;
+  };
+  const palette = ['#3b82f6', '#a855f7', '#10b981', '#f97316', '#ec4899', '#64748b'];
+
+  // daily traffic + 7-day forecast continuation
+  const allLabels = DAILY.map(d => d.date).concat(FORECAST.map(d => d.date));
+  const actualData = DAILY.map(d => d.usage_gb).concat(FORECAST.map(() => null));
+  const fcData = DAILY.map(() => null);
+  if (DAILY.length) { fcData[DAILY.length - 1] = DAILY[DAILY.length - 1].usage_gb; }
+  FORECAST.forEach(d => fcData.push(d.usage_gb));
+
+  const c1 = document.getElementById('dailyTrafficChart').getContext('2d');
+  new Chart(c1, {
+    type: 'line',
+    data: { labels: allLabels, datasets: [
+      { label: 'GB', data: actualData, borderColor: '#3b82f6', backgroundColor: mkGrad(c1, '#3b82f6'), fill: true, tension: .4, pointRadius: 0, borderWidth: 2 },
+      { label: 'Forecast', data: fcData, borderColor: '#f97316', borderDash: [6, 4], fill: false, tension: .4, pointRadius: 0, borderWidth: 2 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => ' ' + (i.parsed.y === null ? '-' : i.parsed.y + ' GB') } } }, scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, x: { grid: { display: false }, ticks: { color: textColor, maxTicksLimit: 12 } } } }
+  });
+
+  const c2 = document.getElementById('onlineUsersChart').getContext('2d');
+  new Chart(c2, {
+    type: 'line',
+    data: { labels: DAILY.map(d => d.date), datasets: [{ label: '', data: DAILY.map(d => d.online), borderColor: '#10b981', backgroundColor: mkGrad(c2, '#10b981'), fill: true, tension: .4, pointRadius: 0, borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } }, x: { grid: { display: false }, ticks: { color: textColor, maxTicksLimit: 10 } } } }
+  });
+
+  const shareCanvas = document.getElementById('usageShareChart');
+  const OTHERS_LABEL = (shareCanvas && shareCanvas.dataset.others) || 'Others';
+  const shareLabels = [], shareData = [];
+  if (TOPU.length) {
+    TOPU.slice(0, 5).forEach(u => { shareLabels.push(u.name); shareData.push(u.usage_gb); });
+    const others = TOPU.slice(5).reduce((s, u) => s + u.usage_gb, 0);
+    if (others > 0) { shareLabels.push(OTHERS_LABEL); shareData.push(Math.round(others * 100) / 100); }
+  }
+  const c3 = shareCanvas.getContext('2d');
+  new Chart(c3, {
+    type: 'doughnut',
+    data: { labels: shareLabels, datasets: [{ data: shareData, backgroundColor: palette, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, padding: 12 } }, tooltip: { callbacks: { label: (i) => ' ' + i.label + ': ' + i.parsed + ' GB' } } } }
+  });
+
+  const c4 = document.getElementById('topUsersChart').getContext('2d');
+  new Chart(c4, {
+    type: 'bar',
+    data: { labels: TOPU.map(u => u.name), datasets: [{ label: 'GB', data: TOPU.map(u => u.usage_gb), backgroundColor: wsHex('i', '#6366f1'), borderRadius: 6, maxBarThickness: 26 }] },{# watashi v12.3.44dev: palette colour #}
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => ' ' + i.parsed.x + ' GB' } } }, scales: { x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, y: { grid: { display: false }, ticks: { color: textColor } } } }
+  });
+
+  // client-side CSV export (zero server load)
+  const btn = document.getElementById('csvBtn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const rows = [['date', 'usage_gb', 'online']];
+      DAILY.forEach(d => rows.push([d.date, d.usage_gb, d.online]));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'panel-usage-30d.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+  }
+})();
+</script>
+</div>
+{% endblock %}

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+{# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only) #}
+{# watashi v12.3.43dev: the look picked on the Personalization page is written into <html> by the server, so the very first frame already wears it #}
+{% set _ui = ws_ui_prefs() %}
+{# watashi v12.3.44dev: the direction (Persian opens from the right unless the admin picked otherwise) and the colour palette #}
+{% set _lang = get_locale() if get_locale is defined else 'en' %}
+{% set _dir = ws_ui_dir(_ui) %}
+<html lang="{{ _lang }}" dir="{{ _dir }}" data-lang-dir="{{ ws_lang_dir() }}" data-ws-dir="{{ _ui.direction }}" data-palette="{{ _ui.palette }}" data-ws-mode="{{ _ui.mode }}" data-cursor="{{ _ui.cursor }}" data-sb="{{ _ui.scrollbar }}" data-motion="{{ _ui.motion }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Watashi Manager Dashboard{% endblock %}</title>
+    <!-- watashi v12.2.130bs: the theme is decided here, before the first paint.
+         Anything later than this leaves one dark frame on a light session
+         (and one white frame on a dark session) on every page load. -->
+    <style id="watashi-theme-boot">
+        html { background-color: {{ ws_palette_bg(_ui.palette) }}; color-scheme: dark; }{# watashi v12.3.44dev: the dark of the palette #}
+        html[data-theme="light"] { background-color: #e6eaf0; color-scheme: light; }
+        html[data-theme="light"] body { background-color: #e6eaf0; }
+    </style>
+    <script>
+        // watashi v12.3.43dev: the light or dark picked on the Personalization page
+        // comes from the server (data-ws-mode); a browser of an admin who never
+        // picked one keeps showing what it showed last time.
+        (function () {
+            var h = document.documentElement, m = h.getAttribute('data-ws-mode') || '', t = 'dark';
+            if (!m) { try { var s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark') m = s; } catch (e) { } }
+            if (m === 'system') { try { t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { } }
+            else if (m === 'light') { t = 'light'; }
+            h.setAttribute('data-theme', t);
+            h.style.backgroundColor = (t === 'light') ? '#e6eaf0' : {{ ws_palette_bg(_ui.palette) | tojson }};{# watashi v12.3.44dev: the dark of the palette #}
+            h.style.colorScheme = t;
+        })();
+        // watashi v12.3.44dev: a palette colour for code that draws on a canvas (charts),
+        // where var() cannot be used: wsTone('a-600') or wsTone('a-600', 0.3)
+        window.wsTone = function (name, alpha) {
+            var v = '';
+            try { v = getComputedStyle(document.documentElement).getPropertyValue('--ws-' + name).trim(); } catch (e) { }
+            if (!v) { return ''; }
+            var p = v.split(/\s+/).join(', ');
+            return alpha === undefined || alpha === null ? 'rgb(' + p + ')' : 'rgba(' + p + ', ' + alpha + ')';
+        };
+        // watashi v12.3.44dev: the same colour as #rrggbb, for chart code that adds a
+        // hex alpha to it (color + '59'); the fallback is used when the token is missing
+        window.wsHex = function (name, fallback) {
+            var v = '';
+            try { v = getComputedStyle(document.documentElement).getPropertyValue('--ws-' + name).trim(); } catch (e) { }
+            var p = v ? v.split(/\s+/) : [];
+            if (p.length < 3) { return fallback || ''; }
+            return '#' + p.slice(0, 3).map(function (n) { var x = (parseInt(n, 10) || 0).toString(16); return x.length < 2 ? '0' + x : x; }).join('');
+        };
+    </script>
+    {# watashi v12.2.130cg: was cdnjs 6.4.0. static/css/font-awesome.css is 6.2.1 and
+       already carries every icon this panel asks for, so nothing is lost and a
+       filtered line no longer means a page full of empty squares. #}
+    <link href="{{ url_for("static", filename="css/font-awesome.css") }}" rel="stylesheet">
+    {# watashi v12.3.43dev: the frame's styles and scripts are files now. The browser
+       keeps them (static files are cached for a year), and the v= seal of each
+       address changes with the content, so an upgrade is never served stale. #}
+    <link rel="stylesheet" href="{{ ws_asset('css/watashi-palettes.css') }}">{# watashi v12.3.44dev #}
+    <link rel="stylesheet" href="{{ ws_asset('css/watashi-shell.css') }}">
+    <link rel="stylesheet" href="{{ ws_asset('css/watashi-ui.css') }}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpolygon%20points='50,6%2088,28%2088,72%2050,94%2012,72%2012,28'%20fill='none'%20stroke='%237c3aed'%20stroke-width='6'/%3E%3Cpolygon%20points='50,24%2072,37%2072,63%2050,76%2028,63%2028,37'%20fill='%230b1020'%20stroke='%237c3aed'%20stroke-width='5'/%3E%3Cpath%20d='M38%2044%20L44%2058%20L50%2049%20L56%2058%20L62%2044'%20fill='none'%20stroke='%2322d3ee'%20stroke-width='8'%20stroke-linejoin='round'%20stroke-linecap='round'/%3E%3C/svg%3E">
+    <script>
+        // watashi v12.3.43dev: what the frame's scripts need from the server
+        window.WS_UI_CFG = { save: {{ hurl_for('admin.PersonalizeAdmin:save') | tojson }}, csrf: {{ ws_layout_csrf() | tojson }} };
+        window.WS_CONFIRM_WORDS = { remove: {{ _('Delete') | tojson }}, cancel: {{ _('Cancel') | tojson }} };
+        var WS_PROF_ON = {{ _('on')|tojson }};
+        var WS_PROF_OFF = {{ _('off')|tojson }};
+        // until watashi-shell.js is in, a delete button does nothing at all rather
+        // than delete without asking first
+        window.wsConfirmDelete = function () { return false; };
+    </script>
+    <script src="{{ ws_asset('js/watashi-ui.js') }}" defer></script>
+    <script src="{{ ws_asset('js/watashi-shell.js') }}" defer></script>
+</head>
+<body>
+
+        <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">
+        <div class="alive-icon">
+            <svg class="gl" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <polygon class="gl-hex out" points="50,6 88,28 88,72 50,94 12,72 12,28"></polygon>
+                <polygon class="gl-hex mid" points="50,16 79,33 79,67 50,84 21,67 21,33"></polygon>
+                <polygon class="gl-core" points="50,24 72,37 72,63 50,76 28,63 28,37"></polygon>
+                <g class="gl-w">
+                    <path class="c" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path>
+                    <path class="m" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path>
+                    <path class="w" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path>
+                </g>
+                <rect class="gl-bar b1" x="30" y="42" width="40" height="3"></rect>
+                <rect class="gl-bar b2" x="30" y="57" width="40" height="3"></rect>
+            </svg>
+        </div>
+        <span class="logo-text">Watashi <span class="highlight">Manager</span></span>
+    </div>
+    
+    {% set _overview = ['dashboard', 'monitoring', 'usage'] %}
+    {% set _access = ['users', 'admins', 'account'] %}
+    {% set _network = ['domains', 'proxies', 'config_health', 'tunnel', 'nodes', 'inbounds'] %}{# watashi v12.2.88: whether the configs answer is a network question. v12.2.129.1: nodes are exits, so they answer it too #}{# watashi v12.3.41dev: and so do the hand built inbounds #}
+    {% set _wm = ws_panel_mode() if ws_can('settings') else {} %}{# watashi v12.3.41dev: the simple or the advanced mode, read once for the menu and the header #}
+    {% set _system = ['settings', 'actions', 'backup', 'cores', 'api', 'personalize', 'userpage'] %}{# watashi v12.3.43dev: personalize #}{# watashi v12.3.44dev: userpage #}{# watashi v12.2.130aq #}{# watashi v12.2.68, widened v12.2.86, narrowed again v12.2.88 #}
+    {% set _ap = active_page|default('dashboard') %}
+    {% set _can_over = ws_can('dashboard') or ws_can('monitoring') or ws_can('usage') %}
+    {% set _can_access = ws_can('users') or ws_can('admins') or ws_can('account') %}
+    {% set _can_net = ws_can('domains') or ws_can('proxies') or ws_can('tunnel') or ws_can('settings') %}{# watashi v12.2.129.1: the nodes door asks the settings capability #}
+    {% set _can_sys = ws_can('settings') or ws_can('actions') or ws_can('backup') or ws_can('account') %}{# watashi v12.2.130aq #}
+    <div class="nav-menu">
+        {% if _can_over %}
+        <div class="nav-item-group {% if _ap in _overview %}open{% endif %}">
+            <div class="nav-item-header {% if _ap in _overview %}active{% endif %}" onclick="document.querySelectorAll('.nav-item-group').forEach(el => { if(el !== this.parentElement) el.classList.remove('open') }); this.parentElement.classList.toggle('open');">
+                <div class="nav-header-left">
+                    <i class="fa-solid fa-border-all"></i>
+                    <span class="nav-text">{{ _('Overview') }}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+            <div class="nav-accordion">
+                {% if ws_can('dashboard') %}<a href="{{ hurl_for('admin.Dashboard:index') }}" class="nav-item {% if _ap == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge"></i> <span class="nav-text">{{ _('Dashboard') }}</span></a>{% endif %}
+                {% if ws_can('monitoring') %}<a href="{{ hurl_for('admin.MonitoringAdmin:index') }}" class="nav-item {% if _ap == 'monitoring' %}active{% endif %}"><i class="fa-solid fa-binoculars"></i> <span class="nav-text">{{ _('Monitoring') }}</span></a>{% endif %}
+                {% if ws_can('usage') %}<a href="{{ hurl_for('admin.UsageAdmin:index') }}" class="nav-item {% if _ap == 'usage' %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> <span class="nav-text">{{ _('Usage') }}</span></a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if _can_access %}
+        <div class="nav-item-group {% if _ap in _access %}open{% endif %}">
+            <div class="nav-item-header {% if _ap in _access %}active{% endif %}" onclick="document.querySelectorAll('.nav-item-group').forEach(el => { if(el !== this.parentElement) el.classList.remove('open') }); this.parentElement.classList.toggle('open');">
+                <div class="nav-header-left">
+                    <i class="fa-solid fa-users"></i>
+                    <span class="nav-text">{{ _('Access') }}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+            <div class="nav-accordion">
+                {% if ws_can('users') %}<a href="{{ hurl_for('flask.user.index_view') }}" class="nav-item {% if _ap == 'users' %}active{% endif %}"><i class="fa-solid fa-user-group"></i> <span class="nav-text">{{ _('Users') }}</span></a>{% endif %}
+                {% if ws_can('admins') %}<a href="{{ hurl_for('flask.adminuser.index_view') }}" class="nav-item {% if _ap == 'admins' %}active{% endif %}"><i class="fa-solid fa-shield-halved"></i> <span class="nav-text">{{ _('Admins') }}</span></a>{% endif %}
+                {% if ws_can('account') %}<a href="{{ hurl_for('admin.AccountAdmin:index') }}" class="nav-item {% if _ap == 'account' %}active{% endif %}"><i class="fa-regular fa-user"></i> <span class="nav-text">{{ _('My Account') }}</span></a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if _can_net %}
+        <div class="nav-item-group {% if _ap in _network %}open{% endif %}">
+            <div class="nav-item-header {% if _ap in _network %}active{% endif %}" onclick="document.querySelectorAll('.nav-item-group').forEach(el => { if(el !== this.parentElement) el.classList.remove('open') }); this.parentElement.classList.toggle('open');">
+                <div class="nav-header-left">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span class="nav-text">{{ _('Network') }}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+            <div class="nav-accordion">
+                {% if ws_can('domains') %}<a href="{{ hurl_for('flask.domain.index_view') }}" class="nav-item {% if _ap == 'domains' %}active{% endif %}"><i class="fa-solid fa-globe"></i> <span class="nav-text">{{ _('Domains') }}</span></a>{% endif %}
+                {% if ws_can('proxies') %}<a href="{{ hurl_for('admin.ProxyAdmin:index') }}" class="nav-item {% if _ap == 'proxies' %}active{% endif %}"><i class="fa-solid fa-network-wired"></i> <span class="nav-text">{{ _('Proxies') }}</span></a>{% endif %}
+                {# watashi v12.2.86: the live dashboard had no door in this layout at all. moved here in v12.2.88, beside the proxies it reports on, and it now asks the proxies capability #}
+                {# watashi v12.2.130ch: the Proxy Stats door is gone with the page #}
+                {# watashi v12.2.130by: the config health page sits next to proxy stats, because it answers the same question honestly #}
+                {% if ws_can('proxies') %}<a href="{{ hurl_for('admin.ConfigHealthAdmin:index') }}" class="nav-item {% if _ap == 'config_health' %}active{% endif %}"><i class="fa-solid fa-heart-pulse"></i> <span class="nav-text">{{ _('Config Health') }}</span></a>{% endif %}
+                {% if ws_can('tunnel') %}<a href="{{ hurl_for('admin.TunnelAdmin:index') }}" class="nav-item {% if _ap == 'tunnel' %}active{% endif %}"><i class="fa-solid fa-route"></i> <span class="nav-text">{{ _('Tunnel') }}</span></a>{% endif %}
+                {# watashi v12.2.129.1: the nodes page had its door added to admin-layout.html in v12.2.129, which this theme never reads, so the menu row never appeared #}
+                {% if ws_can('settings') %}<a href="{{ hurl_for('admin.NodesAdmin:index') }}" class="nav-item {% if _ap == 'nodes' %}active{% endif %}"><i class="fa-solid fa-circle-nodes"></i> <span class="nav-text">{{ _('Nodes') }}</span></a>{% endif %}
+                {# watashi v12.3.41dev: the Inbounds door opens with the advanced mode, and stays while hand built inbounds exist, so the ones kept serving in the simple mode are never out of reach #}
+                {% if _wm and (_wm.advanced or _wm.custom) %}<a href="{{ hurl_for('admin.InboundAdmin:index') }}" class="nav-item {% if _ap == 'inbounds' %}active{% endif %}"><i class="fa-solid fa-plug-circle-bolt"></i> <span class="nav-text">{{ _('Inbounds') }}</span></a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if _can_sys %}
+        <div class="nav-item-group {% if _ap in _system %}open{% endif %}">
+            <div class="nav-item-header {% if _ap in _system %}active{% endif %}" onclick="document.querySelectorAll('.nav-item-group').forEach(el => { if(el !== this.parentElement) el.classList.remove('open') }); this.parentElement.classList.toggle('open');">
+                <div class="nav-header-left">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="nav-text">{{ _('System') }}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+            <div class="nav-accordion">
+                {% if ws_can('settings') %}<a href="{{ hurl_for('admin.SettingAdmin:index') }}" class="nav-item {% if _ap == 'settings' %}active{% endif %}"><i class="fa-solid fa-gear"></i> <span class="nav-text">{{ _('Settings') }}</span></a>{% endif %}
+                {% if ws_can('actions') %}<a href="{{ hurl_for('admin.Actions:index') }}" class="nav-item {% if _ap == 'actions' %}active{% endif %}"><i class="fa-solid fa-terminal"></i> <span class="nav-text">{{ _('Actions') }}</span></a>{% endif %}
+                {% if ws_can('backup') %}<a href="{{ hurl_for('admin.Backup:index') }}" class="nav-item {% if _ap == 'backup' %}active{% endif %}"><i class="fa-solid fa-floppy-disk"></i> <span class="nav-text">{{ _('Backup') }}</span></a>{% endif %}
+                {# watashi v12.2.68: the cores page had no door in this layout #}
+                {% if ws_can('settings') %}<a href="{{ hurl_for('admin.CoreAdmin:index') }}" class="nav-item {% if _ap == 'cores' %}active{% endif %}"><i class="fa-solid fa-microchip"></i> <span class="nav-text">{{ _('Cores') }}</span></a>{% endif %}
+                {# watashi v12.2.130aq: the api page. every mode has the account capability, so every admin has this door #}
+                {% if ws_can('account') %}<a href="{{ hurl_for('admin.ApiAdmin:index') }}" class="nav-item {% if _ap == 'api' %}active{% endif %}"><i class="fa-solid fa-plug"></i> <span class="nav-text">{{ _('API') }}</span></a>{% endif %}
+                {# watashi v12.3.43dev: the Personalization page. It only changes how the panel looks for the admin who is signed in, so every admin has this door #}
+                <a href="{{ hurl_for('admin.PersonalizeAdmin:index') }}" class="nav-item {% if _ap == 'personalize' %}active{% endif %}"><i class="fa-solid fa-palette"></i> <span class="nav-text">{{ _('Personalization') }}</span></a>
+                {# watashi v12.3.44dev: the design of the page this admin's customers open. Every admin dresses their own, so every admin has this door #}
+                <a href="{{ hurl_for('admin.UserPageAdmin:index') }}" class="nav-item {% if _ap == 'userpage' %}active{% endif %}"><i class="fa-solid fa-mobile-screen-button"></i> <span class="nav-text">{{ _('User page') }}</span></a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <a href="#" class="upgrade-card">
+        <i class="fa-solid fa-bolt upgrade-icon"></i>
+        <div class="upgrade-content">
+            <h4>Upgrade Plan</h4>
+            <p>Get more power</p>
+        </div>
+    </a>
+
+  </aside>
+
+    <main class="main-content">
+        <div class="sidebar-toggle" id="sidebarToggleBtn"><i class="fa-solid fa-chevron-right"></i></div>
+        <header class="header">
+            <div class="header-left">
+                <i class="fa-solid fa-bars menu-toggle" id="menuToggle"></i>
+                <div class="header-title">{% set _pt = {'dashboard': _('Dashboard'), 'monitoring': _('Monitoring'), 'usage': _('Usage'), 'users': _('Users'), 'admins': _('Admins'), 'account': _('My Account'), 'domains': _('Domains'), 'proxies': _('Proxies'), 'tunnel': _('Tunnel'), 'settings': _('Settings'), 'actions': _('Actions'), 'backup': _('Backup'), 'cores': _('Cores'), 'config_health': _('Config Health'), 'nodes': _('Nodes'), 'inbounds': _('Inbounds'), 'api': _('API'), 'personalize': _('Personalization'), 'userpage': _('User page')} %}{# watashi v12.3.41dev: inbounds #}{# watashi v12.3.44dev: userpage #}{# watashi v12.3.43dev: personalize #}{{ _pt.get(active_page|default(''), _('Dashboard')) }}</div>
+            </div>
+            <div class="header-right">
+                <div class="header-btn-group">
+                    {% block header_actions %}{% endblock %}
+                </div>
+                
+                {# watashi v12.3.41dev: the switch between the simple and the advanced mode #}
+                {% if _wm %}<button type="button" class="ws-mode-pill{% if _wm.advanced %} adv{% endif %}" id="wsModePill" onclick="wsModeAsk('{{ 'simple' if _wm.advanced else 'advanced' }}')" title="{{ _('Simple or advanced mode') }}"><i class="fa-solid {{ 'fa-sliders' if _wm.advanced else 'fa-wand-magic-sparkles' }}"></i> <span>{{ _('Advanced') if _wm.advanced else _('Simple') }}</span></button>{% endif %}
+                <a href="https://github.com/mn-hacker/Watashi-Manager" target="_blank" class="star-btn" style="text-decoration: none;">
+                    <i class="fa-brands fa-github"></i> Star <span id="gh-star-count">★ ...</span>
+                </a>
+                {# watashi v12.3.43dev: the star count is read by watashi-shell.js now, once every six hours #}
+
+                <div class="theme-switch-wrapper">
+                    <label class="theme-switch" for="checkbox">
+              <input type="checkbox" id="checkbox" />
+              <div class="slider round">
+                  <i class="fa-solid fa-moon moon-icon"></i>
+                  <i class="fa-solid fa-sun sun-icon"></i>
+              </div>
+          </label>
+                </div>
+                <div class="user-profile" id="wsProfile">
+                    <button type="button" class="ws-prof-btn" id="wsProfBtn" aria-haspopup="true" aria-expanded="false">
+                        <span class="ws-prof-name">{{ g.account.name if g and g.account else "Admin" }}</span>
+                        {% set _ws_photo = ws_avatar_url() %}
+                        {% if _ws_photo %}<img src="{{ _ws_photo }}" alt="" class="avatar-img">
+                        {% else %}<span class="avatar-img ws-prof-letter av-{{ ws_avatar_index() }}">{{ ws_avatar_letter() }}</span>{% endif %}
+                    </button>
+                    <div class="ws-prof-menu" id="wsProfMenu">
+                        <div class="ws-prof-head">
+                            <div class="ws-prof-head-name">{{ g.account.name if g and g.account else "Admin" }}</div>
+                            <div class="ws-prof-head-note">{{ g.account.username if g and g.account and g.account.username else "" }}</div>
+                        </div>
+                        <a class="ws-prof-item" href="{{ hurl_for('admin.AccountAdmin:index') }}"><i class="fa-regular fa-id-card"></i> {{ _('My account') }}</a>
+                        <a class="ws-prof-item" href="{{ hurl_for('admin.PersonalizeAdmin:index') }}"><i class="fa-solid fa-palette"></i> {{ _('Personalization') }}</a>{# watashi v12.3.43dev #}
+                        <button type="button" class="ws-prof-item" onclick="wsProfSidebar()"><i class="fa-solid fa-bars-staggered"></i> <span>{{ _('Manual sidebar') }}</span><span class="ws-prof-state" id="wsProfSidebarState"></span></button>
+                        <div class="ws-prof-line"></div>
+                        <a class="ws-prof-item danger" href="{{ hurl_for('common_bp.LoginView:logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> {{ _('Sign out') }}</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-body">
+        {% block body %}{% endblock %}
+    </div>
+    </main>
+    {# watashi v12.3.41dev: the simple / advanced switch. The switch only changes
+       what the panel shows; leaving the advanced mode asks what the hand built
+       inbounds should do, and only then may anything on the server move. #}
+    {% if _wm %}
+    {# watashi v12.3.43dev: the switch's styles moved to watashi-shell.css #}
+    <div class="modal-overlay" id="wsModeModal">
+        <div class="modal-box" style="max-width: 600px;">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-sliders" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> <span id="wsModeTitle"></span></div>{# watashi v12.3.44dev: palette colour #}
+                <button type="button" class="modal-close" onclick="wsModeClose()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body ws-mode-body">
+                <div id="wsModeToAdv">
+                    <p>{{ _('The advanced mode opens what the panel otherwise works out by itself:') }}</p>
+                    <ul>
+                        <li>{{ _('The Inbounds page, where an inbound is built field by field: protocol, port, transport, TLS or REALITY, the way x-ui, Marzban and Pasargad do it.') }}</li>
+                        <li>{{ _('A card of expert settings on the settings page: the log level, the access log and the subscription formats.') }}</li>
+                    </ul>
+                    <div class="ws-mode-load"><b><i class="fa-solid fa-gauge-simple"></i> {{ _('Is it heavy on the server?') }}</b> {{ _('No. The switch itself changes no config and restarts nothing. Each inbound built later is one more port in the same xray or sing-box the panel already runs.') }}</div>{# watashi v12.3.42dev: inbounds can be sing-box ones too #}
+                </div>
+                <div id="wsModeToSimple">
+                    <p>{{ _('The simple mode hides the Inbounds page and the expert settings again. Nothing the panel built itself changes, and the expert settings keep their values.') }}</p>
+                    {% if _wm.custom %}
+                    <p style="margin-top: 10px;">{{ _('What should the hand built inbounds do?') }}</p>
+                    <label class="ws-mode-opt"><input type="radio" name="wsModeKeep" value="1" checked><span>{{ _('Keep them serving') }}<small>{{ _('Their users keep their links, and the Inbounds page stays in the menu.') }}</small></span></label>
+                    <label class="ws-mode-opt"><input type="radio" name="wsModeKeep" value="0"><span>{{ _('Pause them') }}<small>{{ _('They stop serving until the advanced mode is back. Nothing is deleted.') }}</small></span></label>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="wsModeClose()">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-green" id="wsModeGo" onclick="wsModeSend()"><i class="fa-solid fa-check"></i> {{ _('Switch') }}</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            'use strict';
+            var URL = {{ hurl_for('admin.InboundAdmin:mode') | tojson }};
+            var CSRF = {{ ws_layout_csrf() | tojson }};{# watashi v12.3.41dev: ws_layout_csrf, because the Domains and Account pages bring a ws_csrf string of their own #}
+            var TITLES = { advanced: {{ _('Switch to the advanced mode?') | tojson }}, simple: {{ _('Back to the simple mode?') | tojson }} };
+            var FAILED = {{ _('That did not work.') | tojson }};
+            var want = 'advanced';
+            function el(id) { return document.getElementById(id); }
+            window.wsModeAsk = function (target) {
+                want = target === 'simple' ? 'simple' : 'advanced';
+                el('wsModeTitle').textContent = TITLES[want];
+                el('wsModeToAdv').classList.toggle('ws-mode-hidden', want !== 'advanced');
+                el('wsModeToSimple').classList.toggle('ws-mode-hidden', want !== 'simple');
+                el('wsModeModal').classList.add('show');
+            };
+            window.wsModeClose = function () { el('wsModeModal').classList.remove('show'); };
+            // watashi v12.3.41dev: Escape closes this window too, like the other windows of the panel
+            document.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape' && el('wsModeModal').classList.contains('show')) { window.wsModeClose(); }
+            });
+            window.wsModeSend = function () {
+                var go = el('wsModeGo');
+                if (go.disabled) { return; }
+                go.disabled = true;
+                var picked = document.querySelector('input[name="wsModeKeep"]:checked');
+                var body = { mode: want, keep: picked ? picked.value === '1' : true, csrf_token: CSRF };
+                window.fetch(URL, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF, 'X-Requested-With': 'fetch' },
+                    body: JSON.stringify(body)
+                }).then(function (res) { return res.json(); }).then(function (data) {
+                    if (data && data.ok) {
+                        if (data.go) { window.location.href = data.go; } else { window.location.reload(); }
+                        return;
+                    }
+                    go.disabled = false;
+                    var text = (data && data.errors && data.errors[0]) || FAILED;
+                    if (typeof window.wsToast === 'function') { window.wsToast(text, 'error'); }
+                }).catch(function () {
+                    go.disabled = false;
+                    if (typeof window.wsToast === 'function') { window.wsToast(FAILED, 'error'); }
+                });
+            };
+        })();
+    </script>
+    {% endif %}
+    {# watashi v12.3.43dev: the frame's scripts live in static/js/watashi-shell.js now; the flash messages stay here because the server writes them #}
+    {% set _ws_raw = get_flashed_messages(with_categories=True) %}
+    {% set _ws_keep = namespace(items=[]) %}
+    {# watashi v12.2.130bu: the same sentence is drawn once, even if the server left more than one copy waiting. #}
+    {%- for _c, _m in _ws_raw %}{% if (_m | string | striptags | trim) and 'd-none' not in (_c | string) and (_m | string | striptags | trim) not in (_ws_keep.items | map(attribute=1) | map('string') | map('striptags') | map('trim') | list) %}{% set _ws_keep.items = _ws_keep.items + [(_c, _m)] %}{% endif %}{% endfor %}
+    {% with _ws_flashes = _ws_keep.items %}
+    {% if _ws_flashes %}
+    <script id="watashi-flash">
+        /* Messages coming back from the server are shown with the panel toast.
+           Our pages used to drop them completely, so a rejected action looked
+           exactly like a page that simply reloaded. */
+        (function () {
+            var queue = [
+{% for _cat, _msg in _ws_flashes %}                { text: {{ _msg | string | striptags | trim | tojson }}, html: {{ _msg | string | tojson }}, kind: {{ _cat | string | tojson }} }{% if not loop.last %},{% endif %}
+{% endfor %}            ];
+            function normalize(cat) {
+                if (cat === 'error' || cat === 'danger') { return 'error'; }
+                if (cat === 'warning') { return 'warning'; }
+                if (cat === 'success') { return 'success'; }
+                return 'info';
+            }
+            function read(item) {
+                // Some server messages carry a link inside them, for example the
+                // one asking for the settings to be applied after a change. The
+                // link leaves the sentence and comes back as a real button, and
+                // such a message waits on screen until it is pressed or closed.
+                var out = { text: item.text, action: null };
+                if (!item.html || item.html.indexOf('<a') < 0) { return out; }
+                var box = document.createElement('div');
+                box.innerHTML = item.html;
+                var link = box.querySelector('a[href]');
+                if (!link) { return out; }
+                var label = (link.textContent || '').trim();
+                var url = link.getAttribute('href');
+                var posts = String(link.className || '').indexOf('form_post') >= 0;
+                link.parentNode.removeChild(link);
+                var rest = (box.textContent || '').replace(/\s+/g, ' ').replace(/\s*:\s*$/, '').trim();
+                if (!label || !url) { return out; }
+                out.text = rest || item.text;
+                out.action = { url: url, label: label, method: posts ? 'post' : 'get' };
+                return out;
+            }
+            function flush() {
+                if (typeof window.wsToast !== 'function') { window.setTimeout(flush, 60); return; }
+                queue.forEach(function (item, i) {
+                    var made = read(item);
+                    window.setTimeout(function () {
+                        window.wsToast(made.text, normalize(item.kind), made.action ? 0 : undefined,
+                            made.action ? { sticky: true, action: made.action } : null);
+                    }, i * 280);
+                });
+            }
+            flush();
+        })();
+    </script>
+    {% endif %}
+    {% endwith %}
+</body>
+</html>

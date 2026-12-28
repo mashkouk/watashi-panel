@@ -1,0 +1,2071 @@
+{% extends 'theme_layout.html' %}
+{% import 'admin/lib.html' as lib with context %}
+{% set active_page = 'domains' %}
+{% block header_actions %}
+<button type="button" class="btn btn-primary" id="dmAllBtn" onclick="wsDomCheckAll()"><i class="fa-solid fa-flask-vial"></i> {{ _('Check all') }}</button>
+{% if ws_may_write %}
+<button type="button" class="btn btn-green" onclick="wsDomOpen(0)"><i class="fa-solid fa-plus"></i> {{ _('Add Domain') }}</button>
+{% endif %}
+{% endblock %}
+
+{% block body %}
+{% set _rows = ws_rows or [] %}
+{% set _st = ws_stats or {} %}
+{% set _modes = ws_modes or [] %}
+{% set _ips = ws_server_ips or [] %}
+{% set _tone = {'direct': 'direct', 'sub_link_only': 'sub', 'cdn': 'cdn', 'auto_cdn_ip': 'autocdn', 'relay': 'relay', 'worker': 'relay', 'fake': 'fake', 'reality': 'oldxtls', 'special_reality_tcp': 'reality', 'special_reality_xhttp': 'reality', 'special_reality_grpc': 'reality', 'old_xtls_direct': 'oldxtls'} %}
+{% set _famname = {'direct': _('Direct to this server'), 'cdn': _('Behind a CDN'), 'helper': _('Relay and fake'), 'reality': _('Reality'), 'sub': _('Subscription link'), 'fake': _('Fake name')} %}
+{% set _dot = {'direct': '#10b981', 'cdn': '#3b82f6', 'autocdn': '#7c3aed', 'relay': '#f59e0b', 'fake': '#6b7280', 'oldxtls': '#eab308', 'reality': '#06b6d4', 'sub': '#60a5fa'} %}
+<style>
+    .dm-wrap { display: flex; flex-direction: column; gap: 22px; }
+
+    .dm-banner { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; color: var(--text-main); font-size: 13px; line-height: 1.9; }
+    .dm-banner i.dm-banner-icon { color: var(--primary-blue, #3b82f6); font-size: 20px; flex-shrink: 0; }
+
+    .dm-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .dm-chip { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; font-size: 12px; font-weight: 500; color: var(--text-muted); box-shadow: var(--card-shadow, none); }
+    .dm-chip .dm-chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dm-chip .dm-chip-count { font-weight: 700; color: var(--text-main); }
+
+    .dm-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; position: relative; z-index: 40; }
+    .dm-search { position: relative; flex: 1; min-width: 220px; }
+    .dm-search input { width: 100%; padding-inline-start: 38px; }
+    .dm-search i { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none; }
+    .dm-filter { width: 220px; position: relative; z-index: 45; }
+    .dm-filter .dropdown-menu { z-index: 50; }
+    .dm-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+    .dm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; position: relative; z-index: 1; }
+
+    .dm-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 0; position: relative; overflow: visible; box-shadow: var(--card-shadow, none); transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.5s ease, background-color 0.5s ease; }
+    .dm-card:hover { transform: translateY(-6px); border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .dm-card.dm-gone { display: none; }
+
+    .dm-card-top { height: 4px; width: 100%; border-radius: 12px 12px 0 0; }
+    .dm-card-top.mode-direct { background: linear-gradient(90deg, #10b981, #059669); }
+    .dm-card-top.mode-cdn { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+    .dm-card-top.mode-autocdn { background: linear-gradient(90deg, rgb(var(--ws-a-600)), rgb(var(--ws-a-700))); }{# watashi v12.3.44dev: palette colour #}
+    .dm-card-top.mode-relay { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .dm-card-top.mode-fake { background: linear-gradient(90deg, #6b7280, #4b5563); }
+    .dm-card-top.mode-oldxtls { background: linear-gradient(90deg, #eab308, #ca8a04); }
+    .dm-card-top.mode-reality { background: linear-gradient(90deg, rgb(var(--ws-b-500)), rgb(var(--ws-b-600))); }{# watashi v12.3.44dev: palette colour #}
+    .dm-card-top.mode-sub { background: linear-gradient(90deg, #60a5fa, #38bdf8); }
+
+    .dm-card-body { padding: 20px; }
+    .dm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+    .dm-name-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+    .dm-name { font-size: 15px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; word-break: break-all; }
+    .dm-alias { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .dm-alias i { font-size: 10px; }
+    /* watashi v12.2.130at: the handle that carries the place of the card. It
+       shows the number and turns into a grip under the pointer, so it adds one
+       small square to the head of the card and nothing else moves. */
+    .dm-rank { position: relative; flex: none; width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-input, rgba(255,255,255,0.04)); color: var(--text-muted); display: flex; align-items: center; justify-content: center; padding: 0; font-family: inherit; transition: color .25s ease, border-color .25s ease, background-color .25s ease, transform .25s ease; }
+    button.dm-rank { cursor: grab; }
+    button.dm-rank:active { cursor: grabbing; }
+    button.dm-rank:hover { color: #fff; border-color: var(--primary-purple, rgb(var(--ws-a-600))); background: var(--primary-purple, rgb(var(--ws-a-600))); transform: translateY(-1px); }{# watashi v12.3.44dev: palette colour #}
+    .dm-rank-num { font-size: 13px; font-weight: 700; line-height: 1; transition: opacity .2s ease; }
+    .dm-rank-grip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; opacity: 0; transition: opacity .2s ease; }
+    button.dm-rank:hover .dm-rank-num { opacity: 0; }
+    button.dm-rank:hover .dm-rank-grip { opacity: 1; }
+    .dm-rank.dm-rank-locked { opacity: .45; }
+    .dm-rank.dm-rank-locked:hover { transform: none; }
+    .dm-rank-in { width: 100%; height: 100%; border: 0; background: transparent; color: inherit; text-align: center; font-size: 13px; font-weight: 700; font-family: inherit; padding: 0; -moz-appearance: textfield; }
+    .dm-rank-in:focus { outline: none; }
+    .dm-rank-in::-webkit-outer-spin-button, .dm-rank-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .dm-card.dm-lift { opacity: .45; }
+    .dm-card.dm-aim { border-color: var(--primary-purple, rgb(var(--ws-a-600))); box-shadow: 0 0 0 2px rgb(var(--ws-a-600) / 0.35); }{# watashi v12.3.44dev: palette colour #}
+    .dm-card.dm-aim:hover { transform: none; }
+    /* watashi v12.2.130au: the mark left on a card that was just moved.
+       This used to be a keyframe animation, and a rule like that replaces the
+       intro animation of the theme, which is the only reason the card is
+       visible at all - .animated-item starts at opacity 0 and the intro ends
+       on "forwards". So the moment the mark finished, the card went back to
+       being invisible and only a reload brought it back. A plain shadow, faded
+       out by the transition the card already carries, marks it just as well
+       and leaves every animation alone. */
+    .dm-card.dm-settled { box-shadow: 0 0 0 2px rgb(var(--ws-a-600) / 0.45); }{# watashi v12.3.44dev: palette colour #}
+    /* And a card that has been moved is pinned visible, because a browser
+       starts the intro animation over when an element is inserted again and
+       the delay written on the card would blink it away. */
+    .dm-card.dm-placed { opacity: 1; animation: none; }
+    @media (prefers-reduced-motion: reduce) {
+        button.dm-rank:hover { transform: none; }
+    }
+
+    .dm-copy { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; transition: all 0.2s; padding: 4px; border-radius: 6px; flex-shrink: 0; position: relative; }
+    .dm-copy:hover { color: var(--primary-purple, rgb(var(--ws-a-600))); background: rgb(var(--ws-a-600) / 0.08); }{# watashi v12.3.44dev: palette colour #}
+    .dm-copy .dm-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(-5px) scale(0.85); background: var(--primary-green, #10b981); color: #fff; font-size: 10px; padding: 5px 10px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); font-weight: 600; z-index: 30; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28); }
+    .dm-copy .dm-tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: var(--primary-green, #10b981); }
+    .dm-copy.dm-done .dm-tip { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .dm-copy.dm-done { color: var(--primary-green, #10b981); background: rgba(16, 185, 129, 0.1); }
+
+    .dm-badge { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0; }
+    .dm-badge.direct { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .dm-badge.cdn { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.25); }
+    .dm-badge.autocdn { background: rgb(var(--ws-a-600) / 0.12); color: rgb(var(--ws-a-600)); border: 1px solid rgb(var(--ws-a-600) / 0.25); }{# watashi v12.3.44dev: palette colour #}
+    .dm-badge.relay { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.25); }
+    .dm-badge.fake { background: rgba(107, 114, 128, 0.12); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.25); }
+    .dm-badge.oldxtls { background: rgba(234, 179, 8, 0.12); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.25); }
+    .dm-badge.reality { background: rgb(var(--ws-b-500) / 0.12); color: rgb(var(--ws-b-500)); border: 1px solid rgb(var(--ws-b-500) / 0.25); }{# watashi v12.3.44dev: palette colour #}
+    .dm-badge.sub { background: rgba(96, 165, 250, 0.12); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.25); }
+
+    .dm-facts { display: flex; flex-direction: column; gap: 12px; }
+    .dm-fact { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border-radius: 8px; border: 1px solid var(--border-color); }
+    .dm-fact-key { font-size: 12px; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .dm-fact-key i { font-size: 13px; width: 16px; text-align: center; }
+    .dm-fact-val { font-size: 12px; font-weight: 600; min-width: 0; word-break: break-all; text-align: end; }
+
+    .dm-ip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+    .dm-ip.match { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .dm-ip.mismatch { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+    .dm-ip.auto { background: rgb(var(--ws-a-600) / 0.1); color: rgb(var(--ws-a-600)); border: 1px solid rgb(var(--ws-a-600) / 0.2); }{# watashi v12.3.44dev: palette colour #}
+    .dm-ip.cloud { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+    .dm-ip.neutral { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .dm-ip.quiet { background: rgba(127, 127, 127, 0.1); color: var(--text-muted); border: 1px solid var(--border-color); }
+    .dm-ip i { font-size: 10px; }
+
+    /* The address and its +N button stay shoulder to shoulder on one line;
+       a long address is cut short rather than pushing the button down. */
+    .dm-ipwrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; max-width: 100%; word-break: normal; }
+    .dm-ipwrap .dm-ip { min-width: 0; }
+    .dm-ipwrap .dm-ltr { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+    .dm-more { border: none; background: rgb(var(--ws-a-600) / 0.12); color: var(--primary-purple, rgb(var(--ws-a-600))); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-family: inherit; flex-shrink: 0; transition: all 0.25s ease; }{# watashi v12.3.44dev: palette colour #}
+    .dm-more:hover { background: rgb(var(--ws-a-600) / 0.22); }
+
+    .dm-cert { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    .dm-cert i { font-size: 11px; }
+    .dm-cert.ok { color: #10b981; }
+    .dm-cert.warn { color: #f59e0b; }
+    .dm-cert.bad { color: #ef4444; }
+    {# watashi v12.3.39dev: the certificate line and its button share one row, so the card keeps its height #}
+    .dm-cert-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .dm-cert-row .dm-cert { margin-top: 0; }
+    .dm-ssl { border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); font-size: 10.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; transition: all 0.25s ease; }
+    .dm-ssl:hover { color: #10b981; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06); }
+    .dm-ssl i { font-size: 10px; }
+    .dm-ssl.busy { color: #f59e0b; border-color: rgba(245, 158, 11, 0.35); }
+    .dm-ssl.busy i { animation: dmSpin 0.9s linear infinite; }
+    .dm-ssl-log { margin: 14px 0 0; padding: 10px 12px; max-height: 210px; overflow: auto; direction: ltr; text-align: left; font-size: 11px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; border-radius: 8px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border: 1px solid var(--border-color); color: var(--text-muted); }
+    .dm-ssl-log:empty { display: none; }
+
+    .dm-ips { display: flex; flex-direction: column; gap: 8px; }
+    .dm-ipline { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border: 1px solid var(--border-color); font-size: 13px; font-weight: 600; color: var(--text-main); }
+
+    .dm-mode-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-body); color: var(--text-main); font-size: 13px; font-family: inherit; cursor: pointer; transition: all 0.25s ease; }
+    .dm-mode-btn:hover { border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .dm-mode-btn > i { font-size: 11px; color: var(--text-muted); }
+    .dm-mode-btn-in { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+    .dm-mode-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .dm-mode-find { position: relative; margin-bottom: 18px; }
+    .dm-mode-find input { width: 100%; padding-inline-start: 38px; }
+    .dm-mode-find > i { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none; }
+    .dm-mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .dm-mode-card { display: flex; flex-direction: column; gap: 6px; text-align: start; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); cursor: pointer; font-family: inherit; transition: all 0.25s ease; }
+    .dm-mode-card:hover { border-color: var(--primary-purple, rgb(var(--ws-a-600))); transform: translateY(-2px); }{# watashi v12.3.44dev: palette colour #}
+    .dm-mode-card.on { border-color: var(--primary-purple, rgb(var(--ws-a-600))); background: rgb(var(--ws-a-600) / 0.1); }
+    .dm-mode-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .dm-mode-desc { font-size: 11px; color: var(--text-muted); line-height: 1.85; }
+    .dm-mode-card.dm-hide, .dm-mode-sect.dm-hide { display: none; }
+    @media (max-width: 900px) { .dm-mode-grid { grid-template-columns: 1fr; } }
+
+    .dm-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .dm-state.ok { color: #10b981; }
+    .dm-state.warn { color: #f59e0b; }
+    .dm-state.bad { color: #ef4444; }
+    .dm-state i { font-size: 12px; }
+    .dm-state.busy i { animation: dmSpin 0.9s linear infinite; }
+    .dm-line.wait { color: var(--text-muted); }
+    .dm-line.wait i { animation: dmSpin 0.9s linear infinite; }
+    @keyframes dmSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .dm-acts { display: flex; gap: 8px; margin-top: 18px; }
+    .dm-act { flex: 1; padding: 8px 0; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-detail, rgba(127, 127, 127, 0.07)); color: var(--text-muted); cursor: pointer; transition: all 0.25s ease; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+    .dm-act:hover { transform: translateY(-2px); }
+    .dm-act.edit:hover { color: var(--primary-blue, #3b82f6); border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); }
+    .dm-act.del:hover { color: var(--primary-red, #ef4444); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08); }
+    .dm-act.test:hover { color: var(--primary-purple, rgb(var(--ws-a-600))); border-color: rgb(var(--ws-a-600) / 0.3); background: rgb(var(--ws-a-600) / 0.05); }{# watashi v12.3.44dev: palette colour #}
+
+    .dm-empty { text-align: center; padding: 50px 20px; color: var(--text-muted); background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 12px; }
+    .dm-empty i { font-size: 28px; opacity: 0.5; }
+    .dm-empty div { margin-top: 12px; font-size: 13px; line-height: 1.9; }
+
+    .dm-ltr { direction: ltr; unicode-bidi: isolate; }
+    .dm-num { unicode-bidi: isolate; }
+
+    .dm-card.dm-dead { opacity: 0.62; }
+    .dm-card.dm-dead:hover { opacity: 1; }
+    .dm-card.dm-dead .dm-card-top { filter: grayscale(1); }
+    .dm-power { display: inline-flex; align-items: center; gap: 8px; }
+    .dm-power-word { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .dm-power.on .dm-power-word { color: #10b981; }
+    .dm-power .toggle-switch { transform: scale(0.8); transform-origin: center; }
+    .dm-chip.dm-quiet { opacity: 0.75; }
+
+    .dm-menu-find { position: sticky; top: 0; z-index: 4; padding: 10px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
+    .dm-menu-find input { width: 100%; font-size: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); font-family: inherit; }
+    .dm-menu-find input:focus { outline: none; border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .dropdown-option.dm-hide, .dm-group-label.dm-hide { display: none; }
+    .dm-kept { font-size: 11px; color: var(--text-muted); margin-inline-start: auto; font-weight: 500; }
+
+    .dm-form-section { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; gap: 8px; margin: 4px 0 14px; }
+    .dm-form-section::after { content: ''; height: 1px; flex: 1; background: var(--border-color); }
+    .dm-form-section:not(:first-child) { margin-top: 26px; }
+    .dm-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.9; background: rgb(var(--ws-a-600) / 0.06); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; }{# watashi v12.3.44dev: palette colour #}
+    .dm-note i { color: var(--primary-purple, rgb(var(--ws-a-600))); margin-top: 3px; flex-shrink: 0; }
+    .dm-hintline { font-size: 12px; color: var(--text-muted); line-height: 1.8; min-height: 18px; }
+    .dm-field { display: flex; flex-direction: column; gap: 8px; }
+    .dm-field.dm-off { display: none; }
+    .dm-opt-desc { display: block; font-size: 11px; color: var(--text-muted); font-weight: 400; margin-top: 3px; white-space: normal; }
+    .dropdown-option.selected .dm-opt-desc { color: var(--primary-purple, rgb(var(--ws-a-600))); opacity: 0.8; }{# watashi v12.3.44dev: palette colour #}
+    .dm-group-label { padding: 9px 15px 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-muted); background: rgb(var(--ws-a-600) / 0.04); border-bottom: 1px solid var(--border-color); }
+    .dm-menu-tall { max-height: 320px; overflow: hidden auto; }
+
+    .dm-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dm-pick { position: relative; }
+    .dm-pick input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .dm-pick span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 20px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-muted); font-size: 12px; cursor: pointer; transition: all 0.25s ease; direction: ltr; unicode-bidi: isolate; }
+    .dm-pick span::before { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 9px; opacity: 0; transition: opacity 0.2s ease; }
+    .dm-pick input:checked + span { border-color: var(--primary-purple, rgb(var(--ws-a-600))); color: var(--primary-purple, rgb(var(--ws-a-600))); background: rgb(var(--ws-a-600) / 0.1); }{# watashi v12.3.44dev: palette colour #}
+    .dm-pick input:checked + span::before { opacity: 1; }
+    .dm-pick input:focus-visible + span { box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.15); }{# watashi v12.3.44dev: palette colour #}
+
+    .dm-confirm { text-align: center; padding: 30px 24px; }
+    .dm-confirm-icon { width: 64px; height: 64px; border-radius: 50%; background: rgba(239, 68, 68, 0.1); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+    .dm-confirm-icon i { font-size: 28px; color: var(--primary-red, #ef4444); }
+    .dm-confirm-title { font-size: 18px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+    .dm-confirm-text { font-size: 13px; color: var(--text-muted); line-height: 1.9; }
+    .dm-confirm-text strong { color: var(--text-main); }
+
+    .dm-lines { display: flex; flex-direction: column; gap: 10px; }
+    .dm-line { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.9; padding: 10px 12px; border-radius: 8px; background: var(--bg-detail, rgba(127, 127, 127, 0.07)); border: 1px solid var(--border-color); }
+    .dm-line i { margin-top: 4px; flex-shrink: 0; }
+    .dm-line.ok i { color: #10b981; }
+    .dm-line.warn i { color: #f59e0b; }
+    .dm-line.bad i { color: #ef4444; }
+    .dm-verdict { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+
+    @media (max-width: 1200px) {
+        .dm-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+        .dm-grid { grid-template-columns: 1fr; }
+        .dm-summary { gap: 8px; }
+        .dm-chip { padding: 6px 10px; font-size: 11px; }
+        .dm-banner { flex-direction: column; align-items: flex-start; gap: 10px; }
+        .dm-filter { width: 100%; }
+    }
+</style>
+
+<div class="dm-wrap">
+    <div class="dm-banner animated-item" style="animation-delay: 0.05s;">
+        <i class="fa-solid fa-circle-info dm-banner-icon"></i>
+        <span>{{ _('Your users reach this server through these domains. It is safer to keep one direct domain and one CDN domain at the same time.') }}
+            {{ _('The order of these cards is the order the configs are written in the subscription.') }}</span>
+    </div>
+
+    <div class="dm-summary animated-item" style="animation-delay: 0.1s;">
+        <div class="dm-chip">
+            <span class="dm-chip-dot" style="background: #3b82f6;"></span>
+            {{ _('All domains') }} <span class="dm-chip-count dm-num">{{ _st.get('total', 0) }}</span>
+        </div>
+        {# One chip per mode, and only for the modes that really exist. #}
+        {% for chip in _st.get('chips', []) %}
+        <div class="dm-chip">
+            <span class="dm-chip-dot" style="background: {{ _dot.get(chip.tone, '#6b7280') }};"></span>
+            {{ chip.label }} <span class="dm-chip-count dm-num">{{ chip.count }}</span>
+        </div>
+        {% endfor %}
+        {% if _st.get('off', 0) %}
+        <div class="dm-chip dm-quiet">
+            <span class="dm-chip-dot" style="background: #6b7280;"></span>
+            {{ _('Turned off') }} <span class="dm-chip-count dm-num">{{ _st.get('off', 0) }}</span>
+        </div>
+        {% endif %}
+        <div class="dm-chip" id="dmHealthChip">
+            <span class="dm-chip-dot" style="background: #6b7280;" id="dmHealthDot"></span>
+            <span id="dmHealthSay">{{ _('Not checked yet') }}</span>
+        </div>
+    </div>
+
+    <div class="dm-toolbar animated-item" style="animation-delay: 0.15s;">
+        <div class="dm-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" class="form-input" id="dmSearch" oninput="wsDomFilter()" placeholder="{{ _('Search a domain or an alias') }}" autocomplete="off">
+        </div>
+        <div class="dropdown-container form-dropdown dm-filter" id="dmFamilyPick">
+            <input type="hidden" id="dmFamily" value="">
+            <div class="dropdown-trigger">
+                <span>{{ _('All modes') }}</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <div class="dropdown-menu">
+                <div class="dropdown-option selected" data-value="">{{ _('All modes') }}</div>
+                {% for fam, group in _modes|groupby('family') %}
+                <div class="dropdown-option" data-value="{{ fam }}">{{ _famname.get(fam, fam) }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="dm-count" id="dmCount"></div>
+    </div>
+
+    <div class="dm-grid" id="dmGrid">
+        {% for row in _rows %}
+        <div class="dm-card animated-item{% if not row.enable %} dm-dead{% endif %}" id="dmCard{{ row.id }}" data-id="{{ row.id }}" data-family="{{ row.family }}" data-find="{{ (row.domain ~ ' ' ~ row.alias)|lower }}" style="animation-delay: {{ 0.2 + (loop.index0 % 9) * 0.05 }}s;">
+            <div class="dm-card-top mode-{{ row.tone }}"></div>
+            <div class="dm-card-body">
+                <div class="dm-card-head">
+                    {% if ws_may_write %}
+                    <button type="button" class="dm-rank" draggable="true" data-id="{{ row.id }}" title="{{ _('Drag to move this domain, or click to type its place') }}" aria-label="{{ _('Place in the list') }}">
+                        <span class="dm-rank-num dm-num">{{ loop.index }}</span>
+                        <span class="dm-rank-grip"><i class="fa-solid fa-grip-vertical"></i></span>
+                    </button>
+                    {% else %}
+                    <span class="dm-rank" title="{{ _('Place in the list') }}"><span class="dm-rank-num dm-num">{{ loop.index }}</span></span>
+                    {% endif %}
+                    <div class="dm-name-group">
+                        <div class="dm-name">
+                            <span class="dm-ltr">{{ row.domain }}</span>
+                            <button type="button" class="dm-copy" data-copy="{{ row.domain }}" onclick="wsDomCopy(this)" title="{{ _('Copy') }}">
+                                <i class="fa-regular fa-copy"></i>
+                                <span class="dm-tip">{{ _('Copied') }}</span>
+                            </button>
+                        </div>
+                        <div class="dm-alias">
+                            <i class="fa-solid fa-tag"></i>
+                            {% if row.alias %}{{ row.alias }}{% else %}{{ _('No alias') }}{% endif %}
+                        </div>
+                    </div>
+                    <span class="dm-badge {{ row.tone }}">{{ row.mode_label }}</span>
+                </div>
+
+                <div class="dm-facts">
+                    <div class="dm-fact">
+                        <span class="dm-fact-key"><i class="fa-solid fa-server"></i> {{ _('IP address') }}</span>
+                        <span class="dm-fact-val dm-ipwrap" id="dmIpBox{{ row.id }}">
+                            {% if row.cdn_ips %}
+                            {# Only the first address is written here. Everything else waits behind the +N button standing right beside it, so every card keeps the same height. #}
+                            <span class="dm-ip cloud" id="dmIp{{ row.id }}"><i class="fa-solid fa-cloud"></i> <span class="dm-ltr">{{ row.cdn_ips[0] }}</span></span>
+                            {% if row.cdn_ips|length > 1 %}<button type="button" class="dm-more" onclick="wsDomIps({{ row.id }})" title="{{ _('Show every IP address') }}">+<span class="dm-num">{{ row.cdn_ips|length - 1 }}</span></button>{% endif %}
+                            {% elif row.resolve_ip %}
+                            <span class="dm-ip auto" id="dmIp{{ row.id }}"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ _('Read from DNS') }}</span>
+                            {% else %}
+                            <span class="dm-ip quiet" id="dmIp{{ row.id }}"><i class="fa-regular fa-circle-question"></i> {{ _('Not checked yet') }}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="dm-fact">
+                        <span class="dm-fact-key"><i class="fa-solid fa-tower-broadcast"></i> {{ _('Health') }}</span>
+                        <span class="dm-fact-val">
+                            <span class="dm-state" id="dmSay{{ row.id }}"><i class="fa-regular fa-circle"></i> {{ _('Not checked yet') }}</span>
+                        </span>
+                    </div>
+                    <div class="dm-fact">
+                        <span class="dm-fact-key"><i class="fa-solid fa-eye"></i> {{ _('Shown in links') }}</span>
+                        <span class="dm-fact-val">
+                            {% if row.sub_only %}
+                            <span class="dm-ip sub" style="background: rgba(96, 165, 250, 0.1); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.2);"><i class="fa-solid fa-link"></i> {{ _('Subscription link only') }}</span>
+                            {% elif row.shown %}
+                            <span class="dm-ip quiet"><i class="fa-solid fa-list"></i> <bdi class="dm-num">{{ row.shown|length }}</bdi></span>
+                            {% else %}
+                            <span class="dm-ip quiet"><i class="fa-solid fa-minus"></i> {{ _('Only itself') }}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="dm-fact">
+                        <span class="dm-fact-key"><i class="fa-solid fa-power-off"></i> {{ _('Active') }}</span>
+                        <span class="dm-fact-val">
+                            {% if ws_may_write %}
+                            <span class="dm-power{% if row.enable %} on{% endif %}" id="dmPower{{ row.id }}">
+                                <span class="dm-power-word" id="dmPowerWord{{ row.id }}">{% if row.enable %}{{ _('On') }}{% else %}{{ _('Off') }}{% endif %}</span>
+                                <label class="toggle-switch" title="{{ _('Use this domain in the links and configs') }}">
+                                    <input type="checkbox" id="dmPowerBox{{ row.id }}"{% if row.enable %} checked{% endif %} onchange="wsDomPower({{ row.id }}, this.checked)">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </span>
+                            {% else %}
+                            <span class="dm-state {% if row.enable %}ok{% endif %}"><i class="fa-solid fa-power-off"></i> {% if row.enable %}{{ _('On') }}{% else %}{{ _('Off') }}{% endif %}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="dm-acts">
+                    {% if ws_may_write %}
+                    <button type="button" class="dm-act edit" onclick="wsDomOpen({{ row.id }})"><i class="fa-solid fa-pen"></i> {{ _('Edit') }}</button>
+                    {% endif %}
+                    <button type="button" class="dm-act test" onclick="wsDomCheck({{ row.id }}, true, true)"><i class="fa-solid fa-flask-vial"></i> {{ _('Check') }}</button>
+                    {% if ws_may_write %}
+                    <button type="button" class="dm-act del" onclick="wsDomDelete({{ row.id }})"><i class="fa-regular fa-trash-can"></i> {{ _('Delete') }}</button>
+                    {% endif %}
+                </div>
+
+                {# The days left on the certificate are written here as soon as the panel has checked the domain. #}
+                {# watashi v12.3.39dev: the button beside it asks for a new certificate right now #}
+                <div class="dm-cert-row">
+                    <div class="dm-cert" id="dmCert{{ row.id }}"><i class="fa-solid fa-certificate"></i> <span>{{ _('Certificate') }}: {{ _('Not checked yet') }}</span></div>
+                    {% if ws_may_write and row.ssl %}
+                    <button type="button" class="dm-ssl{% if row.ssl_busy %} busy{% endif %}" id="dmSsl{{ row.id }}" onclick="wsDomSsl({{ row.id }})" title="{{ _('Ask for a new SSL certificate for this domain now') }}"><i class="fa-solid fa-{% if row.ssl_busy %}spinner{% else %}rotate{% endif %}"></i> <span>{% if row.ssl_busy %}{{ _('Getting SSL...') }}{% else %}{{ _('Get SSL') }}{% endif %}</span></button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="dm-empty" id="dmEmpty" style="display: none;">
+        <i class="fa-solid fa-globe"></i>
+        <div id="dmEmptyText">{{ _('No domain is set on this server yet.') }}</div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dmFormModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-globe" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> <span id="dmFormTitle">{{ _('Add Domain') }}</span></div>{# watashi v12.3.44dev: palette colour #}
+            <button type="button" class="modal-close" onclick="wsDomHide('dmFormModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="dmForm" method="POST" action="" style="display: contents;">
+            <input type="hidden" name="url" value="{{ get_url('.index_view') }}">
+            <input type="hidden" name="csrf_token" value="{{ ws_csrf }}">
+            <div class="modal-body" style="overflow-x: hidden;">
+                <div class="dm-form-section"><i class="fa-solid fa-circle-nodes"></i> {{ _('Domain information') }}</div>
+                <div class="form-grid">
+                    <div class="form-group full-width dm-field">
+                        <label class="form-label" for="dmDomain"><i class="fa-solid fa-globe"></i> {{ _('Domain') }}</label>
+                        <input type="text" class="form-input dm-ltr" id="dmDomain" name="domain" dir="ltr" autocomplete="off" spellcheck="false" placeholder="panel.example.com">
+                    </div>
+                    <div class="form-group dm-field">
+                        <label class="form-label"><i class="fa-solid fa-layer-group"></i> {{ _('Domain mode') }}</label>
+                        <input type="hidden" name="mode" id="dmMode" value="direct">
+                        <button type="button" class="dm-mode-btn" onclick="wsDomModeOpen()">
+                            <span class="dm-mode-btn-in"><span class="dm-mode-dot" id="dmModeDot" style="background: #10b981;"></span><span id="dmModeName">{{ _('Direct mode') }}</span></span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="form-group dm-field">
+                        <label class="form-label" for="dmAlias"><i class="fa-solid fa-tag"></i> {{ _('Alias') }}</label>
+                        <input type="text" class="form-input" id="dmAlias" name="alias" autocomplete="off" placeholder="{{ _('A short name shown in the client apps') }}">
+                    </div>
+                    <div class="form-group full-width dm-field">
+                        <label class="form-label"><i class="fa-solid fa-power-off"></i> {{ _('Active') }}</label>
+                        <div class="toggle-wrapper">
+                            <span class="toggle-label">{{ _('Use this domain in the links and configs') }}</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="dmEnable" name="enable" value="y" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <div class="dm-note"><i class="fa-solid fa-circle-info"></i> <span id="dmModeHint" class="dm-hintline"></span></div>
+                    </div>
+                </div>
+
+                <div class="dm-form-section"><i class="fa-solid fa-network-wired"></i> {{ _('Connection settings') }}</div>
+                <div class="form-grid">
+                    {# watashi v12.2.73: the forced address card is back. The old panel called
+                       it "Force Config to Use Following IPs" and printed the whole explanation
+                       next to it. The new page had shrunk it to a nameless CDN box that only
+                       three of the modes could even see, so relay and fake domains had no way
+                       of setting the address their links hand out. The mode list comes from
+                       DomainAdmin.WS_MODE_FORCED_IP so the two files cannot drift apart. #}
+                    <div class="form-group full-width dm-field dm-off" id="dmCdnField" data-modes="{{ ws_forced_ip_modes or 'cdn auto_cdn_ip worker relay fake' }}">
+                        <label class="form-label" for="dmCdnIp"><i class="fa-solid fa-cloud"></i> {{ _('config.cdn_forced_host.label') }}</label>
+                        <input type="text" class="form-input dm-ltr" id="dmCdnIp" name="cdn_ip" dir="ltr" autocomplete="off" spellcheck="false" placeholder="104.16.0.1, cdn.example.com">
+                        <span class="dm-hintline">{{ _('Separate the IP addresses with a comma.') }}</span>
+                        <div class="dm-note dm-forced-note"><i class="fa-solid fa-circle-info"></i> <span class="dm-hintline">{{ _('config.cdn_forced_host.description')|safe }}</span></div>
+                    </div>
+                    <div class="form-group full-width dm-field dm-off" id="dmResolveField" data-modes="{{ ws_resolve_ip_modes or 'direct cdn auto_cdn_ip relay worker sub_link_only' }}">
+                        <label class="form-label"><i class="fa-solid fa-arrows-rotate"></i> {{ _('IP lookup') }}</label>
+                        <div class="toggle-wrapper">
+                            <span class="toggle-label">{{ _('Read the IP from DNS on every request') }}</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="dmResolve" name="resolve_ip" value="y">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group full-width dm-field dm-off" id="dmNamesField" data-modes="reality special_reality_tcp special_reality_xhttp special_reality_grpc old_xtls_direct">
+                        <label class="form-label" for="dmNames"><i class="fa-solid fa-shield-halved"></i> {{ _('Reality server names (SNI)') }}</label>
+                        <input type="text" class="form-input dm-ltr" id="dmNames" name="servernames" dir="ltr" autocomplete="off" spellcheck="false" placeholder="www.example.com, cdn.example.com">
+                        <span class="dm-hintline">{{ _('Separate the names with a comma. Every name must answer TLS on port 443.') }}</span>
+                    </div>
+                    <div class="form-group full-width dm-field dm-off" id="dmSubNote" data-modes="sub_link_only">
+                        <div class="dm-note"><i class="fa-solid fa-link"></i> {{ _('This domain only serves the subscription link and carries no user traffic.') }}</div>
+                    </div>
+                </div>
+
+                <div class="dm-form-section"><i class="fa-solid fa-share-nodes"></i> {{ _('Subscription settings') }}</div>
+                <div class="form-grid">
+                    <div class="form-group full-width dm-field">
+                        <label class="form-label"><i class="fa-solid fa-eye"></i> {{ _('Domains listed in the subscription of this domain') }}</label>
+                        <div class="dm-picks" id="dmShown">
+                            {% for row in _rows %}{% if not row.sub_only %}<label class="dm-pick"><input type="checkbox" name="show_domains" value="{{ row.id }}"><span>{{ row.domain }}</span></label>{% endif %}{% endfor %}
+                        </div>
+                        <span class="dm-hintline" id="dmShownHint">{{ _('If you select nothing, only this domain is listed in its own subscription link.') }}</span>
+                    </div>
+                    <div class="form-group full-width dm-field">
+                        <label class="form-label"><i class="fa-solid fa-download"></i> {{ _('Domain used for downloading config files') }}</label>
+                        <div class="dropdown-container form-dropdown" id="dmDownloadPick">
+                            <input type="hidden" name="download_domain" id="dmDownload" value="__None">
+                            <div class="dropdown-trigger">
+                                <span>{{ _('This domain itself') }}</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="dropdown-menu dm-menu-tall">
+                                <div class="dropdown-option selected" data-value="__None" data-label="{{ _('This domain itself') }}">{{ _('This domain itself') }}</div>
+                                {% for row in _rows %}{% if not row.sub_only %}<div class="dropdown-option" data-value="{{ row.id }}" data-label="{{ row.domain }}"><span class="dm-ltr">{{ row.domain }}</span></div>{% endif %}{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="wsDomHide('dmFormModal')">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-green"><i class="fa-solid fa-check"></i> {{ _('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dmModeModal">
+    <div class="modal-box" style="max-width: 780px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-layer-group" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> {{ _('Choose the domain mode') }}</div>{# watashi v12.3.44dev: palette colour #}
+            <button type="button" class="modal-close" onclick="wsDomHide('dmModeModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="dm-mode-find">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" class="form-input" id="dmModeSearch" autocomplete="off" placeholder="{{ _('Search a mode') }}">
+            </div>
+            <div id="dmModeGrid">
+                {# Every mode carries its own words, so the choice is made by reading and not by guessing. #}
+                {% for fam, group in _modes|groupby('family') %}
+                <div class="dm-mode-sect">
+                    <div class="dm-form-section"><i class="fa-solid fa-folder-open"></i> {{ _famname.get(fam, fam) }}</div>
+                    <div class="dm-mode-grid">
+                        {% for mode in group %}
+                        <button type="button" class="dm-mode-card{% if mode.value == 'direct' %} on{% endif %}" data-value="{{ mode.value }}" data-label="{{ mode.label }}" data-family="{{ mode.family }}" data-hint="{{ mode.hint }}" data-dot="{{ _dot.get(mode.tone, '#6b7280') }}" data-old="{% if mode.old %}1{% else %}0{% endif %}" data-find="{{ (mode.label ~ ' ' ~ mode.value ~ ' ' ~ mode.hint)|lower }}" onclick="wsDomModePick(this)">
+                            <span class="dm-mode-name"><span class="dm-mode-dot" style="background: {{ _dot.get(mode.tone, '#6b7280') }};"></span>{{ mode.label }}{% if mode.old %} <span class="dm-kept">{{ _('old') }}</span>{% endif %}</span>
+                            <span class="dm-mode-desc">{{ mode.hint }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="wsDomHide('dmModeModal')">{{ _('Cancel') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dmIpsModal">
+    <div class="modal-box" style="max-width: 460px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-server" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> {{ _('IP addresses of the domain') }}</div>{# watashi v12.3.44dev: palette colour #}
+            <button type="button" class="modal-close" onclick="wsDomHide('dmIpsModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="dm-hintline dm-ltr" id="dmIpsTitle" style="margin-bottom: 14px;"></div>
+            <div class="dm-ips" id="dmIpsList"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="wsDomHide('dmIpsModal')">{{ _('Close') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dmHealthModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-stethoscope" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> <span id="dmHealthTitle">{{ _('Health of the domain') }}</span></div>{# watashi v12.3.44dev: palette colour #}
+            <button type="button" class="modal-close" onclick="wsDomHide('dmHealthModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="dm-verdict" id="dmHealthVerdict"></div>
+            <div class="dm-lines" id="dmHealthLines"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="wsDomHide('dmHealthModal')">{{ _('Close') }}</button>
+            <button type="button" class="btn btn-outline" id="dmHealthAgain"><i class="fa-solid fa-arrows-rotate"></i> {{ _('Check again') }}</button>
+        </div>
+    </div>
+</div>
+
+{# watashi v12.3.39dev: asking for a new certificate, and watching the request #}
+<div class="modal-overlay" id="dmSslModal">
+    <div class="modal-box" style="max-width: 560px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-certificate" style="color: #10b981;"></i> {{ _('New SSL certificate') }}</div>
+            <button type="button" class="modal-close" onclick="wsDomHide('dmSslModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="dm-hintline dm-ltr" id="dmSslName" style="margin-bottom: 12px; font-weight: 700; color: var(--text-main);"></div>
+            <div class="dm-verdict" id="dmSslVerdict" style="display: none;"></div>
+            <div class="dm-lines" id="dmSslLines"></div>
+            <pre class="dm-ssl-log" id="dmSslLog"></pre>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="wsDomHide('dmSslModal')">{{ _('Close') }}</button>
+            <button type="button" class="btn btn-outline" id="dmSslGo"><i class="fa-solid fa-rotate"></i> <span>{{ _('Get a new certificate') }}</span></button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="dmDeleteModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-triangle-exclamation" style="color: var(--primary-red, #ef4444);"></i> {{ _('Delete the domain?') }}</div>
+            <button type="button" class="modal-close" onclick="wsDomHide('dmDeleteModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="dm-confirm">
+                <div class="dm-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
+                <div class="dm-confirm-title"><span class="dm-ltr" id="dmDeleteName"></span></div>
+                <div class="dm-confirm-text">{{ _('Once it is gone, every link that carries this domain stops working.') }}</div>
+            </div>
+            <div class="dm-lines" id="dmDeleteLines"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="wsDomHide('dmDeleteModal')">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-danger" id="dmDeleteGo"><i class="fa-regular fa-trash-can"></i> {{ _('Delete') }}</button>
+        </div>
+    </div>
+</div>
+
+<form id="dmDeleteForm" method="POST" action="{{ get_url('.delete_view') }}" style="display: none;">
+    <input type="hidden" name="id" id="dmDeleteId" value="">
+    <input type="hidden" name="url" value="{{ get_url('.index_view') }}">
+    <input type="hidden" name="csrf_token" value="{{ ws_csrf }}">
+</form>
+
+<script>
+    window.DM_ROWS = {{ _rows|tojson }};
+    window.DM_IPS = {{ _ips|tojson }};
+    window.DM_MAY_WRITE = {{ (ws_may_write or false)|tojson }};
+    window.DM_URL = {
+        health: {{ get_url('.ws_health')|tojson }},
+        usage: {{ get_url('.ws_usage')|tojson }},
+        create: {{ get_url('.create_view')|tojson }},
+        index: {{ get_url('.index_view')|tojson }},
+        toggle: {{ get_url('.ws_toggle')|tojson }},
+        forget: {{ get_url('.ws_forget')|tojson }},
+        order: {{ get_url('.ws_order')|tojson }},
+        {# watashi v12.3.39dev #}
+        certForce: {{ get_url('.ws_cert_force')|tojson }},
+        certStatus: {{ get_url('.ws_cert_status')|tojson }}
+    };
+    window.DM_TEXT = {
+        add: {{ _('Add Domain')|tojson }},
+        orderSaved: {{ _('The new order is saved. Your users see it in their next update.')|tojson }},
+        orderFail: {{ _('The new order could not be saved.')|tojson }},
+        orderLocked: {{ _('Take the search and the mode filter off first, then the cards can be moved.')|tojson }},
+        edit: {{ _('Edit the domain')|tojson }},
+        copied: {{ _('The domain is on your clipboard.')|tojson }},
+        copyFail: {{ _('Your browser did not let me copy it.')|tojson }},
+        checking: {{ _('Checking')|tojson }},
+        notYet: {{ _('Not checked yet')|tojson }},
+        healthOk: {{ _('Everything looks right')|tojson }},
+        healthWarn: {{ _('Needs a look')|tojson }},
+        healthBad: {{ _('Something is broken')|tojson }},
+        askFail: {{ _('The server did not answer the check.')|tojson }},
+        noMatch: {{ _('No domain matches what you asked for.')|tojson }},
+        noneYet: {{ _('No domain is set on this server yet.')|tojson }},
+        countAll: {{ _('%(n)s domains', n='@N@')|tojson }},
+        needLook: {{ _('%(n)s need a look', n='@N@')|tojson }},
+        broken: {{ _('%(n)s are broken', n='@N@')|tojson }},
+        allFine: {{ _('Every domain looks right')|tojson }},
+        checked: {{ _('%(done)s of %(all)s checked', done='@DONE@', all='@ALL@')|tojson }},
+        certLeft: {{ _('The certificate lasts another %(n)s days', n='@N@')|tojson }},
+        certGone: {{ _('The certificate has already expired.')|tojson }},
+        certNone: {{ _('I could not read a certificate from this domain.')|tojson }},
+        certBy: {{ _('The certificate comes from')|tojson }},
+        seenAt: {{ _('The domain answers from')|tojson }},
+        thisServer: {{ _('This server answers from')|tojson }},
+        lastOne: {{ _('This is the only domain left. Without a domain nobody can reach the panel.')|tojson }},
+        offers: {{ _('%(n)s picked', n='@N@')|tojson }},
+        offersNone: {{ _('If you select nothing, only this domain is listed in its own subscription link.')|tojson }},
+        certWord: {{ _('Certificate')|tojson }},
+        certDays: {{ _('@N@ days left')|tojson }},
+        certOver: {{ _('Expired')|tojson }},
+        certNo: {{ _('No certificate')|tojson }},
+        {# watashi v12.2.130bl: said on the line the card already has, so nothing moves #}
+        certCdn: {{ _('managed by the CDN')|tojson }},
+        certCdnNote: {{ _('This name belongs to a CDN, so the CDN keeps its certificate. The panel does not ask an authority for it.')|tojson }},
+        noUse: {{ _('This domain is not used anywhere else.')|tojson }},
+        oldPick: {{ _('This mode is kept only for old clients. Pick a newer one when you can.')|tojson }},
+        deleteWait: {{ _('Reading where this domain is used...')|tojson }},
+        on: {{ _('On')|tojson }},
+        off: {{ _('Off')|tojson }},
+        powerOn: {{ _('This domain is used in the links again.')|tojson }},
+        powerOff: {{ _('This domain is kept, but it is left out of every link and config.')|tojson }},
+        powerFail: {{ _('The change could not be saved.')|tojson }},
+        justNow: {{ _('Checked a moment ago')|tojson }},
+        minsAgo: {{ _('Checked @N@ minutes ago')|tojson }},
+        hoursAgo: {{ _('Checked @N@ hours ago')|tojson }},
+        keptNote: {{ _('The panel keeps a check for 6 hours. Press check again for a new answer.')|tojson }},
+        modeNone: {{ _('No mode matches what you typed.')|tojson }},
+        {# watashi v12.3.39dev: the certificate line tells a self signed certificate apart, and the button beside it #}
+        certSelf: {{ _('Self-signed')|tojson }},
+        certUntrusted: {{ _('Not trusted')|tojson }},
+        certSelfNote: {{ _('This certificate is self-signed, so the clients refuse it.')|tojson }},
+        certHere: {{ _('The certificate was read from this server itself.')|tojson }},
+        sslBtn: {{ _('Get SSL')|tojson }},
+        sslBusy: {{ _('Getting SSL...')|tojson }},
+        sslGo: {{ _('Get a new certificate')|tojson }},
+        sslAgain: {{ _('Ask again')|tojson }},
+        sslIntro: {{ _('A new certificate is asked for this domain right now, even if the current one still looks valid. Use it after moving to a new server, restoring a backup or fixing the DNS record.')|tojson }},
+        sslLimit: {{ _("Every request counts against the limits of the authority (Let's Encrypt allows five for the same domain in a week), so do not repeat it without a reason.")|tojson }},
+        sslDnsBad: {{ _('The last check says this domain does not point at this server. The request fails until the DNS record is fixed.')|tojson }},
+        sslLast: {{ _('The last request:')|tojson }},
+        sslAsking: {{ _('Asking the certificate authority...')|tojson }},
+        sslRunning: {{ _('This can take a few minutes. You can close this window, the request goes on.')|tojson }},
+        sslOk: {{ _('The new certificate is in place. It lasts @N@ days.')|tojson }},
+        sslOkPlain: {{ _('The new certificate is in place.')|tojson }},
+        sslKept: {{ _('The current certificate is still good, so nothing was asked.')|tojson }},
+        sslOther: {{ _('Another certificate request for this domain was still running. Try again in a few minutes.')|tojson }},
+        sslForeign: {{ _('This name is served by another server or a CDN, so no certificate was asked for.')|tojson }},
+        sslCooldown: {{ _('The last attempt failed a short while ago, so nothing was asked this time.')|tojson }},
+        sslTooLong: {{ _('A domain longer than 64 characters cannot get a certificate.')|tojson }},
+        sslInvalid: {{ _('This is not a name an authority issues certificates for.')|tojson }},
+        sslNoDns: {{ _('This domain has no DNS record, so no authority could check it.')|tojson }},
+        sslElsewhere: {{ _('This domain does not point at this server, so no authority could check it. Point it at this server, wait a few minutes, then ask again.')|tojson }},
+        sslInstall: {{ _('A certificate was issued but could not be put in place. The log below says why.')|tojson }},
+        sslFailed: {{ _('No authority issued a certificate. The domain keeps its previous certificate, or a self-signed one. The log below says why.')|tojson }},
+        sslStale: {{ _('The last request stopped before it finished.')|tojson }},
+        sslUnknown: {{ _('The request ended without saying how. The log below may tell.')|tojson }},
+        sslNoStart: {{ _('The certificate request could not be started.')|tojson }}
+    };
+
+    (function () {
+        var ROWS = window.DM_ROWS || [];
+        var URLS = window.DM_URL || {};
+        var TXT = window.DM_TEXT || {};
+        var IPS = window.DM_IPS || [];
+        var seen = {};
+        var reports = {};  // watashi v12.3.39dev: the last check of each card, read by the certificate window
+        var lastCheck = 0;
+
+        function byId(id) {
+            return document.getElementById(id);
+        }
+        function qa(sel, root) {
+            return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+        }
+        function iso(value) {
+            // Keeps latin text and numbers upright inside a right to left sentence.
+            return '\u2068' + String(value) + '\u2069';
+        }
+        function fill(text, marks) {
+            var out = String(text || '');
+            Object.keys(marks || {}).forEach(function (mark) {
+                out = out.split(mark).join(iso(marks[mark]));
+            });
+            return out;
+        }
+        function say(text) {
+            if (typeof window.wsToast === 'function') {
+                window.wsToast(text);
+                return;
+            }
+            console.log(text);
+        }
+        function stick(ask) {
+            // A change like this one only lands in the configs once the settings
+            // are applied, so the message carries that button and waits.
+            if (!ask || !ask.url || typeof window.wsToast !== 'function') {
+                return;
+            }
+            window.wsToast(ask.text, 'warning', 0, { sticky: true, action: ask });
+        }
+        function rowOf(id) {
+            for (var i = 0; i < ROWS.length; i++) {
+                if (String(ROWS[i].id) === String(id)) {
+                    return ROWS[i];
+                }
+            }
+            return null;
+        }
+
+        function show(id) {
+            var box = byId(id);
+            if (!box) {
+                return;
+            }
+            box.classList.add('show');
+        }
+        function hide(id) {
+            var box = byId(id);
+            if (!box) {
+                return;
+            }
+            box.classList.remove('show');
+        }
+        window.wsDomShow = show;
+        window.wsDomHide = hide;
+
+        ['dmFormModal', 'dmHealthModal', 'dmDeleteModal', 'dmModeModal', 'dmIpsModal', 'dmSslModal'].forEach(function (id) {
+            var box = byId(id);
+            if (!box) {
+                return;
+            }
+            box.addEventListener('click', function (event) {
+                if (event.target === box) {
+                    hide(id);
+                }
+            });
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') {
+                return;
+            }
+            qa('.modal-overlay.show').forEach(function (box) {
+                box.classList.remove('show');
+            });
+            qa('.dropdown-container.open').forEach(function (box) {
+                box.classList.remove('open');
+            });
+        });
+
+        // The panel dresses its own menus, so no browser select is used here.
+        function menuPick(container, value, quiet) {
+            var store = container.querySelector('input');
+            var label = container.querySelector('.dropdown-trigger span');
+            var found = null;
+            qa('.dropdown-option', container).forEach(function (option) {
+                var mine = option.getAttribute('data-value') || '';
+                if (String(mine) === String(value)) {
+                    found = option;
+                }
+                option.classList.remove('selected');
+            });
+            if (!found) {
+                found = container.querySelector('.dropdown-option');
+            }
+            if (!found) {
+                return null;
+            }
+            found.classList.add('selected');
+            if (store) {
+                store.value = found.getAttribute('data-value') || '';
+            }
+            if (label) {
+                label.textContent = found.getAttribute('data-label') || (found.textContent || '').trim();
+            }
+            if (!quiet && container.wsTold) {
+                container.wsTold(found);
+            }
+            return found;
+        }
+
+        qa('.dropdown-container').forEach(function (container) {
+            var trigger = container.querySelector('.dropdown-trigger');
+            if (!trigger) {
+                return;
+            }
+            trigger.addEventListener('click', function (event) {
+                event.stopPropagation();
+                qa('.dropdown-container.open').forEach(function (other) {
+                    if (other !== container) {
+                        other.classList.remove('open');
+                    }
+                });
+                container.classList.toggle('open');
+            });
+            qa('.dropdown-option', container).forEach(function (option) {
+                option.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    container.classList.remove('open');
+                    menuPick(container, option.getAttribute('data-value'));
+                });
+            });
+        });
+        document.addEventListener('click', function () {
+            qa('.dropdown-container.open').forEach(function (box) {
+                box.classList.remove('open');
+            });
+        });
+
+        // form ------------------------------------------------------------
+        // The modes live in their own window now. A tall menu made the choice
+        // hard, so every mode shows its name and what it does, side by side.
+        function modeCards() {
+            return qa('#dmModeGrid .dm-mode-card');
+        }
+
+        function modeCardOf(value) {
+            var found = null;
+            modeCards().forEach(function (card) {
+                if (String(card.getAttribute('data-value')) === String(value)) {
+                    found = card;
+                }
+            });
+            return found;
+        }
+
+        function paintFields(option) {
+            var mode = byId('dmMode') ? byId('dmMode').value : 'direct';
+            var hint = byId('dmModeHint');
+            if (!option) {
+                option = modeCardOf(mode);
+            }
+            if (hint) {
+                hint.textContent = option ? (option.getAttribute('data-hint') || '') : '';
+            }
+            var note = hint ? hint.parentNode : null;
+            if (note) {
+                note.style.display = (hint.textContent || '').length ? '' : 'none';
+            }
+            qa('.dm-field[data-modes]').forEach(function (field) {
+                var list = (field.getAttribute('data-modes') || '').split(' ');
+                if (list.indexOf(mode) >= 0) {
+                    field.classList.remove('dm-off');
+                    return;
+                }
+                field.classList.add('dm-off');
+            });
+        }
+        window.wsDomFields = paintFields;
+
+        function setMode(value, quiet) {
+            var card = modeCardOf(value) || modeCards()[0];
+            if (!card) {
+                return;
+            }
+            modeCards().forEach(function (one) {
+                one.classList.remove('on');
+            });
+            card.classList.add('on');
+            var store = byId('dmMode');
+            if (store) {
+                store.value = card.getAttribute('data-value') || '';
+            }
+            var name = byId('dmModeName');
+            if (name) {
+                name.textContent = card.getAttribute('data-label') || '';
+            }
+            var dot = byId('dmModeDot');
+            if (dot) {
+                dot.style.background = card.getAttribute('data-dot') || '#6b7280';
+            }
+            paintFields(card);
+            if (!quiet && card.getAttribute('data-old') === '1') {
+                say(TXT.oldPick);
+            }
+        }
+
+        function sieveModes() {
+            var find = byId('dmModeSearch');
+            var wanted = find ? find.value.trim().toLowerCase() : '';
+            var left = 0;
+            modeCards().forEach(function (card) {
+                var mine = card.getAttribute('data-find') || '';
+                var fits = !wanted || mine.indexOf(wanted) >= 0;
+                card.classList.toggle('dm-hide', !fits);
+                if (fits) {
+                    left = left + 1;
+                }
+            });
+            // A group title only belongs on screen when a mode under it stayed.
+            qa('#dmModeGrid .dm-mode-sect').forEach(function (sect) {
+                var alive = false;
+                qa('.dm-mode-card', sect).forEach(function (card) {
+                    if (!card.classList.contains('dm-hide')) {
+                        alive = true;
+                    }
+                });
+                sect.classList.toggle('dm-hide', !alive);
+            });
+            return left;
+        }
+
+        window.wsDomModeOpen = function () {
+            var find = byId('dmModeSearch');
+            if (find) {
+                find.value = '';
+            }
+            sieveModes();
+            show('dmModeModal');
+            window.setTimeout(function () {
+                if (find) {
+                    find.focus();
+                }
+            }, 260);
+        };
+
+        window.wsDomModePick = function (card) {
+            setMode(card.getAttribute('data-value'));
+            hide('dmModeModal');
+        };
+
+        var modeSearch = byId('dmModeSearch');
+        if (modeSearch) {
+            modeSearch.addEventListener('input', function () {
+                if (!sieveModes()) {
+                    say(TXT.modeNone);
+                }
+            });
+            modeSearch.addEventListener('keydown', function (event) {
+                if (event.key !== 'Enter') {
+                    return;
+                }
+                event.preventDefault();
+                var first = modeCards().filter(function (card) {
+                    return !card.classList.contains('dm-hide');
+                })[0];
+                if (first) {
+                    window.wsDomModePick(first);
+                }
+            });
+        }
+
+        function tellPicked() {
+            var boxes = qa('#dmShown input[type="checkbox"]');
+            var many = 0;
+            boxes.forEach(function (box) {
+                if (box.checked) {
+                    many = many + 1;
+                }
+            });
+            var hint = byId('dmShownHint');
+            if (!hint) {
+                return;
+            }
+            hint.textContent = many ? fill(TXT.offers, { '@N@': many }) : TXT.offersNone;
+        }
+        qa('#dmShown input[type="checkbox"]').forEach(function (box) {
+            box.addEventListener('change', tellPicked);
+        });
+
+        window.wsDomOpen = function (id) {
+            var row = id ? rowOf(id) : null;
+            var form = byId('dmForm');
+            if (!form) {
+                return;
+            }
+            form.action = row ? row.edit_url : URLS.create;
+            byId('dmFormTitle').textContent = row ? TXT.edit : TXT.add;
+            byId('dmDomain').value = row ? (row.domain || '') : '';
+            byId('dmAlias').value = row ? (row.alias || '') : '';
+            byId('dmCdnIp').value = row ? (row.cdn_ips || []).join(', ') : '';
+            byId('dmNames').value = row ? (row.servernames || '') : '';
+            byId('dmResolve').checked = row ? !!row.resolve_ip : false;
+            byId('dmEnable').checked = row ? (row.enable !== false) : true;
+            setMode(row ? (row.mode || 'direct') : 'direct', true);
+            var download = byId('dmDownloadPick');
+            if (download) {
+                menuPick(download, (row && row.download_id) ? row.download_id : '__None', true);
+            }
+            var picked = (row && row.shown_ids) ? row.shown_ids : [];
+            qa('#dmShown input[type="checkbox"]').forEach(function (box) {
+                var mine = parseInt(box.value, 10);
+                box.checked = picked.indexOf(mine) >= 0;
+                box.parentNode.style.display = (row && String(row.id) === box.value) ? 'none' : '';
+            });
+            paintFields();
+            tellPicked();
+            show('dmFormModal');
+            window.setTimeout(function () {
+                byId('dmDomain').focus();
+            }, 260);
+        };
+
+        // health ----------------------------------------------------------
+        function ask(url, body) {
+            return window.fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body || {})
+            }).then(function (answer) {
+                return answer.json().then(function (data) {
+                    return { code: answer.status, data: data || {} };
+                }).catch(function () {
+                    return { code: answer.status, data: {} };
+                });
+            });
+        }
+
+        function stateWord(state) {
+            if (state === 'bad') {
+                return TXT.healthBad;
+            }
+            if (state === 'warn') {
+                return TXT.healthWarn;
+            }
+            return TXT.healthOk;
+        }
+        function stateIcon(state) {
+            if (state === 'bad') {
+                return 'fa-solid fa-circle-xmark';
+            }
+            if (state === 'warn') {
+                return 'fa-solid fa-triangle-exclamation';
+            }
+            return 'fa-solid fa-circle-check';
+        }
+
+        // The addresses a check found are kept here, so the small window can
+        // show all of them while the card keeps its own height.
+        var ipsSeen = {};
+
+        function ipLine(id, ips, tone, icon) {
+            var box = byId('dmIpBox' + id);
+            if (!box) {
+                return;
+            }
+            ipsSeen[id] = ips || [];
+            box.innerHTML = '';
+            var badge = document.createElement('span');
+            badge.className = 'dm-ip ' + tone;
+            badge.id = 'dmIp' + id;
+            var pin = document.createElement('i');
+            pin.className = icon;
+            var text = document.createElement('span');
+            text.className = 'dm-ltr';
+            // One address on the card is enough; the button beside it opens the rest.
+            text.textContent = (ips || []).length ? String((ips || [])[0]) : '';
+            badge.appendChild(pin);
+            badge.appendChild(text);
+            box.appendChild(badge);
+            if ((ips || []).length > 1) {
+                var more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'dm-more';
+                more.textContent = '+' + ((ips || []).length - 1);
+                more.onclick = function () {
+                    window.wsDomIps(id);
+                };
+                box.appendChild(more);
+            }
+        }
+
+        function paintCert(id, cert) {
+            var line = byId('dmCert' + id);
+            if (!line) {
+                return;
+            }
+            var tone = '';
+            var word = TXT.notYet;
+            if (cert) {
+                if (cert.days === null || typeof cert.days === 'undefined') {
+                    tone = 'warn';
+                    word = TXT.certNo;
+                } else if (cert.days < 0) {
+                    tone = 'bad';
+                    word = TXT.certOver;
+                } else if (cert.trusted === false) {
+                    // watashi v12.3.39dev: 3650 days in green was how a self signed
+                    // certificate looked here, the one no client accepts
+                    tone = 'bad';
+                    word = cert.self_signed ? TXT.certSelf : TXT.certUntrusted;
+                } else {
+                    tone = cert.days <= 14 ? 'warn' : 'ok';
+                    word = fill(TXT.certDays, { '@N@': cert.days });
+                }
+            }
+            // watashi v12.2.130bl: a cdn hostname keeps its own certificate, so the
+            // line says who owns it and wears a cloud instead of a seal. Same
+            // single line, same place, nothing added to the card.
+            var byCdn = !!(cert && cert.cdn_managed);
+            if (byCdn && tone !== 'bad') {
+                tone = 'ok';
+            }
+            line.className = 'dm-cert ' + tone;
+            line.innerHTML = '';
+            var mark = document.createElement('i');
+            mark.className = byCdn ? 'fa-solid fa-cloud' : 'fa-solid fa-certificate';
+            var text = document.createElement('span');
+            text.textContent = TXT.certWord + ': ' + word
+                + (byCdn ? ' (' + TXT.certCdn + ')' : '');
+            line.appendChild(mark);
+            line.appendChild(text);
+        }
+
+        window.wsDomIps = function (id) {
+            var row = rowOf(id) || {};
+            var list = (ipsSeen[id] && ipsSeen[id].length) ? ipsSeen[id] : (row.cdn_ips || []);
+            var host = byId('dmIpsList');
+            var title = byId('dmIpsTitle');
+            if (title) {
+                title.textContent = row.domain || '';
+            }
+            if (!host) {
+                return;
+            }
+            host.innerHTML = '';
+            list.forEach(function (ip) {
+                var line = document.createElement('div');
+                line.className = 'dm-ipline';
+                var text = document.createElement('span');
+                text.className = 'dm-ltr';
+                text.textContent = ip;
+                var copy = document.createElement('button');
+                copy.type = 'button';
+                copy.className = 'dm-copy';
+                copy.setAttribute('data-copy', ip);
+                copy.onclick = function () {
+                    window.wsDomCopy(copy);
+                };
+                var mark = document.createElement('i');
+                mark.className = 'fa-regular fa-copy';
+                var tip = document.createElement('span');
+                tip.className = 'dm-tip';
+                tip.textContent = TXT.copied;
+                copy.appendChild(mark);
+                copy.appendChild(tip);
+                line.appendChild(text);
+                line.appendChild(copy);
+                host.appendChild(line);
+            });
+            show('dmIpsModal');
+        };
+
+        function paintCard(id, report) {
+            var line = byId('dmSay' + id);
+            if (line) {
+                line.className = 'dm-state ' + (report.state || '');
+                line.innerHTML = '';
+                var mark = document.createElement('i');
+                mark.className = stateIcon(report.state);
+                var word = document.createElement('span');
+                word.textContent = report.title || stateWord(report.state);
+                line.appendChild(mark);
+                line.appendChild(word);
+            }
+            if ((report.ips || []).length) {
+                var tone = 'neutral';
+                if (report.behind_cdn) {
+                    tone = 'cloud';
+                } else if (report.state === 'ok') {
+                    tone = 'match';
+                } else if (report.state === 'bad') {
+                    tone = 'mismatch';
+                }
+                ipLine(id, report.ips, tone, report.behind_cdn ? 'fa-solid fa-cloud' : 'fa-solid fa-circle-check');
+            }
+            paintCert(id, report.cert || null);
+            reports[id] = report;
+            seen[id] = report.state || 'ok';
+            tellStats();
+        }
+
+        function busyCard(id) {
+            var line = byId('dmSay' + id);
+            if (!line) {
+                return;
+            }
+            line.className = 'dm-state busy';
+            line.innerHTML = '';
+            var mark = document.createElement('i');
+            mark.className = 'fa-solid fa-spinner';
+            var word = document.createElement('span');
+            word.textContent = TXT.checking;
+            line.appendChild(mark);
+            line.appendChild(word);
+        }
+
+        function tellStats() {
+            var dot = byId('dmHealthDot');
+            var word = byId('dmHealthSay');
+            if (!dot || !word) {
+                return;
+            }
+            var bad = 0;
+            var warn = 0;
+            var many = 0;
+            Object.keys(seen).forEach(function (key) {
+                many = many + 1;
+                if (seen[key] === 'bad') {
+                    bad = bad + 1;
+                }
+                if (seen[key] === 'warn') {
+                    warn = warn + 1;
+                }
+            });
+            if (!many) {
+                dot.style.background = '#6b7280';
+                word.textContent = TXT.notYet;
+                return;
+            }
+            if (bad) {
+                dot.style.background = '#ef4444';
+                word.textContent = fill(TXT.broken, { '@N@': bad });
+                return;
+            }
+            if (warn) {
+                dot.style.background = '#f59e0b';
+                word.textContent = fill(TXT.needLook, { '@N@': warn });
+                return;
+            }
+            dot.style.background = '#10b981';
+            word.textContent = many < ROWS.length ? fill(TXT.checked, { '@DONE@': many, '@ALL@': ROWS.length }) : TXT.allFine;
+        }
+
+        function ageWord(age) {
+            var mins = Math.floor((age || 0) / 60);
+            if (mins < 1) {
+                return TXT.justNow;
+            }
+            if (mins < 60) {
+                return fill(TXT.minsAgo, { '@N@': mins });
+            }
+            return fill(TXT.hoursAgo, { '@N@': Math.floor(mins / 60) });
+        }
+
+        function healthLines(report) {
+            var out = [];
+            (report.notes || []).forEach(function (note) {
+                out.push({ tone: report.state === 'bad' ? 'bad' : (report.state === 'warn' ? 'warn' : 'ok'), text: note });
+            });
+            if ((report.ips || []).length) {
+                out.push({ tone: 'ok', text: TXT.seenAt + ' ' + iso((report.ips || []).join(', ')) });
+            }
+            if ((report.server_ips || []).length) {
+                out.push({ tone: 'ok', text: TXT.thisServer + ' ' + iso((report.server_ips || []).join(', ')) });
+            }
+            var cert = report.cert || null;
+            if (cert) {
+                if (cert.days === null || typeof cert.days === 'undefined') {
+                    out.push({ tone: 'warn', text: TXT.certNone });
+                } else if (cert.days < 0) {
+                    out.push({ tone: 'bad', text: TXT.certGone });
+                } else if (cert.trusted === false && cert.self_signed) {
+                    // watashi v12.3.39dev: the server already says so for its own certificate
+                    if (cert.where !== 'here') {
+                        out.push({ tone: 'bad', text: TXT.certSelfNote });
+                    }
+                } else {
+                    out.push({ tone: cert.days <= 14 ? 'warn' : 'ok', text: fill(TXT.certLeft, { '@N@': cert.days }) });
+                }
+                // watashi v12.3.39dev: a self signed certificate names whatever issuer it likes
+                if (cert.issuer && !cert.self_signed) {
+                    out.push({ tone: 'ok', text: TXT.certBy + ' ' + iso(cert.issuer) });
+                }
+                if (cert.where === 'here' && cert.days !== null && typeof cert.days !== 'undefined') {
+                    out.push({ tone: 'ok', text: TXT.certHere });
+                }
+                if (cert.cdn_managed) {
+                    out.push({ tone: 'ok', text: TXT.certCdnNote });
+                }
+            }
+            if (report.advice) {
+                out.push({ tone: 'warn', text: report.advice });
+            }
+            if (report.kept) {
+                out.push({ tone: 'ok', text: ageWord(report.age) + '. ' + TXT.keptNote });
+            }
+            return out;
+        }
+
+        function paintLines(host, lines) {
+            host.innerHTML = '';
+            lines.forEach(function (line) {
+                var box = document.createElement('div');
+                box.className = 'dm-line ' + line.tone;
+                var mark = document.createElement('i');
+                mark.className = line.tone === 'wait' ? 'fa-solid fa-spinner' : stateIcon(line.tone === 'ok' ? 'ok' : line.tone);
+                var text = document.createElement('span');
+                text.textContent = line.text;
+                box.appendChild(mark);
+                box.appendChild(text);
+                host.appendChild(box);
+            });
+        }
+
+        function openHealth(id, report) {
+            var row = rowOf(id) || {};
+            byId('dmHealthTitle').textContent = row.domain || '';
+            var verdict = byId('dmHealthVerdict');
+            verdict.className = 'dm-verdict dm-state ' + (report.state || '');
+            verdict.innerHTML = '';
+            var mark = document.createElement('i');
+            mark.className = stateIcon(report.state);
+            var word = document.createElement('span');
+            word.textContent = report.title || stateWord(report.state);
+            verdict.appendChild(mark);
+            verdict.appendChild(word);
+            paintLines(byId('dmHealthLines'), healthLines(report));
+            var again = byId('dmHealthAgain');
+            again.onclick = function () {
+                hide('dmHealthModal');
+                window.wsDomCheck(id, true, true);
+            };
+            show('dmHealthModal');
+        }
+
+        window.wsDomCheck = function (id, open, fresh) {
+            busyCard(id);
+            // fresh means the network is asked again instead of reading the
+            // answer the panel already keeps.
+            return ask(URLS.health, { id: id, cert: true, fresh: !!fresh }).then(function (answer) {
+                var report = (answer.data && answer.data.health) ? answer.data.health : null;
+                if (!report) {
+                    seen[id] = 'bad';
+                    paintCard(id, { state: 'bad', title: (answer.data && answer.data.msg) || TXT.askFail, notes: [(answer.data && answer.data.msg) || TXT.askFail], ips: [], server_ips: IPS });
+                    if (open) {
+                        openHealth(id, { state: 'bad', title: (answer.data && answer.data.msg) || TXT.askFail, notes: [(answer.data && answer.data.msg) || TXT.askFail], ips: [], server_ips: IPS });
+                    }
+                    return;
+                }
+                paintCard(id, report);
+                if (open) {
+                    openHealth(id, report);
+                }
+            }).catch(function () {
+                paintCard(id, { state: 'bad', title: TXT.askFail, notes: [TXT.askFail], ips: [], server_ips: IPS });
+            });
+        };
+
+        window.wsDomCheckAll = function () {
+            var now = Date.now();
+            if (now - lastCheck < 1200) {
+                return;
+            }
+            lastCheck = now;
+            var button = byId('dmAllBtn');
+            if (button) {
+                button.disabled = true;
+            }
+            var queue = ROWS.map(function (row) {
+                return row.id;
+            });
+            var live = 0;
+            function next() {
+                if (!queue.length) {
+                    if (!live && button) {
+                        button.disabled = false;
+                    }
+                    return;
+                }
+                var id = queue.shift();
+                live = live + 1;
+                window.wsDomCheck(id, false).then(function () {
+                    live = live - 1;
+                    next();
+                });
+            }
+            var lanes = Math.min(3, queue.length);
+            for (var i = 0; i < lanes; i++) {
+                next();
+            }
+        };
+
+        // delete ----------------------------------------------------------
+        window.wsDomDelete = function (id) {
+            var row = rowOf(id) || {};
+            byId('dmDeleteName').textContent = row.domain || '';
+            byId('dmDeleteId').value = id;
+            // The waiting line stays inside the window until the answer about
+            // the places of this domain arrives, and an empty answer is said in
+            // plain words instead of leaving a blank space behind.
+            paintLines(byId('dmDeleteLines'), [{ tone: 'wait', text: TXT.deleteWait }]);
+            byId('dmDeleteGo').onclick = function () {
+                byId('dmDeleteForm').submit();
+            };
+            show('dmDeleteModal');
+            ask(URLS.usage, { id: id }).then(function (answer) {
+                var lines = [];
+                var data = answer.data || {};
+                if (data.alone) {
+                    lines.push({ tone: 'bad', text: TXT.lastOne });
+                }
+                (data.usage || []).forEach(function (item) {
+                    lines.push({ tone: 'warn', text: item.text });
+                });
+                if (!lines.length) {
+                    lines.push({ tone: 'ok', text: TXT.noUse });
+                }
+                paintLines(byId('dmDeleteLines'), lines);
+            }).catch(function () {
+                paintLines(byId('dmDeleteLines'), [{ tone: 'ok', text: TXT.noUse }]);
+            });
+        };
+
+        // copy ------------------------------------------------------------
+        // The old markup handed the domain inside the onclick text, and the
+        // quotes there closed the attribute early, so the click did nothing at
+        // all. The domain now travels in data-copy, and when the browser keeps
+        // the clipboard shut the page copies through a hidden field instead.
+        function oldWayCopy(text) {
+            var hold = document.createElement('textarea');
+            hold.value = text;
+            hold.setAttribute('readonly', 'readonly');
+            hold.style.position = 'fixed';
+            hold.style.top = '-1000px';
+            hold.style.opacity = '0';
+            document.body.appendChild(hold);
+            hold.focus();
+            hold.select();
+            var won = false;
+            try {
+                won = document.execCommand('copy');
+            } catch (err) {
+                won = false;
+            }
+            document.body.removeChild(hold);
+            return won;
+        }
+
+        window.wsDomCopy = function (button, text) {
+            var what = text || (button ? (button.getAttribute('data-copy') || '') : '');
+            if (!what) {
+                say(TXT.copyFail);
+                return;
+            }
+            function done() {
+                if (button) {
+                    button.classList.add('dm-done');
+                    window.setTimeout(function () {
+                        button.classList.remove('dm-done');
+                    }, 1400);
+                }
+                say(TXT.copied);
+            }
+            if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(what).then(done).catch(function () {
+                    if (oldWayCopy(what)) {
+                        done();
+                        return;
+                    }
+                    say(TXT.copyFail);
+                });
+                return;
+            }
+            if (oldWayCopy(what)) {
+                done();
+                return;
+            }
+            say(TXT.copyFail);
+        };
+
+        // on and off ------------------------------------------------------
+        window.wsDomPower = function (id, want) {
+            var box = byId('dmPowerBox' + id);
+            var wrap = byId('dmPower' + id);
+            var word = byId('dmPowerWord' + id);
+            var card = byId('dmCard' + id);
+            if (box) {
+                box.disabled = true;
+            }
+            ask(URLS.toggle, { id: id, enable: !!want }).then(function (answer) {
+                var data = answer.data || {};
+                if (box) {
+                    box.disabled = false;
+                }
+                if (!data.ok) {
+                    if (box) {
+                        box.checked = !want;
+                    }
+                    say(data.msg || TXT.powerFail);
+                    return;
+                }
+                if (wrap) {
+                    wrap.classList.toggle('on', !!want);
+                }
+                if (word) {
+                    word.textContent = want ? TXT.on : TXT.off;
+                }
+                if (card) {
+                    card.classList.toggle('dm-dead', !want);
+                }
+                var row = rowOf(id);
+                if (row) {
+                    row.enable = !!want;
+                }
+                say(want ? TXT.powerOn : TXT.powerOff);
+                window.setTimeout(function () {
+                    stick(data.apply);
+                }, 900);
+            }).catch(function () {
+                if (box) {
+                    box.disabled = false;
+                    box.checked = !want;
+                }
+                say(TXT.powerFail);
+            });
+        };
+
+        // the order of the cards ------------------------------------------
+        // The place of a domain is nothing but the position of its card, so
+        // the page renumbers from one after every move and sends the whole
+        // list. No gaps to explain, and the number on a card is the truth.
+        var orderTimer = null;
+
+        function cards() {
+            return qa('#dmGrid .dm-card');
+        }
+        function renumber() {
+            cards().forEach(function (card, index) {
+                var num = card.querySelector('.dm-rank-num');
+                if (num && !card.querySelector('.dm-rank-in')) {
+                    num.textContent = String(index + 1);
+                }
+            });
+        }
+        function filtered() {
+            var search = byId('dmSearch');
+            var family = byId('dmFamily');
+            return Boolean((search && search.value.trim()) || (family && family.value));
+        }
+        function saveOrder() {
+            if (!DM_URL.order) {
+                return;
+            }
+            var ids = cards().map(function (card) {
+                return card.getAttribute('data-id');
+            });
+            window.clearTimeout(orderTimer);
+            orderTimer = window.setTimeout(function () {
+                ask(DM_URL.order, { ids: ids }).then(function (answer) {
+                    if (answer.code === 200 && answer.data.ok) {
+                        say(TXT.orderSaved);
+                        return;
+                    }
+                    say(answer.data.msg || TXT.orderFail);
+                }).catch(function () {
+                    say(TXT.orderFail);
+                });
+            }, 420);
+        }
+        var settleTimer = null;
+
+        function settle(card) {
+            if (!card) {
+                return;
+            }
+            // watashi v12.2.130au: everything that can be moved is pinned
+            // visible first, so neither the moved card nor the cards that
+            // shift around it can be blinked away by an intro animation that
+            // starts over.
+            cards().forEach(function (other) {
+                other.classList.add('dm-placed');
+                other.classList.remove('dm-settled');
+            });
+            card.classList.add('dm-settled');
+            window.clearTimeout(settleTimer);
+            settleTimer = window.setTimeout(function () {
+                card.classList.remove('dm-settled');
+            }, 900);
+        }
+
+        var lifted = null;
+
+        qa('button.dm-rank').forEach(function (grip) {
+            var card = grip.closest('.dm-card');
+            if (!card) {
+                return;
+            }
+            grip.addEventListener('dragstart', function (event) {
+                if (filtered()) {
+                    event.preventDefault();
+                    say(TXT.orderLocked);
+                    return;
+                }
+                lifted = card;
+                card.classList.add('dm-lift');
+                if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = 'move';
+                    // Some browsers refuse to start a drag with nothing set.
+                    event.dataTransfer.setData('text/plain', card.getAttribute('data-id') || '');
+                    if (event.dataTransfer.setDragImage) {
+                        event.dataTransfer.setDragImage(card, 40, 30);
+                    }
+                }
+            });
+            grip.addEventListener('dragend', function () {
+                card.classList.remove('dm-lift');
+                cards().forEach(function (other) {
+                    other.classList.remove('dm-aim');
+                });
+                lifted = null;
+            });
+            // The handle is a button, so a plain click asks for the number.
+            grip.addEventListener('click', function () {
+                typePlace(grip, card);
+            });
+        });
+
+        qa('#dmGrid .dm-card').forEach(function (card) {
+            card.addEventListener('dragover', function (event) {
+                if (!lifted || lifted === card) {
+                    return;
+                }
+                event.preventDefault();
+                if (event.dataTransfer) {
+                    event.dataTransfer.dropEffect = 'move';
+                }
+                card.classList.add('dm-aim');
+            });
+            card.addEventListener('dragleave', function () {
+                card.classList.remove('dm-aim');
+            });
+            card.addEventListener('drop', function (event) {
+                event.preventDefault();
+                card.classList.remove('dm-aim');
+                if (!lifted || lifted === card) {
+                    return;
+                }
+                var all = cards();
+                var from = all.indexOf(lifted);
+                var to = all.indexOf(card);
+                var grid = byId('dmGrid');
+                if (from < 0 || to < 0 || !grid) {
+                    return;
+                }
+                if (from < to) {
+                    grid.insertBefore(lifted, card.nextSibling);
+                } else {
+                    grid.insertBefore(lifted, card);
+                }
+                renumber();
+                settle(lifted);
+                saveOrder();
+            });
+        });
+
+        function typePlace(grip, card) {
+            if (grip.querySelector('.dm-rank-in')) {
+                return;
+            }
+            var num = grip.querySelector('.dm-rank-num');
+            var grab = grip.querySelector('.dm-rank-grip');
+            var was = num ? num.textContent : '';
+            var box = document.createElement('input');
+            box.type = 'number';
+            box.min = '1';
+            box.max = String(cards().length);
+            box.value = was;
+            box.className = 'dm-rank-in dm-num';
+            if (num) {
+                num.style.display = 'none';
+            }
+            if (grab) {
+                grab.style.display = 'none';
+            }
+            grip.appendChild(box);
+            box.focus();
+            box.select();
+
+            function close(keep) {
+                var wanted = parseInt(box.value, 10);
+                box.remove();
+                if (num) {
+                    num.style.display = '';
+                }
+                if (grab) {
+                    grab.style.display = '';
+                }
+                if (!keep || !wanted || String(wanted) === String(was)) {
+                    return;
+                }
+                var all = cards();
+                var grid = byId('dmGrid');
+                if (!grid) {
+                    return;
+                }
+                if (wanted < 1) {
+                    wanted = 1;
+                }
+                if (wanted > all.length) {
+                    wanted = all.length;
+                }
+                var others = all.filter(function (other) {
+                    return other !== card;
+                });
+                var before = others[wanted - 1] || null;
+                grid.insertBefore(card, before);
+                renumber();
+                settle(card);
+                saveOrder();
+            }
+
+            box.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    close(true);
+                }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    close(false);
+                }
+            });
+            box.addEventListener('blur', function () {
+                close(true);
+            });
+            box.addEventListener('click', function (event) {
+                event.stopPropagation();
+            });
+        }
+
+        // search and filter -----------------------------------------------
+        var familyPick = byId('dmFamilyPick');
+        if (familyPick) {
+            familyPick.wsTold = function () {
+                window.wsDomFilter();
+            };
+        }
+
+        window.wsDomFilter = function () {
+            var search = byId('dmSearch');
+            var wanted = search ? search.value.trim().toLowerCase() : '';
+            var family = byId('dmFamily') ? byId('dmFamily').value : '';
+            var many = 0;
+            qa('.dm-card').forEach(function (card) {
+                var mine = card.getAttribute('data-find') || '';
+                var fits = (!wanted || mine.indexOf(wanted) >= 0) && (!family || card.getAttribute('data-family') === family);
+                if (fits) {
+                    card.classList.remove('dm-gone');
+                    many = many + 1;
+                    return;
+                }
+                card.classList.add('dm-gone');
+            });
+            var count = byId('dmCount');
+            if (count) {
+                count.textContent = fill(TXT.countAll, { '@N@': many });
+            }
+            var empty = byId('dmEmpty');
+            var text = byId('dmEmptyText');
+            if (empty && text) {
+                empty.style.display = many ? 'none' : '';
+                text.textContent = ROWS.length ? TXT.noMatch : TXT.noneYet;
+            }
+        };
+
+        // watashi v12.3.39dev: the certificate button --------------------------
+        // The request runs on the server as a job of its own, so this window
+        // can be closed and opened again, or the page reloaded, while it runs.
+        var sslTimer = {};
+        var sslPhase = {};
+        var sslShown = 0;
+
+        function sslButton(id, busy) {
+            var btn = byId('dmSsl' + id);
+            if (!btn) {
+                return;
+            }
+            btn.className = 'dm-ssl' + (busy ? ' busy' : '');
+            btn.innerHTML = '';
+            var mark = document.createElement('i');
+            mark.className = busy ? 'fa-solid fa-spinner' : 'fa-solid fa-rotate';
+            var word = document.createElement('span');
+            word.textContent = busy ? TXT.sslBusy : TXT.sslBtn;
+            btn.appendChild(mark);
+            btn.appendChild(word);
+        }
+
+        function sslVerdict(job) {
+            var result = (job && job.result) || '';
+            var reason = (job && job.reason) || '';
+            if (result === 'ok') {
+                if (job.days !== null && typeof job.days !== 'undefined') {
+                    return { tone: 'ok', text: fill(TXT.sslOk, { '@N@': job.days }) };
+                }
+                return { tone: 'ok', text: TXT.sslOkPlain };
+            }
+            if (result === 'kept') {
+                return { tone: 'ok', text: TXT.sslKept };
+            }
+            if (result === 'busy') {
+                return { tone: 'warn', text: TXT.sslOther };
+            }
+            if (result === 'foreign' || result === 'cdn') {
+                return { tone: 'warn', text: TXT.sslForeign };
+            }
+            if (result === 'cooldown') {
+                return { tone: 'warn', text: TXT.sslCooldown };
+            }
+            if (result === 'toolong') {
+                return { tone: 'bad', text: TXT.sslTooLong };
+            }
+            if (result === 'invalid') {
+                return { tone: 'bad', text: TXT.sslInvalid };
+            }
+            if (result === 'nodns' || (result === 'failed' && reason === 'dns-none')) {
+                return { tone: 'bad', text: TXT.sslNoDns };
+            }
+            if (result === 'failed' && reason === 'dns-elsewhere') {
+                return { tone: 'bad', text: TXT.sslElsewhere };
+            }
+            if (result === 'failed' && reason === 'install') {
+                return { tone: 'bad', text: TXT.sslInstall };
+            }
+            if (result === 'failed') {
+                return { tone: 'bad', text: TXT.sslFailed };
+            }
+            if (job && job.state === 'stale') {
+                return { tone: 'warn', text: TXT.sslStale };
+            }
+            return { tone: 'warn', text: TXT.sslUnknown };
+        }
+
+        // what the last check said about the dns, without asking it again
+        function sslDnsElsewhere(id) {
+            var report = reports[id];
+            if (!report || report.wants !== 'here' || !(report.ips || []).length) {
+                return false;
+            }
+            var mine = report.server_ips || [];
+            return !(report.ips || []).some(function (ip) {
+                return mine.indexOf(ip) >= 0;
+            });
+        }
+
+        function sslPaint(id, job) {
+            var box = byId('dmSslModal');
+            if (sslShown !== id || !box || !box.classList.contains('show')) {
+                return;
+            }
+            var phase = sslPhase[id] || 'idle';
+            var verdict = byId('dmSslVerdict');
+            var go = byId('dmSslGo');
+            var lines = [];
+            verdict.innerHTML = '';
+            verdict.style.display = 'none';
+            if (phase === 'running') {
+                verdict.className = 'dm-verdict dm-state busy';
+                verdict.style.display = '';
+                var spin = document.createElement('i');
+                spin.className = 'fa-solid fa-spinner';
+                var said = document.createElement('span');
+                said.textContent = TXT.sslAsking;
+                verdict.appendChild(spin);
+                verdict.appendChild(said);
+                lines.push({ tone: 'wait', text: TXT.sslRunning });
+                go.style.display = 'none';
+            } else if (phase === 'done' && job) {
+                var end = sslVerdict(job);
+                verdict.className = 'dm-verdict dm-state ' + end.tone;
+                verdict.style.display = '';
+                var mark = document.createElement('i');
+                mark.className = stateIcon(end.tone);
+                var word = document.createElement('span');
+                word.textContent = end.text;
+                verdict.appendChild(mark);
+                verdict.appendChild(word);
+                go.style.display = '';
+                go.querySelector('span').textContent = TXT.sslAgain;
+            } else {
+                lines.push({ tone: 'ok', text: TXT.sslIntro });
+                lines.push({ tone: 'warn', text: TXT.sslLimit });
+                if (sslDnsElsewhere(id)) {
+                    lines.push({ tone: 'bad', text: TXT.sslDnsBad });
+                }
+                if (job && job.state !== 'none' && job.state !== 'running' && job.result) {
+                    var last = sslVerdict(job);
+                    lines.push({ tone: last.tone, text: TXT.sslLast + ' ' + last.text });
+                }
+                go.style.display = '';
+                go.querySelector('span').textContent = TXT.sslGo;
+            }
+            paintLines(byId('dmSslLines'), lines);
+            var log = byId('dmSslLog');
+            var tail = (job && job.tail) || [];
+            log.textContent = tail.join('\n');
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function sslPoll(id) {
+            if (sslTimer[id]) {
+                window.clearTimeout(sslTimer[id]);
+                sslTimer[id] = 0;
+            }
+            return ask(URLS.certStatus, { id: id }).then(function (answer) {
+                var job = (answer.data && answer.data.job) || null;
+                if (!job) {
+                    return null;
+                }
+                if (job.state === 'running') {
+                    sslPhase[id] = 'running';
+                    sslButton(id, true);
+                    sslPaint(id, job);
+                    sslTimer[id] = window.setTimeout(function () {
+                        sslPoll(id);
+                    }, sslShown === id ? 3000 : 6000);
+                    return job;
+                }
+                sslButton(id, false);
+                if (sslPhase[id] === 'running') {
+                    sslPhase[id] = 'done';
+                    // the card shows what the server serves now
+                    window.wsDomCheck(id, false, true);
+                }
+                sslPaint(id, job);
+                return job;
+            }).catch(function () {
+                sslTimer[id] = window.setTimeout(function () {
+                    sslPoll(id);
+                }, 8000);
+            });
+        }
+
+        window.wsDomSsl = function (id) {
+            var row = rowOf(id) || {};
+            sslShown = id;
+            byId('dmSslName').textContent = row.domain || '';
+            if (sslPhase[id] === 'done') {
+                sslPhase[id] = 'idle';
+            }
+            byId('dmSslGo').onclick = function () {
+                window.wsDomSslGo(id);
+            };
+            paintLines(byId('dmSslLines'), [{ tone: 'wait', text: TXT.checking }]);
+            byId('dmSslLog').textContent = '';
+            byId('dmSslVerdict').style.display = 'none';
+            show('dmSslModal');
+            sslPoll(id);
+        };
+
+        window.wsDomSslGo = function (id) {
+            var go = byId('dmSslGo');
+            go.disabled = true;
+            sslPhase[id] = 'running';
+            sslButton(id, true);
+            sslPaint(id, { state: 'running', tail: [] });
+            ask(URLS.certForce, { id: id }).then(function (answer) {
+                go.disabled = false;
+                if (!answer.data || !answer.data.ok) {
+                    sslPhase[id] = 'idle';
+                    sslButton(id, false);
+                    paintLines(byId('dmSslLines'), [{ tone: 'bad', text: (answer.data && answer.data.msg) || TXT.sslNoStart }]);
+                    byId('dmSslGo').style.display = '';
+                    return;
+                }
+                sslPoll(id);
+            }).catch(function () {
+                go.disabled = false;
+                sslPhase[id] = 'idle';
+                sslButton(id, false);
+                paintLines(byId('dmSslLines'), [{ tone: 'bad', text: TXT.sslNoStart }]);
+                byId('dmSslGo').style.display = '';
+            });
+        };
+
+        // a request that was already running when the page opened is watched too
+        ROWS.forEach(function (row) {
+            if (row.ssl && row.ssl_busy) {
+                sslPhase[row.id] = 'running';
+                sslPoll(row.id);
+            }
+        });
+
+        // The panel hands over the answers it still keeps, so the page shows
+        // the real state at once instead of a row of grey dots.
+        ROWS.forEach(function (row) {
+            if (row.health) {
+                paintCard(row.id, row.health);
+            }
+        });
+        paintFields();
+        tellPicked();
+        tellStats();
+        window.wsDomFilter();
+    })();
+</script>
+{% endblock %}

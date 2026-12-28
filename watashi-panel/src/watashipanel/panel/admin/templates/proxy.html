@@ -1,0 +1,991 @@
+{% extends 'theme_layout.html' %}
+{% set active_page = 'proxies' %}
+{% block title %}{{ _('Proxies') }} - Watashi Manager{% endblock %}
+
+{# Counting is done once, here, so the cards above can show real numbers. #}
+{% set sw = namespace(total=0, on=0) %}
+{% for f in global_config_form if f.name and f.name.endswith('_enable') %}
+{% set sw.total = sw.total + 1 %}{% if f.data %}{% set sw.on = sw.on + 1 %}{% endif %}
+{% endfor %}
+{# How many families there are decides whether they stand side by side. #}
+{% set fam = namespace(n=0) %}
+{% for cdnf in detailed_config_form if cdnf.type == 'FormField' %}{% set fam.n = fam.n + 1 %}{% endfor %}
+{% set px = namespace(total=0, on=0) %}
+{% for cdnf in detailed_config_form if cdnf.type == 'FormField' %}
+{% for prf in cdnf if prf.type == 'FormField' %}
+{% for f in prf if f.name.split('-')[-1].startswith('p_') %}
+{% set px.total = px.total + 1 %}{% if f.data %}{% set px.on = px.on + 1 %}{% endif %}
+{% endfor %}{% endfor %}{% endfor %}
+
+{% block header_actions %}
+<div class="px-acts">
+    {# Three tools under one button: the header keeps its shape however long the words are. #}
+    <div class="px-pickr px-tools" data-pop="pxToolsPop">
+        <button type="button" class="px-trig" onclick="pxPick(this)" aria-haspopup="true" aria-expanded="false"><span class="px-trig-t"><i class="fa-solid fa-sliders"></i> <span class="btn-text">{{ _('Tools') }}</span></span> <i class="fa-solid fa-chevron-down px-caret"></i></button>
+    </div>
+    {# watashi v12.2.120: the save button moved to the bar at the foot of the page. #}
+</div>
+{% endblock %}
+
+{% block body %}
+<style>
+    .px-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    {# watashi v12.2.120: the foot of the page keeps 112px of air, so the last
+       row of the page can always be read in full above the save bar. #}
+    .px-wrap { display: flex; flex-direction: column; gap: 16px; padding-bottom: 112px; }
+
+    {# watashi v12.2.121: .px-bar already belonged to the search row at the top
+       of this page, so the round before glued that row to the floor. The save
+       bar now carries the very styles of the settings page, under their own
+       st- names, and the search row is left exactly as it was. #}
+    .st-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5500; padding: 14px 40px; background: rgba(11, 15, 25, .82); backdrop-filter: blur(14px); border-top: 1px solid var(--border-color, #2d3748); transform: translateY(120%); transition: transform .4s cubic-bezier(.4, 0, .2, 1); }
+    [data-theme="light"] .st-bar { background: rgba(255, 255, 255, .88); }
+    .st-bar.st-show { transform: translateY(0); }
+    .st-bar-in { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    .st-bar-tx { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-main, #fff); }
+    .st-bar-tx i { color: var(--primary-orange, #f59e0b); }
+    .st-bar-tx small { font-weight: 500; color: var(--text-muted, #8b92a5); font-size: 12px; }
+
+    .st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease; }
+    .st-btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; box-shadow: 0 4px 15px rgba(16, 185, 129, .3); }
+    .st-btn-green:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, .42); }
+    .st-btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted, #8b92a5); }
+    .st-btn-ghost:hover { color: var(--primary-red, #ef4444); }
+    .st-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+    @media (max-width: 700px) { .st-bar { padding: 12px 16px; } .st-bar-tx small { display: none; } }
+
+    .px-master { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: var(--card-shadow); }
+    .px-master-ic { width: 52px; height: 52px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 21px; background: linear-gradient(135deg, rgb(var(--ws-a-600) / 0.22), rgb(var(--ws-g) / 0.18)); color: rgb(var(--ws-a-400)); flex-shrink: 0; }{# watashi v12.3.44dev: palette colour #}
+    .px-master-txt { flex: 1; min-width: 190px; }
+    .px-master-txt h2 { font-size: 16px; font-weight: 600; margin: 0 0 5px; color: var(--text-main); display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .px-master-txt p { font-size: 12px; margin: 0; color: var(--text-muted); line-height: 1.6; }
+    .px-pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+    .px-pill-on { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+    .px-pill-off { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .px-pill-mix { background: rgba(245, 158, 11, 0.14); color: #f59e0b; }
+    .px-stats { display: flex; gap: 9px; flex-wrap: wrap; }
+    .px-hint { margin: 0 0 2px; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    /* Two families, side by side, with a glowing line telling them apart. */
+    .px-fams { display: grid; gap: 16px; }
+    .px-fams.px-two { position: relative; grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
+    .px-fams.px-two::before { content: ''; position: absolute; top: 6px; bottom: 6px; inset-inline-start: 50%; width: 2px; margin-inline-start: -1px; border-radius: 2px; pointer-events: none; background: linear-gradient(180deg, rgb(var(--ws-a-600) / 0) 0%, rgb(var(--ws-a-600) / 0.85) 22%, rgb(var(--ws-g) / 0.85) 78%, rgb(var(--ws-g) / 0) 100%); box-shadow: 0 0 14px rgb(var(--ws-a-600) / 0.55), 0 0 26px rgba(59, 130, 246, 0.3); }{# watashi v12.3.44dev: palette colour #}
+    .px-fams.px-two .px-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1100px) { .px-fams.px-two { grid-template-columns: 1fr; } .px-fams.px-two::before { display: none; } }
+    .px-stat { background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color); border-radius: 12px; padding: 9px 13px; min-width: 90px; }
+    .px-stat b { display: block; font-size: 17px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+    .px-stat span { font-size: 11px; color: var(--text-muted); }
+
+    .px-bar { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 11px 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; box-shadow: var(--card-shadow); }
+    .px-find { position: relative; flex: 1; min-width: 190px; }
+    .px-find input { width: 100%; background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 36px; color: var(--text-main); font-size: 13px; font-family: inherit; outline: none; }
+    .px-find input:focus { border-color: rgb(var(--ws-a-600) / 0.45); }{# watashi v12.3.44dev: palette colour #}
+    .px-find i { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: 13px; color: var(--text-muted); font-size: 12px; pointer-events: none; }
+    .px-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .px-chip { background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 999px; padding: 6px 13px; font-size: 12px; cursor: pointer; font-family: inherit; transition: all 0.2s ease; }
+    .px-chip:hover { color: var(--text-main); }
+    .px-chip.px-pick { background: rgb(var(--ws-a-600) / 0.16); border-color: rgb(var(--ws-a-600) / 0.4); color: rgb(var(--ws-a-400)); }{# watashi v12.3.44dev: palette colour #}
+
+    .px-sec { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--card-shadow); }
+    .px-sec.px-gone { display: none; }
+    .px-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; user-select: none; transition: background 0.2s ease; }
+    .px-head:hover { background: var(--bg-card-hover); }
+    .px-head-ic { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .px-head-t { flex: 1; min-width: 0; }
+    .px-head-t b { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); }
+    .px-head-t span { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .px-num { font-size: 11px; color: var(--text-muted); background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+    .px-chev { color: var(--text-muted); font-size: 12px; transition: transform 0.25s ease; }
+    .px-sec.px-open .px-chev { transform: rotate(180deg); }
+    /* The very fold of the users page: a grid row that grows from 0fr to 1fr, so it slides instead of jumping. */
+    .px-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.35s ease-in-out, opacity 0.35s ease-in-out; }
+    .px-sec.px-open .px-body { grid-template-rows: 1fr; opacity: 1; }
+    .px-inner { overflow: hidden; min-height: 0; padding: 0 16px 16px; }
+    .px-edit-btn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-color, #2d3748); background: transparent; color: var(--text-muted, #8b92a5); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: color .2s ease, border-color .2s ease, background .2s ease; }
+    .px-edit-btn:hover { color: var(--primary-purple, rgb(var(--ws-a-600))); border-color: var(--primary-purple, rgb(var(--ws-a-600))); background: rgb(var(--ws-a-600) / 0.12); }{# watashi v12.3.44dev: palette colour #}
+    .px-ov { position: fixed; inset: 0; z-index: 6000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, 0.72); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s ease; }
+    .px-ov.px-show { opacity: 1; visibility: visible; }
+    .px-mod { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; padding: 20px; border-radius: 18px; border: 1px solid var(--border-color, #2d3748); background: var(--bg-modal, var(--bg-card, #151a2a)); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); transform: translateY(14px) scale(0.98); transition: transform .25s ease; }
+    .px-ov.px-show .px-mod { transform: none; }
+    .px-mt { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; color: var(--text-main, #e5e7eb); }
+    .px-mh { margin: 0 0 16px; font-size: 0.8rem; line-height: 1.8; color: var(--text-muted, #8b92a5); }
+    .px-fg { margin: 0 0 14px; }
+    .px-fl { display: block; margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted, #8b92a5); }
+    .px-in { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); color: var(--text-main, #e5e7eb); font-size: 0.9rem; }
+    .px-in:focus { outline: none; border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .px-ta { min-height: 130px; font-family: ui-monospace, monospace; direction: ltr; text-align: left; }
+    .px-onoff { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); font-size: 0.85rem; color: var(--text-main, #e5e7eb); }
+    .px-adv summary { cursor: pointer; margin: 0 0 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted, #8b92a5); }
+    .px-macts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+    /* A menu of our own, wearing what the rest of the panel wears. */
+    .px-hide { display: none !important; }
+    .px-pickr { position: relative; }
+    .px-trig { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); color: var(--text-main, #e5e7eb); font-size: 0.9rem; font-family: inherit; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+    .px-trig-t { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .px-trig:hover, .px-pickr.px-open .px-trig { border-color: rgb(var(--ws-a-600) / 0.55); }{# watashi v12.3.44dev: palette colour #}
+    .px-pickr.px-open .px-trig { box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.12); }
+    .px-caret { font-size: 10px; color: var(--text-muted, #8b92a5); transition: transform .35s cubic-bezier(0.34, 1.56, 0.64, 1), color .2s ease; }
+    .px-pickr.px-open .px-caret { transform: rotate(180deg); color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .px-tools .px-trig { width: auto; padding: 8px 14px; font-size: 0.82rem; background: var(--bg-card, #151a2a); box-shadow: var(--card-shadow); }
+    /* The list itself hangs on the window, so neither the modal nor the header can cut it off. */
+    .px-pop { position: fixed; top: 0; left: 0; right: auto; z-index: 6500; padding: 6px; max-width: calc(100vw - 16px); overflow-y: auto; border-radius: 12px; border: 1px solid rgb(var(--ws-a-600) / 0.45); background: var(--bg-card, #151a2a); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); opacity: 0; visibility: hidden; transform: translateY(-8px) scale(0.97); transform-origin: top center; transition: opacity .2s ease, transform .2s cubic-bezier(0.34, 1.56, 0.64, 1), visibility .2s ease; }{# watashi v12.3.44dev: palette colour #}
+    .px-pop.px-up { transform: translateY(8px) scale(0.97); transform-origin: bottom center; }
+    .px-pop.px-show { opacity: 1; visibility: visible; transform: none; }
+    .px-opt { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 9px; font-size: 0.85rem; color: var(--text-main, #e5e7eb); cursor: pointer; white-space: nowrap; transition: background .18s ease, color .18s ease; }
+    .px-opt:hover, .px-opt.px-hot { background: rgb(var(--ws-a-600) / 0.12); color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .px-opt.px-taken { font-weight: 600; color: var(--primary-purple, rgb(var(--ws-a-600))); }
+    .px-opt .px-opt-txt { flex: 1; }
+    .px-opt i { font-size: 11px; opacity: 0.9; }
+
+    .px-sub { display: flex; align-items: center; gap: 8px; margin: 14px 0 9px; }
+    .px-sub b { font-size: 12px; font-weight: 600; color: var(--text-main); }
+    .px-sub i { font-size: 11px; }
+    .px-sub .px-line { flex: 1; height: 1px; background: var(--border-color); }
+
+    .px-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .px-row { background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color); border-radius: 12px; padding: 11px 13px; display: flex; align-items: center; gap: 11px; min-width: 0; transition: border-color 0.2s ease, background 0.2s ease; }
+    .px-row:hover { background: var(--bg-card-hover); }
+    .px-row.px-on { border-color: rgba(16, 185, 129, 0.3); }
+    .px-row.px-edit { border-color: rgba(245, 158, 11, 0.45); }
+    .px-row.px-gone { display: none; }
+    .px-ic { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+    .px-info { flex: 1; min-width: 0; }
+    .px-nm { font-size: 13px; font-weight: 600; color: var(--text-main); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .px-ds { font-size: 11px; color: var(--text-muted); display: block; margin-top: 3px; line-height: 1.5; }
+    .px-tags { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+    .px-tag { font-size: 10px; color: var(--text-muted); background: rgba(148, 163, 184, 0.12); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+    .px-tag.px-ltr { direction: ltr; unicode-bidi: isolate; }
+
+    .px-sw { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .px-sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .px-sl { position: absolute; inset: 0; background: var(--switch-bg); border-radius: 999px; cursor: pointer; transition: background 0.25s ease; }
+    .px-sl:before { content: ''; position: absolute; width: 16px; height: 16px; top: 3px; inset-inline-start: 3px; background: #ffffff; border-radius: 50%; transition: inset-inline-start 0.25s ease; }
+    .px-sw input:checked + .px-sl { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .px-sw input:checked + .px-sl:before { inset-inline-start: 21px; }
+    .px-sw input:focus-visible + .px-sl { box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.3); }{# watashi v12.3.44dev: palette colour #}
+
+    .px-big { position: relative; width: 58px; height: 30px; flex-shrink: 0; }
+    .px-big input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .px-big .px-sl:before { width: 22px; height: 22px; top: 4px; inset-inline-start: 4px; }
+    .px-big input:checked + .px-sl:before { inset-inline-start: 32px; }
+
+    .px-empty { display: none; text-align: center; padding: 34px 16px; color: var(--text-muted); font-size: 13px; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 16px; }
+    .px-empty i { display: block; font-size: 24px; margin-bottom: 10px; opacity: 0.5; }
+    .px-fallback { display: none; }
+    .px-note { font-size: 11px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.6; }
+
+    @media (max-width: 992px) {
+        .px-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+        .px-master { padding: 15px; }
+        .px-stats { width: 100%; }
+        .px-stat { flex: 1; min-width: 78px; }
+        .px-acts .btn-text { display: none; }
+        .px-ds { display: none; }
+    }
+</style>
+
+<div class="px-wrap">
+
+    {# Searching, filtering and folding, all of it on the page itself. #}
+    <div class="px-bar animated-item delay-1">
+        <div class="px-find">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="pxFind" placeholder="{{ _('Search a protocol or a proxy') }}" oninput="pxPaint()" autocomplete="off">
+        </div>
+        <div class="px-chips">
+            <button type="button" class="px-chip px-pick" data-mode="all" onclick="pxMode(this)">{{ _('All') }}</button>
+            <button type="button" class="px-chip" data-mode="on" onclick="pxMode(this)">{{ _('Only on') }}</button>
+            <button type="button" class="px-chip" data-mode="off" onclick="pxMode(this)">{{ _('Only off') }}</button>
+        </div>
+        <div class="px-chips">
+            <button type="button" class="px-chip" onclick="pxFold(true)"><i class="fa-solid fa-chevron-down"></i> {{ _('Expand all') }}</button>
+            <button type="button" class="px-chip" onclick="pxFold(false)"><i class="fa-solid fa-chevron-up"></i> {{ _('Collapse all') }}</button>
+        </div>
+    </div>
+
+    {# First form: the switches that turn a protocol or a feature on for the whole panel. #}
+    <form method="post" action="" id="pxFormG" novalidate>
+        {{ global_config_form.csrf_token }}
+        {% for g in ws_groups %}
+            {% set picked = [] %}
+            {% for f in global_config_form if f.name and f.name.endswith('_enable') %}
+                {% if ws_meta.get(f.name, {}).get('group', 'other') == g.key %}{% set _ = picked.append(f) %}{% endif %}
+            {% endfor %}
+            {% if picked %}
+            <div class="px-sec px-open animated-item delay-2" data-sec="1">
+                <div class="px-head" onclick="pxSec(this)">
+                    <div class="px-head-ic" style="background: rgba({{ g.rgb }}, 0.14); color: rgb({{ g.rgb }});"><i class="fa-solid {{ g.icon }}"></i></div>
+                    <div class="px-head-t"><b>{{ g.label }}</b></div>
+                    <span class="px-num" data-num="1">0</span>
+                    <i class="fa-solid fa-chevron-down px-chev"></i>
+                </div>
+                <div class="px-body"><div class="px-inner">
+                    <div class="px-grid">
+                        {% for f in picked %}
+                        {% set m = ws_meta.get(f.name, {}) %}
+                        {% set rgb = m.get('rgb', '148, 163, 184') %}
+                        <div class="px-row {% if f.data %}px-on{% endif %}" data-find="{{ (f.label.text ~ ' ' ~ f.name ~ ' ' ~ ((f.description or '') | striptags)) | lower | e }}">
+                            <div class="px-ic" style="background: rgba({{ rgb }}, 0.14); color: rgb({{ rgb }});"><i class="fa-solid {{ m.get('icon', 'fa-toggle-on') }}"></i></div>
+                            <div class="px-info">
+                                <span class="px-nm" title="{{ f.label.text }}">{{ f.label.text }}</span>
+                                {% if f.description %}<span class="px-ds">{{ f.description | striptags }}</span>{% endif %}
+                            </div>
+                            <label class="px-sw">
+                                <input type="checkbox" name="{{ f.name }}" id="{{ f.id }}" data-kind="g" data-key="{{ f.name }}" data-was="{% if f.data %}1{% else %}0{% endif %}" {% if f.data %}checked{% endif %} onchange="pxTouch(this)">
+                                <span class="px-sl"></span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div></div>
+            </div>
+            {% endif %}
+        {% endfor %}
+        <button type="submit" name="submit_global" value="y" class="btn btn-green px-fallback">{{ _('Save Changes') }}</button>
+    </form>
+
+    {# The one big switch, right above the proxies it really commands. #}
+    <div class="px-master animated-item delay-3">
+        <div class="px-master-ic"><i class="fa-solid fa-power-off"></i></div>
+        <div class="px-master-txt">
+            <h2>{{ _('Every proxy at once') }} <span class="px-pill px-pill-mix" id="pxPill">...</span></h2>
+            <p>{{ _('One press turns every proxy below on. The next press turns every one of them off.') }}</p>
+        </div>
+        <div class="px-stats">
+            <div class="px-stat"><b id="pxSwOn">{{ sw.on }}</b><span>{{ _('Protocols on') }}</span></div>
+            <div class="px-stat"><b id="pxPxOn">{{ px.on }}</b><span>{{ _('Proxies on') }}</span></div>
+            <div class="px-stat"><b id="pxWait">0</b><span>{{ _('Not saved yet') }}</span></div>
+        </div>
+        <label class="px-sw px-big" title="{{ _('Turn every proxy on or off') }}">
+            <input type="checkbox" id="pxMaster" onchange="pxMaster(this)">
+            <span class="px-sl"></span>
+        </label>
+    </div>
+
+    {# Second form: every single proxy of this node, gathered by family and by protocol. #}
+    <form method="post" action="" id="pxFormD" novalidate>
+        {{ detailed_config_form.csrf_token }}
+        {% if fam.n > 1 %}<p class="px-hint">{{ _('The proxies that leave the server straight stand on one side, the ones that travel through a CDN on the other.') }}</p>{% endif %}
+        <div class="px-fams {% if fam.n > 1 %}px-two{% endif %}">
+        {% for cdnf in detailed_config_form if cdnf.type == 'FormField' %}
+            {% set cm = ws_cdn_meta.get(cdnf.name, {}) %}
+            {% set crgb = cm.get('rgb', '148, 163, 184') %}
+            <div class="px-sec px-open animated-item delay-3" data-sec="1">
+                <div class="px-head" onclick="pxSec(this)">
+                    <div class="px-head-ic" style="background: rgba({{ crgb }}, 0.14); color: rgb({{ crgb }});"><i class="fa-solid {{ cm.get('icon', 'fa-network-wired') }}"></i></div>
+                    <div class="px-head-t">
+                        <b>{{ cdnf.label.text }}</b>
+                        <span>{{ _('Proxies of this group') }}</span>
+                    </div>
+                    <span class="px-num" data-num="1">0</span>
+                    <i class="fa-solid fa-chevron-down px-chev"></i>
+                </div>
+                <div class="px-body"><div class="px-inner">
+                    <p class="px-note">{{ _('A proxy that is off is left out of every subscription link.') }}</p>
+                    {% for prf in cdnf if prf.type == 'FormField' %}
+                        {% set pm = ws_proto_meta.get(prf.name, {}) %}
+                        {% set prgb = pm.get('rgb', '148, 163, 184') %}
+                        <div class="px-sub" data-sub="1">
+                            <i class="fa-solid {{ pm.get('icon', 'fa-layer-group') }}" style="color: rgb({{ prgb }});"></i>
+                            <b>{{ prf.label.text }}</b>
+                            <span class="px-line"></span>
+                            <span class="px-num" data-subnum="1">0</span>
+                        </div>
+                        <div class="px-grid">
+                            {% for f in prf if f.name.split('-')[-1].startswith('p_') %}
+                            {% set bits = (f.description or '') | string %}
+                            <div class="px-row {% if f.data %}px-on{% endif %}" data-find="{{ (f.label.text ~ ' ' ~ bits ~ ' ' ~ cdnf.name ~ ' ' ~ prf.name) | lower | e }}">
+                                <div class="px-ic" style="background: rgba({{ prgb }}, 0.14); color: rgb({{ prgb }});"><i class="fa-solid {{ pm.get('icon', 'fa-layer-group') }}"></i></div>
+                                <div class="px-info">
+                                    <span class="px-nm px-ltr" style="direction: ltr; unicode-bidi: isolate;" title="{{ f.label.text }}">{{ f.label.text }}</span>
+                                    <div class="px-tags">
+                                        {% for b in bits.split(' ') %}
+                                            {% if b.startswith('l3:') and b|length > 3 %}<span class="px-tag px-ltr">{{ _('Layer') }}: {{ b[3:] }}</span>
+                                            {% elif b.startswith('transport:') and b|length > 10 %}<span class="px-tag px-ltr">{{ _('Transport') }}: {{ b[10:] }}</span>{% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <button type="button" class="px-edit-btn" data-id="{{ f.name.split('_')[-1] }}" title="{{ _('Edit this proxy') }}" aria-label="{{ _('Edit this proxy') }}" onclick="pxEdit(this)"><i class="fa-solid fa-pen"></i></button>
+                                <label class="px-sw">
+                                    <input type="checkbox" name="{{ f.name }}" id="{{ f.id }}" data-kind="p" data-key="{{ f.name.split('_')[-1] }}" data-was="{% if f.data %}1{% else %}0{% endif %}" {% if f.data %}checked{% endif %} onchange="pxTouch(this)">
+                                    <span class="px-sl"></span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div></div>
+            </div>
+        {% endfor %}
+        </div>
+        <button type="submit" name="submit_detail" value="y" class="btn btn-green px-fallback">{{ _('Save Changes') }}</button>
+    </form>
+
+    <div class="px-empty" id="pxEmpty">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        {{ _('Nothing here matches what you typed.') }}
+    </div>
+
+</div>
+
+{# watashi v12.2.120: the same bar the settings page uses. It slides up only
+   when something is waiting, and it carries the save button itself. #}
+<div class="st-bar" id="pxBar">
+    <div class="st-bar-in">
+        <div class="st-bar-tx">
+            <i class="fa-solid fa-circle-dot"></i>
+            <span id="pxBarTx"></span>
+            <small>{{ _('Nothing is written on the server until you save.') }}</small>
+        </div>
+        <button type="button" class="st-btn st-btn-ghost" onclick="pxUndoAll()">{{ _('Undo my changes') }}</button>
+        <button type="button" class="st-btn st-btn-green" id="pxSaveBtn" onclick="pxSave()" disabled>
+            <i class="fa-solid fa-floppy-disk"></i><span>{{ _('Save changes') }}</span>
+        </button>
+    </div>
+</div>
+
+{# Both menus sit here, outside every box that could clip them. #}
+<div class="px-pop" id="pxToolsPop" role="menu">
+    <div class="px-opt" role="menuitem" onclick="pxTool('on')"><i class="fa-solid fa-check-double"></i> <span class="px-opt-txt">{{ _('Turn on every protocol') }}</span></div>
+    <div class="px-opt" role="menuitem" onclick="pxTool('off')"><i class="fa-solid fa-ban"></i> <span class="px-opt-txt">{{ _('Turn off every protocol') }}</span></div>
+    {% if ws_reset_url %}<div class="px-opt" role="menuitem" onclick="pxTool('reset')"><i class="fa-solid fa-rotate-left"></i> <span class="px-opt-txt">{{ _('Bring back the default proxies') }}</span></div>{% endif %}
+</div>
+<div class="px-pop" id="pxL3Pop" role="listbox"></div>
+
+<div class="px-ov" id="pxEditOv" onclick="pxEditBack(event)">
+    <div class="px-mod" role="dialog" aria-modal="true" aria-labelledby="pxEditTitle">
+        <h3 class="px-mt" id="pxEditTitle"><i class="fa-solid fa-pen-to-square"></i> <span>{{ _('Edit this proxy') }}</span></h3>
+        <p class="px-mh">{{ _('The protocol, the transport and the family of a proxy are fixed. Only the parts below can be changed.') }}</p>
+        <div class="px-tags" id="pxEditChips" style="margin: 0 0 16px;"></div>
+        <div class="px-fg">
+            <label class="px-fl" for="pxEditName">{{ _('The name your users see') }}</label>
+            <input type="text" class="px-in px-ltr" id="pxEditName" dir="ltr" autocomplete="off" spellcheck="false">
+            <p class="px-mh" style="margin: 6px 0 0;">{{ _('This name is what shows up beside the config inside the user app.') }}</p>
+        </div>
+        <div class="px-fg">
+            <label class="px-fl" for="pxEditL3">{{ _('Security layer') }}</label>
+            {# The select stays as the value that is sent, out of sight, and our own menu drives it. #}
+            <select class="px-in px-ltr px-hide" id="pxEditL3" dir="ltr" tabindex="-1" aria-hidden="true"></select>
+            <div class="px-pickr" data-pop="pxL3Pop">
+                <button type="button" class="px-trig" onclick="pxPick(this)" aria-haspopup="listbox" aria-expanded="false"><span class="px-trig-t px-ltr" id="pxL3Txt">&mdash;</span> <i class="fa-solid fa-chevron-down px-caret"></i></button>
+            </div>
+        </div>
+        <div class="px-onoff">
+            <span>{{ _('Turned on for the users') }}</span>
+            <label class="px-sw"><input type="checkbox" id="pxEditOn"><span class="px-sl"></span></label>
+        </div>
+        <details class="px-adv">
+            <summary>{{ _('Advanced parameters') }}</summary>
+            <p class="px-mh">{{ _('Leave this alone unless you know what each key does.') }} {{ _('This has to be sound JSON.') }}</p>
+            <textarea class="px-in px-ta" id="pxEditParams" dir="ltr" spellcheck="false"></textarea>
+        </details>
+        <div class="px-macts">
+            <button type="button" class="btn" onclick="pxEditClose()">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-green" id="pxEditSaveBtn" onclick="pxEditSave()">{{ _('Save') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="px-ov" id="pxResetOv" onclick="pxResetBack(event)">
+    <div class="px-mod" style="max-width: 460px;" role="dialog" aria-modal="true" aria-labelledby="pxResetTitle">
+        <h3 class="px-mt" id="pxResetTitle"><i class="fa-solid fa-rotate-left"></i> <span>{{ _('Bring back the default proxies') }}</span></h3>
+        <p class="px-mh">{{ _('This puts back every proxy the panel ships with, for the ones that were deleted or renamed. What you turned on or off stays as it is.') }}</p>
+        <div class="px-macts">
+            <button type="button" class="btn" onclick="pxResetClose()">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-primary" id="pxResetGoBtn" onclick="pxResetGo()">{{ _('Bring back') }}</button>
+        </div>
+    </div>
+</div>
+
+<noscript><style>.px-fallback { display: flex; margin: 8px 0 0; } .px-body { grid-template-rows: 1fr !important; opacity: 1 !important; }</style></noscript>
+
+<script>
+    (function () {
+        'use strict';
+
+        var PX = {
+            url: {{ ws_save_url | tojson }},
+            reset: {{ ws_reset_url | tojson }},
+            one: {{ ws_proxy_url | tojson }},
+            now: 0,
+            row: null,
+            mode: 'all',
+            hotG: {},
+            hotP: {},
+            busy: false
+        };
+        var TXT = {{ {
+            'saved': _('config.validation-success-no-reset'),
+            'nothing': _('Nothing has changed yet.'),
+            'saving': _('Saving...'),
+            'failed': _('The change could not be saved.'),
+            'waiting': _('@N@ changes are waiting'),
+            'onOf': _('@DONE@ of @ALL@ on'),
+            'nOn': _('@N@ on'),
+            'reset': _('Reset Proxies'),
+            'left': _('Nothing was left to save.'),
+            'reading': _('Reading the proxy...'),
+            'editSaved': _('The proxy was saved.'),
+            'editFail': _('The proxy could not be saved.'),
+            'gone': _('This proxy was not found any more. Refresh the page.'),
+            'noName': _('A name cannot be left empty.'),
+            'badJson': _('This has to be sound JSON.'),
+            'save': _('Save'),
+            'bring': _('Bring back'),
+            'layer': _('Layer'),
+            'transport': _('Transport'),
+            'proto': _('Protocol'),
+            'family': _('Family'),
+            'allOn': _('Every proxy is on now.'),
+            'allOff': _('Every proxy is off now.')
+        } | tojson }};
+
+        function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+        function boxes(kind) { return all('#pxFormG input[data-kind], #pxFormD input[data-kind]').filter(function (b) { return !kind || b.getAttribute('data-kind') === kind; }); }
+        function say(msg, kind, ms, extra) { if (window.wsToast && msg) { return window.wsToast(msg, kind || 'info', ms === undefined ? 3200 : ms, extra || {}); } return null; }
+
+        {# The message that has to wait, because a change only reaches the configs once the button is pressed. #}
+        function stick(ask) {
+            if (!ask || !ask.url) return;
+            say(ask.text || '', 'warning', 0, {
+                sticky: true,
+                action: { url: ask.url, label: ask.label || '', busy: ask.busy || '', method: 'post' }
+            });
+        }
+
+        {# watashi v12.2.120: the bar stays over the content, never under the sidebar. #}
+        var pxSide = document.querySelector('.sidebar');
+        function placeBar() {
+            var bar = document.getElementById('pxBar');
+            if (!bar) return;
+            var w = window.innerWidth || 0;
+            if (!pxSide) { bar.style.left = '0px'; bar.style.right = '0px'; return; }
+            var r = pxSide.getBoundingClientRect();
+            var mid = w / 2;
+            if (!r.width || r.width >= w - 4) { bar.style.left = '0px'; bar.style.right = '0px'; return; }
+            if (r.left < mid) {
+                bar.style.left = Math.max(0, Math.min(r.right, mid)) + 'px';
+                bar.style.right = '0px';
+            } else {
+                bar.style.left = '0px';
+                bar.style.right = Math.max(0, Math.min(w - r.left, mid)) + 'px';
+            }
+        }
+        placeBar();
+        window.addEventListener('resize', placeBar);
+        window.addEventListener('load', placeBar);
+        document.addEventListener('click', function () { setTimeout(placeBar, 480); });
+        if (pxSide) {
+            pxSide.addEventListener('transitionend', placeBar);
+            try {
+                if (window.ResizeObserver) { new ResizeObserver(placeBar).observe(pxSide); }
+                if (window.MutationObserver) {
+                    new MutationObserver(placeBar).observe(pxSide, { attributes: true, attributeFilter: ['class', 'style'] });
+                }
+            } catch (e) { }
+        }
+
+        function rowOf(box) { return box.closest ? box.closest('.px-row') : null; }
+
+        function fits(row) {
+            var word = (document.getElementById('pxFind').value || '').trim().toLowerCase();
+            if (word && (row.getAttribute('data-find') || '').indexOf(word) < 0) return false;
+            if (PX.mode === 'on' && !row.classList.contains('px-on')) return false;
+            if (PX.mode === 'off' && row.classList.contains('px-on')) return false;
+            return true;
+        }
+
+        {# One painter for everything: what is shown, what every counter says, and whether saving is possible. #}
+        function paint() {
+            var seen = 0;
+            all('.px-row').forEach(function (row) {
+                var ok = fits(row);
+                row.classList.toggle('px-gone', !ok);
+                if (ok) seen += 1;
+            });
+
+            all('[data-sub]').forEach(function (sub) {
+                var grid = sub.nextElementSibling;
+                var rows = grid ? all('.px-row', grid) : [];
+                var live = rows.filter(function (r) { return !r.classList.contains('px-gone'); });
+                var on = rows.filter(function (r) { return r.classList.contains('px-on'); }).length;
+                var tag = sub.querySelector('[data-subnum]');
+                if (tag) tag.textContent = TXT.onOf.replace('@DONE@', on).replace('@ALL@', rows.length);
+                sub.style.display = live.length ? '' : 'none';
+                if (grid) grid.style.display = live.length ? '' : 'none';
+            });
+
+            all('[data-sec]').forEach(function (sec) {
+                var rows = all('.px-row', sec);
+                var live = rows.filter(function (r) { return !r.classList.contains('px-gone'); });
+                var on = rows.filter(function (r) { return r.classList.contains('px-on'); }).length;
+                var tag = sec.querySelector('[data-num]');
+                if (tag) tag.textContent = TXT.onOf.replace('@DONE@', on).replace('@ALL@', rows.length);
+                sec.classList.toggle('px-gone', live.length === 0);
+            });
+
+            var empty = document.getElementById('pxEmpty');
+            if (empty) empty.style.display = seen ? 'none' : 'block';
+
+            var gOn = boxes('g').filter(function (b) { return b.checked; }).length;
+            var pAll = boxes('p');
+            var pOn = pAll.filter(function (b) { return b.checked; }).length;
+            var waiting = Object.keys(PX.hotG).length + Object.keys(PX.hotP).length;
+
+            var n1 = document.getElementById('pxSwOn'); if (n1) n1.textContent = gOn;
+            var n2 = document.getElementById('pxPxOn'); if (n2) n2.textContent = pOn;
+            var n3 = document.getElementById('pxWait'); if (n3) n3.textContent = waiting;
+
+            var pill = document.getElementById('pxPill');
+            if (pill) {
+                pill.classList.remove('px-pill-on', 'px-pill-off', 'px-pill-mix');
+                if (pOn === 0) { pill.classList.add('px-pill-off'); pill.textContent = TXT.nOn.replace('@N@', 0); }
+                else if (pOn === pAll.length) { pill.classList.add('px-pill-on'); pill.textContent = TXT.nOn.replace('@N@', pOn); }
+                else { pill.classList.add('px-pill-mix'); pill.textContent = TXT.onOf.replace('@DONE@', pOn).replace('@ALL@', pAll.length); }
+            }
+
+            var master = document.getElementById('pxMaster');
+            if (master) {
+                master.checked = pAll.length > 0 && pOn === pAll.length;
+                master.indeterminate = pOn > 0 && pOn < pAll.length;
+            }
+
+            var btn = document.getElementById('pxSaveBtn');
+            if (btn) {
+                btn.disabled = PX.busy || waiting === 0;
+                btn.title = waiting ? TXT.waiting.replace('@N@', waiting) : TXT.nothing;
+            }
+
+            {# watashi v12.2.120: the bar itself only appears while a change waits. #}
+            var bar = document.getElementById('pxBar');
+            var barTx = document.getElementById('pxBarTx');
+            if (barTx) { barTx.textContent = waiting ? TXT.waiting.replace('@N@', waiting) : ''; }
+            if (bar) { bar.classList.toggle('st-show', waiting > 0); }
+            placeBar();
+        }
+
+        {# Remembers only what really moved away from what the server holds. #}
+        function touch(box) {
+            var was = box.getAttribute('data-was') === '1';
+            var key = box.getAttribute('data-key');
+            var bag = box.getAttribute('data-kind') === 'p' ? PX.hotP : PX.hotG;
+            var row = rowOf(box);
+            if (row) {
+                row.classList.toggle('px-on', box.checked);
+                row.classList.toggle('px-edit', box.checked !== was);
+            }
+            if (box.checked === was) { delete bag[key]; } else { bag[key] = box.checked; }
+            paint();
+        }
+
+        {# watashi v12.2.121: the same undo the settings page offers: every box
+           goes back to what the server holds, and nothing is written. #}
+        function undoAll() {
+            var moved = 0;
+            boxes().forEach(function (b) {
+                var was = b.getAttribute('data-was') === '1';
+                if (b.checked === was) return;
+                b.checked = was;
+                touch(b);
+                moved += 1;
+            });
+            if (!moved) { say(TXT.nothing, 'info'); }
+        }
+
+        function save() {
+            var waiting = Object.keys(PX.hotG).length + Object.keys(PX.hotP).length;
+            if (!waiting) { say(TXT.nothing, 'info'); return; }
+            if (PX.busy) return;
+            if (!PX.url) { document.getElementById('pxFormG').submit(); return; }
+            PX.busy = true;
+            paint();
+            say(TXT.saving, 'info', 1600);
+            window.fetch(PX.url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ globals: PX.hotG, proxies: PX.hotP })
+            }).then(function (answer) {
+                return answer.json().then(function (data) {
+                    return { code: answer.status, data: data || {} };
+                }).catch(function () { return { code: answer.status, data: {} }; });
+            }).then(function (out) {
+                PX.busy = false;
+                if (!out.data.ok) {
+                    say(out.data.msg || TXT.failed, 'error', 5000);
+                    paint();
+                    return;
+                }
+                boxes().forEach(function (b) {
+                    b.setAttribute('data-was', b.checked ? '1' : '0');
+                    var row = rowOf(b);
+                    if (row) row.classList.remove('px-edit');
+                });
+                PX.hotG = {};
+                PX.hotP = {};
+                say(out.data.saved ? TXT.saved : (out.data.msg || TXT.left), 'success');
+                paint();
+                if (out.data.apply) { window.setTimeout(function () { stick(out.data.apply); }, 900); }
+            }).catch(function () {
+                PX.busy = false;
+                say(TXT.failed, 'error', 5000);
+                paint();
+            });
+        }
+
+        {# Only the rows the admin can actually see are moved, so a search narrows the reach of these buttons. #}
+        {# These two touch the protocol switches only: the proxies below answer to their own big switch. #}
+        function bulk(on) {
+            var moved = 0;
+            boxes('g').forEach(function (b) {
+                var row = rowOf(b);
+                if (row && row.classList.contains('px-gone')) return;
+                if (b.checked === on) return;
+                b.checked = on;
+                touch(b);
+                moved += 1;
+            });
+            if (!moved) { say(TXT.nothing, 'info'); }
+        }
+
+        {# The big switch decides for itself: are they all on, then every one of them goes off, otherwise every one goes on. #}
+        function master(box) {
+            var list = boxes('p').filter(function (b) {
+                var row = rowOf(b);
+                return !(row && row.classList.contains('px-gone'));
+            });
+            if (!list.length) {
+                say(TXT.nothing, 'info');
+                if (box) box.checked = false;
+                return;
+            }
+            var everyOn = list.every(function (b) { return b.checked; });
+            var wants = !everyOn;
+            list.forEach(function (b) {
+                if (b.checked === wants) return;
+                b.checked = wants;
+                touch(b);
+            });
+            if (box) box.checked = wants;
+            say(wants ? TXT.allOn : TXT.allOff, 'info', 2200);
+        }
+
+        function ask(title, text) {
+            if (window.wsConfirm) {
+                return window.wsConfirm({ title: title, text: text, message: text, body: text, danger: true });
+            }
+            return Promise.resolve(window.confirm(title));
+        }
+
+        window.pxTouch = touch;
+        window.pxSave = save;
+        window.pxUndoAll = undoAll;
+        window.pxBulk = bulk;
+        window.pxMaster = master;
+        window.pxPaint = paint;
+        window.pxSec = function (head) { var sec = head.parentElement; if (sec) sec.classList.toggle('px-open'); };
+        window.pxFold = function (open) { all('[data-sec]').forEach(function (s) { s.classList.toggle('px-open', !!open); }); };
+        window.pxMode = function (chip) {
+            all('.px-chip[data-mode]').forEach(function (c) { c.classList.remove('px-pick'); });
+            chip.classList.add('px-pick');
+            PX.mode = chip.getAttribute('data-mode') || 'all';
+            paint();
+        };
+        {# A single proxy is edited in a popup right here, so the crowded older page is not needed. #}
+        function ovShow(id, on) {
+            var ov = document.getElementById(id);
+            if (!ov) return;
+            ov.classList.toggle('px-show', !!on);
+            document.body.style.overflow = on ? 'hidden' : '';
+        }
+
+        function chip(label, value) {
+            if (!value) return null;
+            var box = document.createElement('span');
+            box.className = 'px-tag px-ltr';
+            box.textContent = label + ': ' + value;
+            return box;
+        }
+
+        {# Our own menu: it measures the room above and below before it decides which way to open. #}
+        var PICK = { open: null, levels: [] };
+        function pickPop(box) { return box ? document.getElementById(box.getAttribute('data-pop')) : null; }
+        function pickClose() {
+            var box = PICK.open;
+            if (!box) return;
+            var pop = pickPop(box);
+            box.classList.remove('px-open');
+            var trig = box.querySelector('.px-trig');
+            if (trig) trig.setAttribute('aria-expanded', 'false');
+            if (pop) pop.classList.remove('px-show');
+            PICK.open = null;
+        }
+        function pickPlace(box, pop) {
+            var trig = box.querySelector('.px-trig');
+            if (!trig) return;
+            pop.classList.remove('px-up');
+            pop.style.maxHeight = '';
+            var seat = trig.getBoundingClientRect();
+            var wide = Math.max(seat.width, box.classList.contains('px-tools') ? 250 : 0);
+            pop.style.minWidth = wide + 'px';
+            var tall = pop.offsetHeight;
+            var below = window.innerHeight - seat.bottom - 14;
+            var above = seat.top - 14;
+            var up = tall > below && above > below;
+            var room = Math.max(120, up ? above : below);
+            if (tall > room) { pop.style.maxHeight = room + 'px'; tall = room; }
+            if (up) pop.classList.add('px-up');
+            pop.style.top = (up ? seat.top - tall - 8 : seat.bottom + 8) + 'px';
+            var side = seat.left;
+            if (wide > seat.width) {
+                var rtl = window.getComputedStyle(trig).direction === 'rtl';
+                side = rtl ? seat.right - wide : seat.left;
+            }
+            pop.style.left = Math.max(8, Math.min(side, window.innerWidth - wide - 8)) + 'px';
+        }
+        function pickOpen(box) {
+            if (!box) return;
+            if (PICK.open === box) { pickClose(); return; }
+            pickClose();
+            var pop = pickPop(box);
+            if (!pop) return;
+            pickPlace(box, pop);
+            box.classList.add('px-open');
+            var trig = box.querySelector('.px-trig');
+            if (trig) trig.setAttribute('aria-expanded', 'true');
+            pop.classList.add('px-show');
+            PICK.open = box;
+            var opts = Array.prototype.slice.call(pop.querySelectorAll('.px-opt'));
+            opts.forEach(function (one) { one.classList.remove('px-hot'); });
+            var first = pop.querySelector('.px-opt.px-taken') || opts[0];
+            if (first) {
+                first.classList.add('px-hot');
+                if (first.scrollIntoView) first.scrollIntoView({ block: 'nearest' });
+            }
+        }
+        window.pxPick = function (el) { pickOpen(el.closest('.px-pickr')); };
+        window.pxTool = function (what) {
+            pickClose();
+            if (what === 'on') bulk(true);
+            else if (what === 'off') bulk(false);
+            else if (what === 'reset' && window.pxReset) window.pxReset();
+        };
+        {# The list of security layers, drawn by us, with the select underneath kept in step. #}
+        function l3Draw(items, now) {
+            var pop = document.getElementById('pxL3Pop');
+            var says = document.getElementById('pxL3Txt');
+            var pick = document.getElementById('pxEditL3');
+            var list = (items || []).slice();
+            if (now && list.indexOf(now) < 0) list.unshift(now);
+            PICK.levels = list;
+            var taken = now || list[0] || '';
+            if (pick) pick.value = taken;
+            if (says) says.textContent = taken || '\u2014';
+            if (!pop) return;
+            pop.innerHTML = '';
+            list.forEach(function (lv) {
+                var one = document.createElement('div');
+                one.className = 'px-opt px-ltr' + (lv === taken ? ' px-taken' : '');
+                one.setAttribute('role', 'option');
+                var word = document.createElement('span');
+                word.className = 'px-opt-txt';
+                word.textContent = lv;
+                one.appendChild(word);
+                if (lv === taken) {
+                    var tick = document.createElement('i');
+                    tick.className = 'fa-solid fa-check';
+                    one.appendChild(tick);
+                }
+                one.onclick = function () { pickClose(); l3Draw(PICK.levels, lv); };
+                pop.appendChild(one);
+            });
+        }
+        document.addEventListener('click', function (ev) {
+            if (!PICK.open) return;
+            var pop = pickPop(PICK.open);
+            if (PICK.open.contains(ev.target)) return;
+            if (pop && pop.contains(ev.target)) return;
+            pickClose();
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (!PICK.open) return;
+            var pop = pickPop(PICK.open);
+            if (!pop) return;
+            var opts = Array.prototype.slice.call(pop.querySelectorAll('.px-opt'));
+            if (!opts.length) return;
+            var at = -1;
+            opts.forEach(function (one, i) { if (one.classList.contains('px-hot')) at = i; });
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                var to = ev.key === 'ArrowDown' ? at + 1 : at - 1;
+                if (to < 0) to = opts.length - 1;
+                if (to >= opts.length) to = 0;
+                opts.forEach(function (one) { one.classList.remove('px-hot'); });
+                opts[to].classList.add('px-hot');
+                if (opts[to].scrollIntoView) opts[to].scrollIntoView({ block: 'nearest' });
+            } else if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                if (at >= 0) opts[at].click();
+            }
+        });
+        window.addEventListener('resize', pickClose);
+        document.addEventListener('scroll', function (ev) {
+            if (!PICK.open) return;
+            var pop = pickPop(PICK.open);
+            if (pop && ev.target && pop.contains && ev.target.nodeType === 1 && pop.contains(ev.target)) return;
+            pickClose();
+        }, true);
+
+        function editFill(data, levels) {
+            var name = document.getElementById('pxEditName');
+            var pick = document.getElementById('pxEditL3');
+            var on = document.getElementById('pxEditOn');
+            var par = document.getElementById('pxEditParams');
+            var chips = document.getElementById('pxEditChips');
+            if (name) name.value = data.name || '';
+            if (on) on.checked = !!data.enable;
+            if (par) par.value = data.params || '';
+            if (pick) {
+                pick.innerHTML = '';
+                (levels || []).forEach(function (lv) {
+                    var opt = document.createElement('option');
+                    opt.value = lv;
+                    opt.textContent = lv;
+                    if (lv === data.l3) opt.selected = true;
+                    pick.appendChild(opt);
+                });
+            }
+            pickClose();
+            l3Draw(levels || [], data.l3 || '');
+            if (chips) {
+                chips.innerHTML = '';
+                [[TXT.proto, data.proto], [TXT.transport, data.transport], [TXT.family, data.cdn]].forEach(function (pair) {
+                    var one = chip(pair[0], pair[1]);
+                    if (one) chips.appendChild(one);
+                });
+            }
+        }
+
+        function editAsk(body) {
+            return fetch(PX.one, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function (res) { return res.json().catch(function () { return null; }); });
+        }
+
+        window.pxEdit = function (btn) {
+            var id = btn ? btn.getAttribute('data-id') : '';
+            if (!id || !PX.one) return;
+            PX.now = id;
+            PX.row = btn.closest ? btn.closest('.px-row') : null;
+            say(TXT.reading, 'info', 1200);
+            editAsk({ id: id, read: true }).then(function (data) {
+                if (!data || !data.ok) { say((data && data.msg) || TXT.gone, 'error'); return; }
+                editFill(data.proxy || {}, data.levels || []);
+                ovShow('pxEditOv', true);
+                var name = document.getElementById('pxEditName');
+                if (name) setTimeout(function () { name.focus(); }, 60);
+            }).catch(function () { say(TXT.editFail, 'error'); });
+        };
+
+        window.pxEditClose = function () { ovShow('pxEditOv', false); };
+        window.pxEditBack = function (ev) { if (ev && ev.target && ev.target.id === 'pxEditOv') ovShow('pxEditOv', false); };
+
+        window.pxEditSave = function () {
+            var btn = document.getElementById('pxEditSaveBtn');
+            var name = document.getElementById('pxEditName');
+            var pick = document.getElementById('pxEditL3');
+            var on = document.getElementById('pxEditOn');
+            var par = document.getElementById('pxEditParams');
+            if (!PX.now || !PX.one) return;
+            {# watashi v12.2.120: an empty name is allowed, so nothing is refused here. #}
+            var title = name ? name.value.replace(/[\t\r\n]/g, ' ') : '';
+            var text = par ? par.value.trim() : '';
+            if (text) {
+                try { JSON.parse(text); } catch (err) { say(TXT.badJson, 'error'); if (par) par.focus(); return; }
+            }
+            if (btn) { btn.disabled = true; btn.textContent = TXT.saving; }
+            editAsk({ id: PX.now, name: title, enable: on ? on.checked : false, l3: pick ? pick.value : '', params: text }).then(function (data) {
+                if (btn) { btn.disabled = false; btn.textContent = TXT.save; }
+                if (!data || !data.ok) { say((data && data.msg) || TXT.editFail, 'error'); return; }
+                var fresh = data.proxy || {};
+                if (PX.row) {
+                    var label = PX.row.querySelector('.px-nm');
+                    if (label) {
+                        label.textContent = fresh.name || title;
+                        label.setAttribute('title', fresh.name || title);
+                    }
+                    var box = PX.row.querySelector('input[data-kind="p"]');
+                    if (box && !PX.hotP[box.getAttribute('data-key')]) {
+                        box.checked = !!fresh.enable;
+                        box.setAttribute('data-was', fresh.enable ? '1' : '0');
+                    }
+                    var tags = PX.row.querySelector('.px-tags');
+                    if (tags) {
+                        tags.innerHTML = '';
+                        var two = [chip(TXT.layer, fresh.l3), chip(TXT.transport, fresh.transport)];
+                        two.forEach(function (one) { if (one) tags.appendChild(one); });
+                    }
+                }
+                paint();
+                ovShow('pxEditOv', false);
+                say(data.msg || TXT.editSaved, data.saved ? 'success' : 'info');
+                stick(data.apply);
+            }).catch(function () {
+                if (btn) { btn.disabled = false; btn.textContent = TXT.save; }
+                say(TXT.editFail, 'error');
+            });
+        };
+
+        {# Bringing the shipped proxies back writes only what is missing, so pressing it twice is harmless. #}
+        window.pxReset = function () { if (PX.reset) ovShow('pxResetOv', true); };
+        window.pxResetClose = function () { ovShow('pxResetOv', false); };
+        window.pxResetBack = function (ev) { if (ev && ev.target && ev.target.id === 'pxResetOv') ovShow('pxResetOv', false); };
+
+        window.pxResetGo = function () {
+            var btn = document.getElementById('pxResetGoBtn');
+            if (!PX.reset) return;
+            if (btn) { btn.disabled = true; btn.textContent = TXT.saving; }
+            fetch(PX.reset, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+            }).then(function (res) { return res.json().catch(function () { return null; }); }).then(function (data) {
+                if (btn) { btn.disabled = false; btn.textContent = TXT.bring; }
+                ovShow('pxResetOv', false);
+                if (!data || !data.ok) { say((data && data.msg) || TXT.failed, 'error'); return; }
+                say(data.msg || '', data.added ? 'success' : 'info');
+                stick(data.apply);
+            }).catch(function () {
+                if (btn) { btn.disabled = false; btn.textContent = TXT.bring; }
+                say(TXT.failed, 'error');
+            });
+        };
+
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Escape') return;
+            if (PICK.open) { pickClose(); return; }
+            ovShow('pxEditOv', false);
+            ovShow('pxResetOv', false);
+        });
+
+        window.addEventListener('beforeunload', function (ev) {
+            if (Object.keys(PX.hotG).length + Object.keys(PX.hotP).length === 0) return;
+            ev.preventDefault();
+            ev.returnValue = '';
+        });
+
+        document.addEventListener('keydown', function (ev) {
+            if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'S')) { ev.preventDefault(); save(); }
+        });
+
+        {# Whatever the page nests them in, the lists end up on the body: nothing can clip them there. #}
+        all('.px-pop').forEach(function (pop) {
+            if (pop.parentNode !== document.body) document.body.appendChild(pop);
+        });
+        paint();
+    })();
+</script>
+{% endblock %}

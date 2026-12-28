@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<!-- Watashi v12.2.36: the entrance of the panel, built in the Watashi theme -->
+<html lang="{{ lg_lang }}" dir="{{ lg_dir }}" data-theme="{{ lg_skin }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0f19" id="lg-tone">
+<title>{{ lg_title }}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpolygon%20points='50,6%2088,28%2088,72%2050,94%2012,72%2012,28'%20fill='none'%20stroke='%237c3aed'%20stroke-width='6'/%3E%3Cpolygon%20points='50,24%2072,37%2072,63%2050,76%2028,63%2028,37'%20fill='%230b1020'%20stroke='%237c3aed'%20stroke-width='5'/%3E%3Cpath%20d='M38%2044%20L44%2058%20L50%2049%20L56%2058%20L62%2044'%20fill='none'%20stroke='%2322d3ee'%20stroke-width='8'%20stroke-linejoin='round'%20stroke-linecap='round'/%3E%3C/svg%3E">
+{# watashi v12.2.130cg: both of these came from a CDN, and the vazirmatn one asked
+   for a release tag that does not exist (33.003 instead of 33.0.3), so it had been
+   404ing all along. Both are served by the panel now. #}
+<link href="{{ url_for("static", filename="css/font-awesome.css") }}" rel="stylesheet">
+<link href="{{ url_for("static", filename="css/vazirmatn.css") }}" rel="stylesheet">
+{# watashi v12.3.43dev: the pointer, the scrollbars and the motion the admin picked on the
+   Personalization page. Nobody is signed in here yet, so the copy the last panel visit left
+   in this browser is read before the first paint. #}
+{# watashi v12.3.44dev: the colour palette of the last panel visit, from the same copy #}
+<link href="{{ ws_asset('css/watashi-palettes.css') }}" rel="stylesheet">
+<link href="{{ ws_asset('css/watashi-ui.css') }}" rel="stylesheet">
+<script>
+(function () {
+	var h = document.documentElement, p = {};
+	try { p = JSON.parse(localStorage.getItem('ws-ui') || '{}') || {}; } catch (e) { p = {}; }
+	var pick = function (v, list, d) { return list.indexOf(v) >= 0 ? v : d; };
+	h.setAttribute('data-cursor', pick(p.cursor, ['system', 'orbit', 'neon', 'dot', 'reticle', 'stardust'], 'system'));
+	h.setAttribute('data-sb', pick(p.scrollbar, ['auto', 'always', 'classic'], 'auto'));
+	h.setAttribute('data-motion', pick(p.motion, ['system', 'full', 'calm'], 'system'));
+	// watashi v12.3.44dev: the palette (violet, the old look, when none was kept)
+	var pal = pick(p.palette, ['violet', 'neon', 'mint', 'aqua', 'rose', 'sunset', 'gold', 'graphite'], 'violet');
+	if (pal !== 'violet') { h.setAttribute('data-palette', pal); }
+})();
+</script>
+<script src="{{ ws_asset('js/watashi-ui.js') }}" defer></script>
+<style>
+:root {
+	--bg-body: #0b0f19;
+	--bg-card: #151a2a;
+	--bg-card-hover: #1a2035;
+	--bg-detail: #0f131f;
+	--bg-modal: #1a2035;
+	--text-main: #ffffff;
+	--text-muted: #8b92a5;
+	--border-color: rgba(255, 255, 255, 0.08);
+	--switch-bg: #2d3748;
+	--card-shadow: none;
+	--primary-purple: rgb(var(--ws-a-600));{# watashi v12.3.44dev: palette colour #}
+	--primary-blue: #3b82f6;
+	--primary-green: #10b981;
+	--primary-orange: #f59e0b;
+	--primary-red: #ef4444;
+	--glass-bg: rgba(21, 26, 42, 0.6);
+	--glass-border: rgba(255, 255, 255, 0.1);
+}
+
+/* watashi v12.2.130bs: same light palette as the panel - the card has to
+   stay a visible step away from the page behind it. */
+[data-theme="light"] {
+	--bg-body: #e6eaf0;
+	--bg-card: #ffffff;
+	--bg-card-hover: #f4f6f9;
+	--bg-detail: #f4f6f9;
+	--bg-modal: #ffffff;
+	--text-main: #0f172a;
+	--text-muted: #55606f;
+	--border-color: rgba(15, 23, 42, 0.16);
+	--switch-bg: #cbd5e1;
+	--card-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 8px 20px -10px rgba(15, 23, 42, 0.18);
+	--glass-bg: rgba(255, 255, 255, 0.65);
+	--glass-border: rgba(0, 0, 0, 0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; outline: none; }
+::selection { background-color: rgb(var(--ws-a-600) / 0.4); color: #fff; }{# watashi v12.3.44dev: palette colour #}
+
+body {
+	background-color: var(--bg-body);
+	color: var(--text-main);
+	min-height: 100vh;
+	overflow-x: hidden;
+	overflow-y: auto;
+	position: relative;
+	transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+.np-mono { font-family: 'Courier New', monospace; direction: ltr; unicode-bidi: plaintext; }
+b, small, strong, div, span, h1, h2, h3, p, td, th { unicode-bidi: plaintext; }
+
+/* --- Animated Gradient Background --- */
+.gradient-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.gradient-bg::before {
+	content: '';
+	position: absolute;
+	width: 150%; height: 150%;
+	inset-block-start: -25%; inset-inline-start: -25%;
+	background: radial-gradient(ellipse at 20% 50%, rgb(var(--ws-a-600) / 0.12) 0%, transparent 50%),{# watashi v12.3.44dev: palette colour #}
+		radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.10) 0%, transparent 50%),
+		radial-gradient(ellipse at 50% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
+	animation: gradientShift 24s ease-in-out infinite alternate;
+}
+[data-theme="light"] .gradient-bg::before {
+	background: radial-gradient(ellipse at 20% 50%, rgb(var(--ws-a-600) / 0.06) 0%, transparent 50%),{# watashi v12.3.44dev: palette colour #}
+		radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
+		radial-gradient(ellipse at 50% 80%, rgba(16, 185, 129, 0.03) 0%, transparent 50%);
+}
+@keyframes gradientShift {
+	0% { transform: translate(0, 0) rotate(0deg); }
+	33% { transform: translate(5%, -3%) rotate(2deg); }
+	66% { transform: translate(-3%, 5%) rotate(-1deg); }
+	100% { transform: translate(2%, 2%) rotate(1deg); }
+}
+
+/* --- Animations --- */
+@keyframes slideUpFade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+@keyframes ringPulse { 0% { filter: drop-shadow(0 0 4px rgb(var(--ws-a-600) / 0.3)); } 50% { filter: drop-shadow(0 0 12px rgb(var(--ws-a-600) / 0.5)); } 100% { filter: drop-shadow(0 0 4px rgb(var(--ws-a-600) / 0.3)); } }{# watashi v12.3.44dev: palette colour #}
+@keyframes checkPop { 0% { transform: scale(0); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+@keyframes floatY { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+@keyframes barGrow { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+@keyframes sheen { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+
+.animated-item { opacity: 0; animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; } .delay-5 { animation-delay: 0.5s; } .delay-6 { animation-delay: 0.6s; }
+
+/* Watashi living icon: GLITCH CORE */
+.alive-icon { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.alive-icon .gl { width: 100%; height: 100%; display: block; overflow: visible; }
+.alive-icon .gl-hex { fill: none; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
+.alive-icon .gl-hex.out { stroke: var(--primary-purple); stroke-width: 3.5; stroke-dasharray: 30 22; opacity: 0.9; animation: glTurn 9s linear infinite; }
+.alive-icon .gl-hex.mid { stroke: rgb(var(--ws-b-400)); stroke-width: 2.5; stroke-dasharray: 9 15; opacity: 0.75; animation: glTurnBack 6s linear infinite; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-core { fill: #0b1020; stroke: var(--primary-purple); stroke-width: 2.5; animation: glBreath 3.2s ease-in-out infinite; }
+.alive-icon .gl-w path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+.alive-icon .gl-w .c { stroke: rgb(var(--ws-b-400)); opacity: 0.85; mix-blend-mode: screen; animation: glShiftA 5s infinite; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-w .m { stroke: #f472b6; opacity: 0.85; mix-blend-mode: screen; animation: glShiftB 5s infinite; }
+.alive-icon .gl-w .w { stroke: #ffffff; animation: glFlick 5s infinite; }
+.alive-icon .gl-bar { fill: rgb(var(--ws-b-400)); opacity: 0; transform-box: fill-box; transform-origin: center; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-bar.b1 { animation: glBar 5s infinite; }
+.alive-icon .gl-bar.b2 { fill: #f472b6; animation: glBar 5s infinite 0.12s; }
+@keyframes glTurn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes glTurnBack { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes glBreath { 0%, 100% { filter: drop-shadow(0 0 1px var(--primary-purple)); } 50% { filter: drop-shadow(0 0 5px var(--primary-purple)); } }
+@keyframes glShiftA { 0%, 76%, 91%, 100% { transform: translate(0, 0); } 78% { transform: translate(-3px, 1.5px); } 82% { transform: translate(2px, -1.5px); } 86% { transform: translate(-1.5px, 0); } 89% { transform: translate(1px, 0.5px); } }
+@keyframes glShiftB { 0%, 76%, 91%, 100% { transform: translate(0, 0); } 78% { transform: translate(3px, -1.5px); } 82% { transform: translate(-2px, 1.5px); } 86% { transform: translate(1.5px, 0); } 89% { transform: translate(-1px, -0.5px); } }
+@keyframes glFlick { 0%, 76%, 100% { opacity: 1; } 78% { opacity: 0.35; } 80% { opacity: 1; } 84% { opacity: 0.6; } 87% { opacity: 1; } 89% { opacity: 0.8; } }
+@keyframes glBar { 0%, 74%, 90%, 100% { opacity: 0; } 77% { opacity: 0.9; transform: translateY(-7px); } 81% { opacity: 0.25; transform: translateY(5px); } 85% { opacity: 0.75; transform: translateY(-2px); } 88% { opacity: 0; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .alive-icon .gl-hex.out, .alive-icon .gl-hex.mid, .alive-icon .gl-core, .alive-icon .gl-w path, .alive-icon .gl-bar { animation: none; } .alive-icon .gl-bar { opacity: 0; } }
+/* --- Toasts --- */
+.np-toasts { position: fixed; inset-block-end: 22px; inset-inline-end: 22px; z-index: 7000; display: flex; flex-direction: column; gap: 10px; }
+.np-toast {
+	display: flex; align-items: center; gap: 10px;
+	padding: 12px 16px; border-radius: 12px;
+	background: var(--bg-modal); border: 1px solid var(--border-color);
+	color: var(--text-main); font-size: 13px;
+	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+	animation: slideUpFade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+	max-width: 320px;
+}
+.np-toast i { color: var(--primary-green); }
+.np-toast.bad i { color: var(--primary-red); }
+
+/* --- Watashi entrance: the door of the panel --- */
+html { height: 100%; }
+body {
+	min-height: 100%;
+	display: flex; align-items: center; justify-content: center;
+	padding: 58px 20px 40px;
+}
+.lg-stage { position: relative; z-index: 2; width: 100%; max-width: 432px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+/* the perspective floor, so the visitor feels a room ahead */
+.lg-floor {
+	position: fixed; inset-block-end: -2vh; inset-inline: -30%; height: 48vh; z-index: 0;
+	pointer-events: none;
+	background-image:
+		linear-gradient(to right, rgb(var(--ws-a-600) / 0.22) 1px, transparent 1px),{# watashi v12.3.44dev: palette colour #}
+		linear-gradient(to top, rgba(59, 130, 246, 0.16) 1px, transparent 1px);
+	background-size: 48px 48px;
+	transform: perspective(430px) rotateX(64deg);
+	-webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 76%);
+	mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 76%);
+	animation: lgFloor 9s linear infinite;
+}
+@keyframes lgFloor { from { background-position: 0 0, 0 0; } to { background-position: 0 48px, 0 48px; } }
+[data-theme="light"] .lg-floor { opacity: 0.5; }
+
+/* a slow beam crossing the doorway */
+.lg-beam { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(112deg, transparent 42%, rgb(var(--ws-a-600) / 0.10) 50%, transparent 58%); background-size: 320% 320%; animation: lgBeam 16s ease-in-out infinite; }{# watashi v12.3.44dev: palette colour #}
+@keyframes lgBeam { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* the sign above the door */
+.lg-mark { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.lg-core { position: relative; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; }
+.lg-core .alive-icon { width: 88px; height: 88px; filter: drop-shadow(0 14px 34px rgb(var(--ws-a-600) / 0.42)); }{# watashi v12.3.44dev: palette colour #}
+.lg-core::before {
+	content: ''; position: absolute; inset: -13px; border-radius: 50%;
+	border: 1px solid rgb(var(--ws-a-600) / 0.28);{# watashi v12.3.44dev: palette colour #}
+	animation: lgHalo 4.5s ease-in-out infinite;
+}
+@keyframes lgHalo { 0%, 100% { transform: scale(0.94); opacity: 0.3; } 50% { transform: scale(1.06); opacity: 0.85; } }
+.lg-brand { direction: ltr; unicode-bidi: plaintext; font-size: 27px; font-weight: 800; letter-spacing: 0.4px; }
+.lg-brand .highlight { color: var(--primary-purple); }
+.lg-sign { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--text-muted); unicode-bidi: plaintext; }
+
+/* the gate itself */
+.lg-gate { position: relative; width: 100%; padding: 26px 24px 22px; border-radius: 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); box-shadow: 0 32px 70px rgba(0, 0, 0, 0.45); overflow: hidden; transition: border-color .35s ease, box-shadow .35s ease; }
+[data-theme="light"] .lg-gate { box-shadow: 0 24px 50px rgba(15, 23, 42, 0.12); }
+.lg-gate::before { content: ''; position: absolute; inset-block-start: 0; inset-inline: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--primary-purple), rgb(var(--ws-b-400)), transparent); animation: lgLine 6s ease-in-out infinite; }{# watashi v12.3.44dev: palette colour #}
+@keyframes lgLine { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.95; } }
+.lg-gate.bad { border-color: rgba(239, 68, 68, 0.55); animation: lgShake .45s cubic-bezier(.36, .07, .19, .97); }
+@keyframes lgShake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); } }
+.lg-gate.win { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.10), 0 32px 70px rgba(0, 0, 0, 0.45); }
+
+.lg-hi { font-size: 15px; font-weight: 700; margin-block-end: 5px; }
+.lg-lead { font-size: 12px; color: var(--text-muted); line-height: 1.9; margin-block-end: 20px; }
+
+.lg-row + .lg-row { margin-block-start: 16px; }
+.lg-lb { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 8px; font-size: 12px; color: var(--text-muted); }
+.lg-kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; border: 1px solid rgb(var(--ws-a-600) / 0.35); background: rgb(var(--ws-a-600) / 0.12); color: rgb(var(--ws-a-300)); transition: all .3s ease; }{# watashi v12.3.44dev: palette colour #}
+.lg-kind.uuid { border-color: rgb(var(--ws-b-400) / 0.4); background: rgb(var(--ws-b-400) / 0.12); color: rgb(var(--ws-b-300)); }
+.lg-kind.off { border-color: var(--border-color); background: transparent; color: var(--text-muted); }
+.lg-kind.pop { animation: lgPop .34s cubic-bezier(.16, 1, .3, 1); }
+@keyframes lgPop { from { transform: scale(.86); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+[data-theme="light"] .lg-kind { color: rgb(var(--ws-a-700)); }{# watashi v12.3.44dev: palette colour #}
+[data-theme="light"] .lg-kind.uuid { color: rgb(var(--ws-b-700)); }
+
+.lg-wrap { position: relative; display: flex; align-items: center; }
+.lg-in { width: 100%; padding-block: 13px; padding-inline: 42px 44px; border-radius: 14px; background: var(--bg-detail); border: 1px solid var(--border-color); color: var(--text-main); font-size: 14px; direction: ltr; text-align: start; transition: border-color .25s ease, box-shadow .25s ease, background .3s ease; }
+.lg-in::placeholder { color: var(--text-muted); opacity: .65; }
+.lg-in:focus { outline: none; border-color: var(--primary-purple); box-shadow: 0 0 0 4px rgb(var(--ws-a-600) / 0.14); }{# watashi v12.3.44dev: palette colour #}
+.lg-ic { position: absolute; inset-inline-start: 15px; font-size: 13px; color: var(--text-muted); pointer-events: none; transition: color .25s ease; }
+.lg-in:focus ~ .lg-ic { color: var(--primary-purple); }
+.lg-eye { position: absolute; inset-inline-end: 8px; width: 30px; height: 30px; border: none; background: transparent; color: var(--text-muted); border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .25s ease; }
+.lg-eye:hover { color: var(--primary-purple); background: rgb(var(--ws-a-600) / 0.10); }{# watashi v12.3.44dev: palette colour #}
+
+.lg-go { position: relative; overflow: hidden; width: 100%; margin-block-start: 22px; padding: 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g))); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: transform .22s ease, box-shadow .3s ease, opacity .25s ease; }{# watashi v12.3.44dev: palette colour #}
+.lg-go:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgb(var(--ws-a-600) / 0.38); }
+.lg-go::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent); transform: translateX(-140%); animation: sheen 4.5s ease-in-out infinite; }
+.lg-go[disabled] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.lg-go[disabled]::after { animation: none; opacity: 0; }
+.lg-go.busy { pointer-events: none; }
+.lg-go.busy i { animation: lgSpin .9s linear infinite; }
+@keyframes lgSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+html[dir="rtl"] .lg-go .lg-go-i { transform: scaleX(-1); }
+html[dir="rtl"] .lg-go.busy .lg-go-i { transform: none; }
+
+/* the door is closed for a while */
+.lg-lock { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-block-end: 18px; border-radius: 14px; font-size: 12.5px; line-height: 1.8; background: rgba(239, 68, 68, 0.10); border: 1px solid rgba(239, 68, 68, 0.34); color: var(--text-main); }
+.lg-lock i { color: var(--primary-red); }
+.lg-clock { direction: ltr; unicode-bidi: plaintext; font-family: 'Courier New', monospace; font-weight: 700; font-size: 14px; }
+
+/* a quiet word at the bottom of the gate */
+.lg-note { display: flex; gap: 9px; margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--border-color); font-size: 11.5px; line-height: 1.95; color: var(--text-muted); }
+.lg-note i { color: var(--primary-purple); margin-block-start: 4px; }
+
+/* tools in the corner */
+.lg-tools { position: fixed; inset-block-start: 18px; inset-inline-end: 18px; z-index: 60; display: flex; gap: 8px; }
+.lg-tool { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--text-main); background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; transition: all .28s ease; }
+.lg-tool:hover { color: var(--primary-purple); border-color: var(--primary-purple); transform: translateY(-2px); }
+
+/* the small brand line under the gate */
+.lg-foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.lg-foot strong { color: var(--text-main); font-weight: 700; }
+.lg-foot .highlight { color: var(--primary-purple); }
+.lg-foot .alive-icon { width: 20px; height: 20px; }
+.lg-foot .alive-icon .gl-hex.mid { display: none; }
+html[dir="rtl"] .lg-foot strong { order: 2; }
+html[dir="rtl"] .lg-foot .alive-icon { order: 3; }
+
+@media (max-width: 480px) {
+	body { padding: 44px 14px 28px; }
+	.lg-gate { padding: 22px 18px 18px; border-radius: 20px; }
+	.lg-brand { font-size: 23px; }
+	.lg-core { width: 78px; height: 78px; }
+	.lg-core .alive-icon { width: 72px; height: 72px; }
+	.lg-tools { inset-block-start: 12px; inset-inline-end: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.lg-floor, .lg-beam, .lg-gate::before, .lg-core::before, .lg-go::after, .lg-gate.bad { animation: none; }
+}
+
+/* watashi v12.3.43dev: the overlay scrollbars and the cursor that was drawn on every
+   frame are gone; watashi-ui.css and watashi-ui.js give this page what the admin picked. */
+</style>
+</head>
+<body>
+<div class="gradient-bg"></div>
+<div class="lg-floor"></div>
+<div class="lg-beam"></div>
+
+<div class="lg-tools">
+	<button type="button" class="lg-tool" id="lg-skin" title="{{ lg_words.skin }}" aria-label="{{ lg_words.skin }}"><i class="fa-regular fa-moon"></i></button>
+	<a class="lg-tool" href="{{ lg_lang_url }}" title="{{ lg_words.lang }}">{{ lg_lang_next|upper }}</a>
+</div>
+
+<div class="lg-stage">
+	<div class="lg-mark animated-item">
+		<div class="lg-core"><div class="alive-icon"><svg class="gl" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon class="gl-hex out" points="50,6 88,28 88,72 50,94 12,72 12,28"></polygon><polygon class="gl-hex mid" points="50,16 79,33 79,67 50,84 21,67 21,33"></polygon><polygon class="gl-core" points="50,24 72,37 72,63 50,76 28,63 28,37"></polygon><g class="gl-w"><path class="c" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="m" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="w" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path></g><rect class="gl-bar b1" x="30" y="42" width="40" height="3"></rect><rect class="gl-bar b2" x="30" y="57" width="40" height="3"></rect></svg></div></div>
+		<div class="lg-brand">{{ lg_brand_a }} <span class="highlight">{{ lg_brand_b }}</span></div>
+		<div class="lg-sign">{{ lg_sign }}</div>
+	</div>
+
+	<form class="lg-gate animated-item delay-2" id="lg-gate" method="POST" action="{{ lg_post_url }}" novalidate>
+		{{ form.csrf_token }}
+		<div class="lg-hi">{{ _('login.gate.title') }}</div>
+		<div class="lg-lead">{{ _('login.gate.lead') }}</div>
+		{% if lg_locked %}
+		<div class="lg-lock" id="lg-lock"><i class="fa-solid fa-lock"></i><span>{{ _('login.locked.note') }} <b class="lg-clock" id="lg-clock">--:--</b></span></div>
+		{% endif %}
+		<div class="lg-row">
+			<div class="lg-lb"><span>{{ _('login.identity.label') }}</span><span class="lg-kind off" id="lg-kind">{{ lg_words.waiting }}</span></div>
+			<div class="lg-wrap">
+				<input class="lg-in" id="lg-id" type="text" name="secret_textbox" value="{{ lg_identity }}" dir="ltr" maxlength="100" spellcheck="false" autocapitalize="off" autocomplete="username" placeholder="{{ lg_words.hintId }}">
+				<i class="fa-regular fa-id-badge lg-ic"></i>
+			</div>
+		</div>
+		<div class="lg-row">
+			<div class="lg-lb"><span>{{ _('login.password.label') }}</span></div>
+			<div class="lg-wrap">
+				<input class="lg-in" id="lg-pw" type="password" name="password_textbox" dir="ltr" maxlength="100" autocomplete="current-password" placeholder="{{ lg_words.hintPw }}">
+				<i class="fa-solid fa-key lg-ic"></i>
+				<button type="button" class="lg-eye" id="lg-eye" title="{{ lg_words.show }}" aria-label="{{ lg_words.show }}"><i class="fa-regular fa-eye"></i></button>
+			</div>
+		</div>
+		<button type="submit" class="lg-go" id="lg-go"{% if lg_locked %} disabled{% endif %}><i class="fa-solid fa-right-to-bracket lg-go-i"></i><span id="lg-go-tx">{{ _('login.button') }}</span></button>
+		<div class="lg-note"><i class="fa-solid fa-shield-halved"></i><span>{{ _('login.note.text') }}</span></div>
+	</form>
+
+	<div class="lg-foot animated-item delay-3"><div class="alive-icon"><svg class="gl" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon class="gl-hex out" points="50,6 88,28 88,72 50,94 12,72 12,28"></polygon><polygon class="gl-hex mid" points="50,16 79,33 79,67 50,84 21,67 21,33"></polygon><polygon class="gl-core" points="50,24 72,37 72,63 50,76 28,63 28,37"></polygon><g class="gl-w"><path class="c" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="m" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="w" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path></g><rect class="gl-bar b1" x="30" y="42" width="40" height="3"></rect><rect class="gl-bar b2" x="30" y="57" width="40" height="3"></rect></svg></div> <strong>Watashi <span class="highlight">Manager</span></strong></div>
+</div>
+
+<div class="np-toasts" id="np-toasts"></div>
+
+<script>
+function toast(words, bad) {
+	var host = document.getElementById('np-toasts');
+	if (!host) { return; }
+	var note = document.createElement('div');
+	note.className = 'np-toast' + (bad ? ' bad' : '');
+	var sign = document.createElement('i');
+	sign.className = bad ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+	var say = document.createElement('span');
+	say.textContent = words;
+	note.appendChild(sign);
+	note.appendChild(say);
+	host.appendChild(note);
+	setTimeout(function () {
+		note.style.opacity = '0';
+		note.style.transform = 'translateY(10px)';
+		note.style.transition = 'all .3s ease';
+		setTimeout(function () { if (note.parentNode) { note.parentNode.removeChild(note); } }, 320);
+	}, 2600);
+}
+
+var WORDS = {{ lg_words|tojson }};
+var LOCK_LEFT = {{ lg_wait }};
+var UUID_SHAPE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/* --- the tone of the door, kept under the very key the panel uses --- */
+function paintTone() {
+	var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+	var meta = document.getElementById('lg-tone');
+	var deep = '';// watashi v12.3.44dev: the dark of the palette
+	try { deep = getComputedStyle(document.documentElement).getPropertyValue('--bg-body').trim(); } catch (nothing) { deep = ''; }
+	if (meta) { meta.setAttribute('content', dark ? (deep || '#0b0f19') : '#eef2f6'); }
+	var sign = document.querySelector('#lg-skin i');
+	if (sign) { sign.className = dark ? 'fa-regular fa-sun' : 'fa-regular fa-moon'; }
+}
+(function () {
+	var saved = null;
+	try { saved = localStorage.getItem('theme'); } catch (nothing) { saved = null; }
+	if (saved === 'light' || saved === 'dark') { document.documentElement.setAttribute('data-theme', saved); }
+	paintTone();
+})();
+document.getElementById('lg-skin').addEventListener('click', function () {
+	var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+	var next = dark ? 'light' : 'dark';
+	document.documentElement.setAttribute('data-theme', next);
+	try { localStorage.setItem('theme', next); } catch (nothing) { }
+	paintTone();
+});
+
+/* --- the smart box says out loud which key it sees --- */
+var idBox = document.getElementById('lg-id');
+var pwBox = document.getElementById('lg-pw');
+var kind = document.getElementById('lg-kind');
+var gate = document.getElementById('lg-gate');
+var go = document.getElementById('lg-go');
+var goText = document.getElementById('lg-go-tx');
+
+function readKind() {
+	var raw = (idBox.value || '').trim();
+	var text = WORDS.waiting;
+	var cls = 'lg-kind off';
+	if (raw && UUID_SHAPE.test(raw)) { text = WORDS.uuid; cls = 'lg-kind uuid'; }
+	else if (raw) { text = WORDS.name; cls = 'lg-kind'; }
+	if (text !== kind.textContent) {
+		kind.textContent = text;
+		kind.className = cls + ' pop';
+		setTimeout(function () { kind.className = cls; }, 380);
+		return;
+	}
+	kind.className = cls;
+}
+idBox.addEventListener('input', readKind);
+readKind();
+
+/* --- the eye of the password box --- */
+document.getElementById('lg-eye').addEventListener('click', function () {
+	var hidden = pwBox.type === 'password';
+	pwBox.type = hidden ? 'text' : 'password';
+	this.querySelector('i').className = hidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+	this.setAttribute('title', hidden ? WORDS.hide : WORDS.show);
+	this.setAttribute('aria-label', hidden ? WORDS.hide : WORDS.show);
+	pwBox.focus();
+});
+
+/* --- the door refuses politely, it never shouts with a browser box --- */
+function shake() {
+	gate.classList.remove('bad');
+	void gate.offsetWidth;
+	gate.classList.add('bad');
+	setTimeout(function () { gate.classList.remove('bad'); }, 720);
+}
+gate.addEventListener('submit', function (event) {
+	if (go.disabled) { event.preventDefault(); return; }
+	var raw = (idBox.value || '').trim();
+	var pass = pwBox.value || '';
+	if (!raw) {
+		event.preventDefault(); shake(); toast(WORDS.needId, true); idBox.focus(); return;
+	}
+	if (!UUID_SHAPE.test(raw) && !pass.trim()) {
+		event.preventDefault(); shake(); toast(WORDS.needPass, true); pwBox.focus(); return;
+	}
+	go.classList.add('busy');
+	goText.textContent = WORDS.wait;
+	gate.classList.add('win');
+});
+
+/* --- while the door is shut, it counts down in plain sight ---
+   watashi v12.2.52: the same clock is drawn on a plain visit as well, not
+   only after a wrong key, because the panel now answers a shut door with a
+   page instead of a bare 429. --- */
+(function () {
+	var left = LOCK_LEFT;
+	var clock = document.getElementById('lg-clock');
+	var note = document.getElementById('lg-lock');
+	if (!(left > 0) || !clock) { return; }
+	function two(n) { return (n < 10 ? '0' : '') + n; }
+	function tick() {
+		if (left <= 0) {
+			if (note && note.parentNode) { note.parentNode.removeChild(note); }
+			go.disabled = false;
+			toast(WORDS.open, false);
+			return;
+		}
+		clock.textContent = two(Math.floor(left / 60)) + ':' + two(left % 60);
+		left = left - 1;
+		setTimeout(tick, 1000);
+	}
+	tick();
+})();
+
+/* --- whatever the panel wanted to say, said in our own notes --- */
+{% with notes = get_flashed_messages(with_categories=true) %}
+{% for level, words in notes %}
+toast({{ words|string|tojson }}, {% if level in ['danger', 'error', 'warning'] %}true{% else %}false{% endif %});
+{% endfor %}
+{% endwith %}
+if (document.querySelectorAll('.np-toast.bad').length) { shake(); }
+
+/* --- the first thing a visitor should be able to do is type --- */
+if (!go.disabled) { (idBox.value ? pwBox : idBox).focus(); }
+
+/* watashi v12.3.43dev: the cursor loop and the overlay scrollbars that sat here went to
+   watashi-ui.js, which only works while the mouse moves. */
+
+</script>
+</body>
+</html>

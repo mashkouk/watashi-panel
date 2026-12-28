@@ -1,0 +1,186 @@
+{# watashi v12.2.129: the Nodes page decides what goes behind the node.
+   Until this round the list of sites below was written into this file by
+   hand and nothing could be taken out of it, which is why "the Google
+   services do not come up" had no switch anywhere in the panel.
+   warp_presets holds the chosen group names, comma separated, and the
+   local sites group is the only one that is on by default. #}
+{% set ws_groups = {
+    'google':    {'geo': ['google'],
+                  'dom': []},
+    'ai':        {'geo': ['openai'],
+                  'dom': ['openai.com', 'ai.com']},
+    'streaming': {'geo': ['netflix', 'spotify', 'tiktok', 'bytedance'],
+                  'dom': ['lookmovie2.to', '9anime.me', 'livechart.me', 'myanimelist.net', 'tunetank.com', 'kmplayer.com']},
+    'social':    {'geo': ['reddit'],
+                  'dom': ['snapchat.com', 'clubhouse.com', 'omegle.com', 'behance.net']},
+    'dev':       {'geo': ['nvidia', 'unity'],
+                  'dom': ['developer.mozilla.org', 'flutter.dev', 'xda-developers.com', 'gamebanana.com', 'sourcemod.net', 'alliedmods.net', 'pagespeed.web.dev', 'alldatasheet.com', 'pixelexperience.org', 'evolution-x.org', 'kenvyra.xyz', 'spark-os.live', 'pixelos.net', 'adbtc.top']},
+    'tools':     {'geo': ['speedtest'],
+                  'dom': ['ip.gs', 'ipinfo.io', 'freepik.com', 'flaticon.com', 'adobe.com', 'remini.com', 'giglio.com', 'homedepot.com', 'axieinfinity.com']}
+} %}
+{# watashi v12.2.130bo: a key that was never written still means the local
+   sites group, but a key the admin emptied means no group at all. The old
+   "or 'ir'" treated those two as the same thing, so unticking the last
+   group switched the local sites back on behind the admin's back. The word
+   none is what the Nodes page writes for an empty pick. #}
+{% set ws_raw = hconfigs.get('warp_presets') %}
+{% set ws_raw = 'ir' if ws_raw is none else ws_raw | string %}
+{% set ws_presets = ws_raw.split(',') | map('trim') | reject('equalto', '') | reject('equalto', 'none') | list %}
+{% set ws_geo = [] %}
+{% set ws_dom = [] %}
+{% for ws_g in ws_presets if ws_g in ws_groups %}
+{% for ws_s in ws_groups[ws_g]['geo'] if ws_s not in ws_geo %}{% set ws_x = ws_geo.append(ws_s) %}{% endfor %}
+{% for ws_d in ws_groups[ws_g]['dom'] if ws_d not in ws_dom %}{% set ws_x = ws_dom.append(ws_d) %}{% endfor %}
+{% endfor %}
+{# The local sites go THROUGH the node on purpose: the real address of this
+   server must never touch an Iranian site, or that site blocks it. With the
+   group switched off they are refused, exactly as when the node is off,
+   never sent out directly. #}
+{% set ws_local = 'ir' in ws_presets %}
+{% set ws_local_out = '"forbidden_sites"' if (hconfigs['warp_mode'] == 'disable' or not ws_local) else '"WARP"' %}
+{
+  "routing": {
+    // "domainStrategy": "AsIs",
+    "domainStrategy": "IPOnDemand",
+    "domainMatcher":"hybrid",
+    
+      "rules": [
+        {
+          "type":"field",
+          "outboundTag": "freedom",
+          "ip": [
+            "127.0.0.1",
+            {{exec("ip -o -4 addr show | awk '{print $4}' | cut -d/ -f1 | sed 's/.*/\"&\"/' | tr '\n' ',' ")}}
+          ],
+          "port":"443,80,53"
+        },
+        
+        { //DNS Cache rule
+          "type": "field", "port": 53, "network": "tcp,udp", "outboundTag": "DNS-Internal"
+        },
+        { //block quic
+          "type": "field", "port": 443, "network": "udp", "outboundTag": "blackhole"
+        },
+        {% if hconfigs.get('block_ads_enable') %}
+        { // Block ads and trackers
+          "type": "field",
+          "outboundTag": "blackhole",
+          "domain": [
+            "geosite:category-ads",
+            "geosite:category-ads-all"
+            {% if hconfigs.get('block_ads_custom') %}
+            {% for domain in hconfigs.get('block_ads_custom', '').split('\n') if domain.strip() %}
+            ,"domain:{{ domain.strip() }}"
+            {% endfor %}
+            {% endif %}
+          ]
+        },
+        {% endif %}
+        {% if hconfigs.get('block_malware_enable') %}
+        { // Block malware and phishing (requires Iran-v2ray-rules geosite.dat)
+          "type": "field",
+          "outboundTag": "blackhole",
+          "domain": [
+            "geosite:malware",
+            "geosite:phishing"
+          ]
+        },
+        {% endif %}
+        {% if hconfigs.get('block_social_enable') %}
+        { // Block social media
+          "type": "field",
+          "outboundTag": "blackhole",
+          "domain": [
+            "geosite:facebook",
+            "geosite:twitter",
+            "geosite:instagram",
+            "geosite:tiktok",
+            "geosite:linkedin",
+            "geosite:snapchat"
+          ]
+        },
+        {% endif %}
+        {% if hconfigs.get('block_nsfw_enable') %}
+        { // Block NSFW content (adult content and gambling - from Iran-v2ray-rules nsfw category)
+          "type": "field",
+          "outboundTag": "blackhole",
+          "domain": [
+            "geosite:nsfw",
+            "geosite:category-porn"
+          ]
+        },
+        {% endif %}
+        {% if hconfigs['warp_mode'] != 'all' %}
+        {
+            "type": "field", 
+            "outboundTag": {{ ws_local_out }},
+            {% if hconfigs['country'] in ['zh','cn'] %}
+              "ip": ["geoip:cn"]
+            {% elif hconfigs['country'] == 'ir' %}
+              "ip": ["geoip:ir"]
+            {% elif hconfigs['country'] == 'ru' %}
+              "ip": ["geoip:ru"]
+            {% else %}
+              "ip": ["geoip:cn"]
+            {% endif %}
+        },
+        {
+            "type": "field", 
+            "outboundTag": {{ ws_local_out }},
+            {% if hconfigs['country'] in ['zh','cn'] %}
+              "domain": ["geosite:cn","tld-cn"] 
+            {% elif hconfigs['country'] == 'ir' %}
+              "domain": ["tld-ir"]
+            {% elif hconfigs['country'] == 'ru' %}
+              "domain": ["tld-ru"]
+            {% else %}
+              "domain": ["geosite:cn","tld-cn"] 
+            {% endif %}
+        },
+         {% set ws_all = [] %}
+         {% for ws_s in ws_geo %}{% set ws_x = ws_all.append('geosite:' ~ ws_s) %}{% endfor %}
+         {% for ws_d in ws_dom %}{% set ws_x = ws_all.append('domain:' ~ ws_d) %}{% endfor %}
+         {% for ws_d in hconfigs.get('warp_sites', '').split('\n') if ws_d.strip() %}{% set ws_x = ws_all.append('domain:' ~ ws_d.strip()) %}{% endfor %}
+         {% if hconfigs['warp_mode'] != 'disable' and ws_all %}
+         {
+                "type":"field",
+                "outboundTag": "WARP",
+                "domain":[
+                    {% for ws_e in ws_all %}"{{ ws_e }}"{% if not loop.last %},{% endif %}
+                    {% endfor %}
+                ]
+            },
+         {% endif %}
+        {% endif %}
+        {
+          "inboundTag": ["api"], "outboundTag": "api", "type": "field"
+        },
+        {
+          "type": "field", "outboundTag": "blackhole", "ip": ["geoip:private"]
+        },
+        {// Block BitTorrent protocol
+          "type": "field", "outboundTag": "blackhole", "protocol": ["bittorrent"]
+        },
+        {# watashi v12.3.41dev: where the traffic of a hand built inbound (advanced
+           mode) goes when no rule above took it. Every block rule and site list
+           above applies to those inbounds exactly as to the panel's own; only this
+           last step can be chosen per inbound. WARP is left out while it is off. #}
+        {# watashi v12.3.42dev: the xray rows only, sing-box routes its own #}
+        {% for ci in (custom_inbounds | default([])) if ci['active'] and ci['outbound'] in ('direct', 'warp') and ci.get('core', 'xray') == 'xray' %}
+        {% if ci['outbound'] == 'direct' or hconfigs['warp_mode'] != 'disable' %}
+        {
+          "type": "field", "inboundTag": ["{{ ci['tag'] }}"],
+          "outboundTag": {% if ci['outbound'] == 'warp' %}"WARP"{% else %}"freedom"{% endif %}
+        },
+        {% endif %}
+        {% endfor %}
+        {
+          "type": "field",
+          "port": "0-65535",
+          "outboundTag": {% if hconfigs['warp_mode'] == 'all' %}"WARP"{% else %}"freedom"{% endif %}
+        }
+      ]
+    
+  }
+
+}

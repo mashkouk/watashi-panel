@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<!-- watashi: tunnel configs page v12.2.59, opened up for every config v12.2.85,
+     rebuilt on the theme of the customer page v12.2.130ap -->
+<html lang="{{ cp_lang }}" dir="{{ cp_dir }}" data-theme="{{ cp_skin }}"{% if cp_palette %} data-palette="{{ cp_palette }}"{% endif %}>{# watashi v12.3.44dev: the palette of the design #}
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="color-scheme" content="dark light" />
+	<title>{{ _('All configs') }} - {{ cp_brand }}</title>{# watashi v12.2.130ap #}
+	{# watashi v12.2.130cg: google fonts and cdnjs are gone, with them the two
+	   preconnect hints that only existed to warm up those hosts. #}
+	<link rel="stylesheet" href="{{ url_for("static", filename="css/vazirmatn.css") }}" />
+	<link rel="stylesheet" href="{{ url_for("static", filename="css/font-awesome.css") }}" />
+	<link rel="stylesheet" href="{{ ws_asset('css/watashi-palettes.css') }}" />{# watashi v12.3.44dev: the colour palettes; the shell tokens below are palette tokens #}
+	{% include '_watashi_shell.html' %}{# watashi v12.2.130ap: one set of tokens #}
+	<style>
+	/* watashi v12.2.130ap: only what this page adds on top of the shell. */
+	.np-logo { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; flex-shrink: 0; } /* watashi v12.3.44dev: the logo of the design */
+	.cp-hero { margin-block-end: 22px; }
+	.cp-hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+	.cp-hero p { font-size: 13px; color: var(--text-muted); margin-block-start: 6px; }
+	.cp-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 16px; }
+	.cp-chip {
+		display: inline-flex; align-items: center; gap: 8px;
+		padding: 7px 14px; border-radius: 999px;
+		background: var(--bg-card); border: 1px solid var(--border-color);
+		font-size: 12px; color: var(--text-muted);
+	}
+	.cp-chip b { color: var(--text-main); font-size: 13px; font-weight: 700; }
+	.cp-chip i { color: var(--primary-purple); }
+
+	.cp-tools { padding: 18px; margin-block-end: 24px; }
+	.cp-tools-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+	.cp-search { position: relative; flex: 1; min-width: 220px; }
+	.cp-search i {
+		position: absolute; inset-block-start: 50%; inset-inline-start: 14px;
+		transform: translateY(-50%); color: var(--text-muted); font-size: 13px; pointer-events: none;
+	}
+	.cp-search input {
+		width: 100%; padding: 11px 16px; padding-inline-start: 38px;
+		border-radius: 12px; font-size: 13px;
+		background: var(--bg-card); color: var(--text-main);
+		border: 1px solid var(--border-color); transition: all 0.3s ease;
+	}
+	.cp-search input:focus { border-color: var(--primary-purple); }
+	.cp-search input::placeholder { color: var(--text-muted); }
+
+	.cp-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 14px; }
+	.cp-pill {
+		padding: 6px 13px; border-radius: 999px; cursor: pointer;
+		background: transparent; border: 1px solid var(--border-color);
+		color: var(--text-muted); font-size: 12px; font-weight: 500;
+		transition: all 0.25s ease; display: inline-flex; align-items: center; gap: 7px;
+	}
+	.cp-pill:hover { color: var(--text-main); border-color: var(--primary-purple); }
+	.cp-pill.on { background: var(--primary-purple); border-color: var(--primary-purple); color: #fff; }
+	.cp-pill span { opacity: 0.7; font-size: 11px; }
+
+	.cp-sect { margin-block-end: 30px; }
+	.cp-sect-note { font-size: 12px; color: var(--text-muted); margin-block-end: 16px; line-height: 1.7; }
+	.cp-sect-note span { display: block; }
+	.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+	@media (max-width: 720px) { .cp-grid { grid-template-columns: minmax(0, 1fr); } }{# watashi v12.3.44dev: minmax(0, ...) so one long address cannot stretch the column past the phone (it was 12800px wide) #}
+
+	.cp-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+	.cp-card:hover { transform: translateY(-3px); }
+	.cp-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+	.cp-badge {
+		width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+		display: flex; align-items: center; justify-content: center; font-size: 16px;
+	}
+	.cp-badge.purple { background: rgb(var(--ws-a-600) / 0.14); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+	.cp-badge.blue { background: rgba(59, 130, 246, 0.14); color: var(--primary-blue); }
+	.cp-badge.green { background: rgba(16, 185, 129, 0.14); color: var(--primary-green); }
+	.cp-badge.orange { background: rgba(245, 158, 11, 0.14); color: var(--primary-orange); }
+	.cp-badge.red { background: rgba(239, 68, 68, 0.14); color: var(--primary-red); }
+	.cp-badge.cyan { background: rgb(var(--ws-b-500) / 0.14); color: var(--primary-cyan); }{# watashi v12.3.44dev: palette colour #}
+	.cp-badge.wireguard { background: rgba(239, 68, 68, 0.14); color: var(--primary-red); }
+	.cp-badge.amnezia { background: rgb(var(--ws-a-600) / 0.14); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+	.cp-badge.mieru { background: rgb(var(--ws-b-500) / 0.14); color: var(--primary-cyan); }
+	.cp-card-title { min-width: 0; flex: 1; }
+	.cp-card-title h3 { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+	.cp-card-title p { font-size: 11px; color: var(--text-muted); margin-block-start: 3px; overflow-wrap: anywhere; }
+	.cp-kind {
+		font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+		padding: 3px 9px; border-radius: 999px; flex-shrink: 0;
+		background: var(--bg-detail); color: var(--text-muted); border: 1px solid var(--border-color);
+	}
+
+	.cp-uri {
+		background: var(--bg-detail); border: 1px solid var(--border-color);
+		border-radius: 10px; padding: 10px 12px; font-size: 11px; color: var(--text-muted);
+		cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		transition: border-color 0.3s ease;
+	}
+	.cp-uri:hover { border-color: var(--primary-purple); }
+	.cp-uri.open { white-space: normal; overflow-wrap: anywhere; }
+
+	.cp-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: auto; }
+	.cp-acts .icon-btn { width: 36px; height: 36px; }
+	.cp-acts .btn { padding: 8px 14px; font-size: 12px; }
+
+	.cp-raw { margin-block-start: 2px; }
+	.cp-raw summary {
+		cursor: pointer; font-size: 12px; color: var(--text-muted);
+		list-style: none; display: flex; align-items: center; gap: 8px;
+	}
+	.cp-raw summary::-webkit-details-marker { display: none; }
+	.cp-raw summary i { transition: transform 0.3s ease; font-size: 10px; }
+	.cp-raw[open] summary i { transform: rotate(90deg); }
+	.cp-raw pre {
+		margin-block-start: 10px; background: var(--bg-detail);
+		border: 1px solid var(--border-color); border-radius: 10px;
+		padding: 12px; font-size: 11px; color: var(--text-muted);
+		overflow-x: auto; max-height: 260px; direction: ltr; text-align: left;
+	}
+
+	.cp-empty {
+		text-align: center; padding: 30px 20px; font-size: 13px; color: var(--text-muted);
+	}
+	.cp-empty i { display: block; font-size: 26px; color: var(--primary-orange); margin-block-end: 12px; }
+	.cp-none { display: none; }
+	.cp-hide { display: none !important; }
+	</style>
+</head>
+<body>
+<div class="gradient-bg"></div>
+
+<header class="top-bar">
+	<div class="top-bar-logo">
+{% if cp_logo %}		<img class="np-logo" src="{{ cp_logo }}" alt="">{# watashi v12.3.44dev: the logo of the design #}
+{% else %}		<div class="alive-icon">
+			<svg class="gl" viewBox="0 0 64 64" aria-hidden="true">
+				<circle class="gl-hex out" cx="32" cy="32" r="28" />
+				<circle class="gl-hex mid" cx="32" cy="32" r="21" />
+				<circle class="gl-core" cx="32" cy="32" r="14" />
+				<g class="gl-w"><path class="w" d="M24 26 L28 40 L32 30 L36 40 L40 26" /></g>
+			</svg>
+		</div>
+{% endif %}{# watashi v12.3.44dev: the logo of the design #}
+		<span class="brand-text">{{ cp_brand_a }}{% if cp_brand_b %} <span class="highlight">{{ cp_brand_b }}</span>{% endif %}</span>
+	</div>
+	<div class="top-bar-right">
+		<a class="icon-btn" href="{{ cp_home or './' }}" title="{{ _('Back to your page') }}"><i class="fa-solid fa-arrow-left"></i></a>
+		<button type="button" class="icon-btn" id="cp-again" title="{{ _('Refresh') }}"><i class="fa-solid fa-rotate"></i></button>
+		<button type="button" class="icon-btn" id="cp-skin" title="{{ _('Change the theme') }}"><i class="fa-solid fa-moon"></i></button>
+		<a class="lang-btn" href="{{ cp_lang_url }}">{{ cp_lang_next }}</a>
+	</div>
+</header>
+
+<div class="page-container">
+	<div class="cp-hero animated-item delay-1">
+		<h1>{{ _('All configs') }}</h1>
+		<p>{{ _('Take one of them alone when an app should hold a single config.') }}</p>
+		<div class="cp-chips">
+			<span class="cp-chip"><i class="fa-solid fa-link"></i>{{ _('Links') }} <b>{{ cp_links|length }}</b></span>
+			<span class="cp-chip"><i class="fa-solid fa-file-arrow-down"></i>{{ _('Files') }} <b>{{ cp_files|length }}</b></span>
+			<span class="cp-chip"><i class="fa-solid fa-layer-group"></i>{{ _('Total') }} <b>{{ cp_links|length + cp_files|length }}</b></span>
+		</div>
+	</div>
+
+	<div class="glass-card cp-tools animated-item delay-2">
+		<div class="cp-tools-row">
+			<label class="cp-search">
+				<i class="fa-solid fa-magnifying-glass"></i>
+				<input type="search" id="cp-q" autocomplete="off" placeholder="{{ _('Search a config') }}" />
+			</label>
+			{% if cp_links %}
+			<button type="button" class="btn btn-glow" id="cp-all">
+				<span class="btn-text"><i class="fa-solid fa-copy"></i> {{ _('Copy all links') }}</span>
+				<span class="btn-check"><i class="fa-solid fa-check"></i> {{ _('Copied') }}</span>
+			</button>
+			{% endif %}
+		</div>
+		{% if cp_kinds %}
+		<div class="cp-pills" id="cp-pills">
+			<button type="button" class="cp-pill on" data-kind="">{{ _('All') }} <span>{{ cp_links|length }}</span></button>
+			{% for k in cp_kinds %}
+			<button type="button" class="cp-pill" data-kind="{{ k.id }}"><i class="{{ k.icon }}"></i>{{ k.id }} <span>{{ k.n }}</span></button>
+			{% endfor %}
+		</div>
+		{% endif %}
+	</div>
+
+	<section class="cp-sect animated-item delay-3" id="cp-sect-link">
+		<div class="section-title"><i class="fa-solid fa-cloud-arrow-down"></i>{{ _('Every config inside your subscription link') }}</div>
+		{% if not cp_links %}
+		<div class="glass-card cp-empty"><i class="fa-solid fa-circle-info"></i>{{ _('No configs are available on this account yet.') }}</div>
+		{% endif %}
+		<div class="cp-grid" id="cp-grid-link">
+			{% for cf in cp_links %}
+			<article class="glass-card cp-card" data-key="{{ cf.key }}" data-kind="{{ cf.kind }}" data-find="{{ (cf.name ~ ' ' ~ cf.kind)|lower }}">
+				<div class="cp-card-head">
+					<div class="cp-badge {{ cf.tone }}"><i class="{{ cf.icon }}"></i></div>
+					<div class="cp-card-title">
+						<h3>{{ cf.name }}</h3>
+						<p>{{ cf.kind }}</p>
+					</div>
+					<span class="cp-kind">{{ cf.kind }}</span>
+				</div>
+				<code class="cp-uri np-mono" data-open="{{ cf.key }}" title="{{ _('Show the whole address') }}">{{ cf.link }}</code>
+				<div class="cp-acts">
+					<button type="button" class="btn btn-glass cp-cp" data-card="{{ cf.key }}">
+						<span class="btn-text"><i class="fa-solid fa-copy"></i> {{ _('Copy this config') }}</span>
+						<span class="btn-check"><i class="fa-solid fa-check"></i> {{ _('Copied') }}</span>
+					</button>
+					{% if cf.qr %}<button type="button" class="icon-btn cp-qr" data-card="{{ cf.key }}" title="{{ _('QR code') }}"><i class="fa-solid fa-qrcode"></i></button>{% endif %}
+					<a class="icon-btn" href="{{ cf.link }}" title="{{ _('Add to the app') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+				</div>
+			</article>
+			{% endfor %}
+		</div>
+	</section>
+
+	<section class="cp-sect animated-item delay-4" id="cp-sect-file">
+		<div class="section-title"><i class="fa-solid fa-file-shield"></i>{{ _('Tunnel files') }}</div>
+		<div class="cp-sect-note">
+			<span>{{ _('WireGuard and AmneziaWG are files, not links: no v2ray app can run them beside the other configs.') }}</span>
+			<span>{{ _('Mieru is handed over the same way, because it needs its own app.') }}</span>
+		</div>
+		{% if cp_note %}
+		<div class="glass-card cp-empty"><i class="fa-solid fa-triangle-exclamation"></i>{{ cp_note }}</div>
+		{% endif %}
+		{% if not cp_files %}
+		<div class="glass-card cp-empty"><i class="fa-solid fa-circle-info"></i>{{ _('No tunnel configs are available on this account yet.') }}</div>
+		{% endif %}
+		<div class="cp-grid" id="cp-grid-file">
+			{% for ft in cp_files %}
+			<article class="glass-card cp-card" data-key="{{ ft.key }}" data-kind="" data-find="{{ (ft.name ~ ' ' ~ ft.file)|lower }}">
+				<div class="cp-card-head">
+					<div class="cp-badge {{ ft.tag }}"><i class="{{ ft.icon }}"></i></div>
+					<div class="cp-card-title">
+						<h3>{{ ft.name }}</h3>
+						<p>{{ ft.note }}</p>
+					</div>
+					<span class="cp-kind">{{ ft.size }}</span>
+				</div>
+				<code class="cp-uri np-mono" data-open="{{ ft.key }}">{{ ft.file }}</code>
+				<div class="cp-acts">
+					<button type="button" class="btn btn-glow cp-dl" data-card="{{ ft.key }}">
+						<span class="btn-text"><i class="fa-solid fa-download"></i> {{ _('Download the file') }}</span>
+						<span class="btn-check"><i class="fa-solid fa-check"></i> {{ _('The config file was saved') }}</span>
+					</button>
+					<button type="button" class="icon-btn cp-cp" data-card="{{ ft.key }}" title="{{ _('Copy') }}"><i class="fa-solid fa-copy"></i></button>
+					{% if ft.qr %}<button type="button" class="icon-btn cp-qr" data-card="{{ ft.key }}" title="{{ _('QR code') }}"><i class="fa-solid fa-qrcode"></i></button>{% endif %}
+				</div>
+				<details class="cp-raw">
+					<summary><i class="fa-solid fa-chevron-right"></i>{{ _('Show the raw file') }}</summary>
+					<pre class="np-mono">{{ ft.text }}</pre>
+				</details>
+			</article>
+			{% endfor %}
+		</div>
+	</section>
+
+	<div class="glass-card cp-empty cp-none" id="cp-none">
+		<i class="fa-solid fa-magnifying-glass"></i>{{ _('Nothing matches your search') }}
+	</div>
+
+	{% if cp_foot %}<div class="footer"><p>{{ cp_foot }}</p></div>{% endif %}
+</div>
+
+<div class="np-veil" id="cp-veil">
+	<div class="np-veil-box">
+		<div class="np-veil-t" id="cp-veil-t"></div>
+		<div class="modal-note" id="cp-veil-n"></div>
+		<div class="qr-placeholder big" id="cp-veil-qr"></div>
+		<div class="modal-acts">
+			<button type="button" class="btn btn-glass" id="cp-veil-pic"><i class="fa-solid fa-image"></i> {{ _('Copy QR image') }}</button>
+			<button type="button" class="btn btn-glass" id="cp-veil-save"><i class="fa-solid fa-download"></i> {{ _('Save the QR image') }}</button>
+		</div>
+		<div class="modal-acts" style="margin-block-start:10px">
+			<button type="button" class="modal-close" id="cp-veil-x">{{ _('Close') }}</button>
+		</div>
+	</div>
+</div>
+
+<div class="np-toasts" id="cp-toasts"></div>
+
+<script src="{{ static_url_for(filename='js/qrcode.js') }}"></script>
+<script>
+	// watashi v12.2.130ap: every card carries a key, and the script only ever
+	// looks a card up by that key. Nothing here counts on the order of a list.
+	var CARDS = {{ (cp_links + cp_files)|tojson }};
+	var BY_KEY = {};
+	CARDS.forEach(function (row) { BY_KEY[row.key] = row; });
+	var TXT = {{ cp_words|tojson }};
+	var SKIN_KEY = 'watashi-user-skin';
+
+	function paintSkin(skin) {
+		document.documentElement.setAttribute('data-theme', skin);
+		var knob = document.getElementById('cp-skin');
+		if (knob) {
+			knob.innerHTML = skin === 'light'
+				? '<i class="fa-solid fa-sun"></i>'
+				: '<i class="fa-solid fa-moon"></i>';
+		}
+	}
+
+	(function () {
+		var kept = null;
+		try { kept = localStorage.getItem(SKIN_KEY); } catch (e) { kept = null; }
+		paintSkin(kept === 'light' || kept === 'dark' ? kept : '{{ cp_skin }}');
+	})();
+
+	function toast(msg, bad) {
+		var tray = document.getElementById('cp-toasts');
+		if (!tray || !msg) { return; }
+		var box = document.createElement('div');
+		box.className = 'np-toast' + (bad ? ' bad' : '');
+		box.innerHTML = '<i class="fa-solid fa-' + (bad ? 'circle-exclamation' : 'circle-check') + '"></i>';
+		var word = document.createElement('span');
+		word.textContent = msg;
+		box.appendChild(word);
+		tray.appendChild(box);
+		setTimeout(function () { box.remove(); }, 2600);
+	}
+
+	function flash(btn, bad) {
+		if (!btn) { return; }
+		var mark = bad ? 'bad' : 'copied';
+		btn.classList.add(mark);
+		setTimeout(function () { btn.classList.remove(mark); }, 1400);
+	}
+
+	function copyText(text) {
+		if (!text) { return Promise.reject(); }
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			return navigator.clipboard.writeText(text);
+		}
+		return new Promise(function (done, fail) {
+			try {
+				var pad = document.createElement('textarea');
+				pad.value = text;
+				pad.setAttribute('readonly', 'readonly');
+				pad.style.position = 'fixed';
+				pad.style.opacity = '0';
+				document.body.appendChild(pad);
+				pad.select();
+				var won = document.execCommand('copy');
+				document.body.removeChild(pad);
+				won ? done() : fail();
+			} catch (e) { fail(); }
+		});
+	}
+
+	function saveFile(text, name, kind) {
+		var url = URL.createObjectURL(new Blob([text], { type: kind || 'text/plain' }));
+		var a = document.createElement('a');
+		a.href = url; a.download = name;
+		document.body.appendChild(a); a.click(); a.remove();
+		setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+	}
+
+	function bodyOf(row) { return row.link || row.text || ''; }
+
+	// watashi v12.2.130ap: the board is drawn when it is asked for, so a
+	// hundred configs no longer cost a hundred canvases on load.
+	var qrRow = null;
+	function openQr(row) {
+		var veil = document.getElementById('cp-veil');
+		var host = document.getElementById('cp-veil-qr');
+		if (!veil || !host || !row) { return; }
+		qrRow = row;
+		host.innerHTML = '';
+		var head = document.getElementById('cp-veil-t');
+		var note = document.getElementById('cp-veil-n');
+		if (head) { head.textContent = row.name || ''; }
+		if (note) { note.textContent = row.kind || row.file || ''; }
+		if (!window.QRCode) { toast(TXT.qrFailed, true); return; }
+		try {
+			new QRCode(host, {
+				text: bodyOf(row), width: 520, height: 520,
+				correctLevel: QRCode.CorrectLevel.L
+			});
+		} catch (e) { toast(TXT.qrFailed, true); return; }
+		veil.classList.add('show');
+	}
+
+	function shutQr() {
+		var veil = document.getElementById('cp-veil');
+		if (veil) { veil.classList.remove('show'); }
+	}
+
+	function qrBlob() {
+		var host = document.getElementById('cp-veil-qr');
+		var board = host ? host.querySelector('canvas') : null;
+		if (board && board.toBlob) {
+			return new Promise(function (done, fail) {
+				try { board.toBlob(function (lump) { lump ? done(lump) : fail(); }, 'image/png'); }
+				catch (err) { fail(); }
+			});
+		}
+		var pic = host ? host.querySelector('img') : null;
+		if (pic && pic.src && window.fetch) {
+			return fetch(pic.src).then(function (answer) { return answer.blob(); });
+		}
+		return Promise.reject();
+	}
+
+	function qrName() {
+		var stem = (qrRow && (qrRow.file || qrRow.name)) || 'config';
+		return String(stem).replace(/[^a-zA-Z0-9._-]+/g, '-') + '.png';
+	}
+
+	// watashi v12.2.130ap: the search and the pills are one filter, because two
+	// of them would fight over which cards are showing.
+	function sift() {
+		var box = document.getElementById('cp-q');
+		var want = box ? box.value.trim().toLowerCase() : '';
+		var pill = document.querySelector('.cp-pill.on');
+		var kind = pill ? (pill.getAttribute('data-kind') || '') : '';
+		var alive = 0;
+		['cp-sect-link', 'cp-sect-file'].forEach(function (id) {
+			var sect = document.getElementById(id);
+			if (!sect) { return; }
+			var here = 0;
+			sect.querySelectorAll('.cp-card').forEach(function (card) {
+				var hay = card.getAttribute('data-find') || '';
+				var mine = card.getAttribute('data-kind') || '';
+				var ok = (!want || hay.indexOf(want) >= 0) && (!kind || mine === kind);
+				card.classList.toggle('cp-hide', !ok);
+				if (ok) { here += 1; }
+			});
+			sect.classList.toggle('cp-hide', here === 0 && (want !== '' || kind !== ''));
+			alive += here;
+		});
+		var none = document.getElementById('cp-none');
+		if (none) { none.style.display = (alive === 0 && (want !== '' || kind !== '')) ? 'block' : 'none'; }
+	}
+
+	document.addEventListener('click', function (e) {
+		var hit = function (sel) { return e.target.closest ? e.target.closest(sel) : null; };
+
+		var uri = hit('.cp-uri');
+		if (uri) { uri.classList.toggle('open'); return; }
+
+		var pill = hit('.cp-pill');
+		if (pill) {
+			document.querySelectorAll('.cp-pill').forEach(function (one) { one.classList.remove('on'); });
+			pill.classList.add('on');
+			sift();
+			return;
+		}
+
+		var knob = hit('#cp-skin');
+		if (knob) {
+			var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+			try { localStorage.setItem(SKIN_KEY, next); } catch (err) { }
+			paintSkin(next);
+			return;
+		}
+
+		var again = hit('#cp-again');
+		if (again) { again.classList.add('spin'); location.reload(); return; }
+
+		if (hit('#cp-veil-x')) { shutQr(); return; }
+
+		if (hit('#cp-veil-pic')) {
+			if (!navigator.clipboard || !window.ClipboardItem) { toast(TXT.noPics, true); return; }
+			qrBlob().then(function (lump) {
+				var bag = {};
+				bag['image/png'] = lump;
+				return navigator.clipboard.write([new ClipboardItem(bag)]);
+			}).then(function () { toast(TXT.picCopied, false); },
+				function () { toast(TXT.picFailed, true); });
+			return;
+		}
+
+		if (hit('#cp-veil-save')) {
+			qrBlob().then(function (lump) {
+				var url = URL.createObjectURL(lump);
+				var a = document.createElement('a');
+				a.href = url; a.download = qrName();
+				document.body.appendChild(a); a.click(); a.remove();
+				setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+				toast(TXT.picSaved, false);
+			}, function () { toast(TXT.picFailed, true); });
+			return;
+		}
+
+		var all = hit('#cp-all');
+		if (all) {
+			var heap = CARDS.filter(function (row) { return !!row.link; })
+				.map(function (row) { return row.link; }).join('\n');
+			copyText(heap).then(function () { flash(all, false); toast(TXT.allCopied, false); },
+				function () { toast(TXT.copyFailed, true); });
+			return;
+		}
+
+		var btn = hit('[data-card]');
+		if (!btn) { return; }
+		var row = BY_KEY[btn.getAttribute('data-card')];
+		if (!row) { return; }
+		if (btn.classList.contains('cp-qr')) { openQr(row); return; }
+		if (btn.classList.contains('cp-dl')) {
+			saveFile(row.text, row.file, 'text/plain');
+			flash(btn, false);
+			toast(TXT.fileSaved, false);
+			return;
+		}
+		if (btn.classList.contains('cp-cp')) {
+			copyText(bodyOf(row)).then(function () { flash(btn, false); toast(TXT.copied, false); },
+				function () { flash(btn, true); toast(TXT.copyFailed, true); });
+		}
+	});
+
+	var box = document.getElementById('cp-q');
+	if (box) { box.addEventListener('input', sift); }
+	var veil = document.getElementById('cp-veil');
+	if (veil) { veil.addEventListener('click', function (e) { if (e.target === this) { shutQr(); } }); }
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { shutQr(); } });
+</script>
+</body>
+</html>

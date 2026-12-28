@@ -1,0 +1,27 @@
+{# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only) #}
+{
+    "inbounds":[
+        {% for ip, protocol in enumerate(['vless','vmess','trojan'])%}
+            {%for is,stream in enumerate(['ws','grpc','tcp','httpupgrade','xhttp'])%}
+                {% if hconfigs['core_type']=="singbox" and stream!='xhttp' and hconfigs[protocol~'_enable'] and hconfigs[stream~'_enable'] %}
+                {
+                    "tag":"v10-{{protocol}}-{{stream}}",
+                    "listen": "127.0.0.1",
+                    "listen_port":50{{ip}}{{is}},
+                    "tcp_fast_open": true,
+                    {# watashi v12.2.99: sniff, sniff_override_destination and domain_strategy
+                       are gone from inbounds in sing-box 1.13.0+; 03_routing.json.j2 carries
+                       the sniff and resolve rule actions that replace them. #}
+                    {% include '/opt/watashi-manager/singbox/configs/common/protocols/'~protocol~'.pj2' %},
+                    "transport": {
+                        {% with path=hconfigs['path_'~ protocol]~hconfigs['path_'~stream] %}
+                            {% include '/opt/watashi-manager/singbox/configs/common/streams/'~stream~'.pj2' %},
+                        {%endwith %}
+                    },
+                    {% include "includes/multiplex.json.pj2"%}
+                },
+                {%endif%}
+            {%endfor%}
+        {%endfor%}
+    ]
+}

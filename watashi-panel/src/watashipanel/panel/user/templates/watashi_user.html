@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="{{ up_lang }}" dir="{{ up_dir }}" data-theme="{{ up_skin }}"{% if up_palette %} data-palette="{{ up_palette }}"{% endif %}>{# watashi v12.3.44dev: the palette of the design #}
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="{{ up_tone_dark }}" id="np-tone" data-dark="{{ up_tone_dark }}">{# watashi v12.3.44dev: the dark of the palette #}
+<title>{{ up_brand }}</title>
+{% if up_logo %}<link rel="icon" href="{{ up_logo }}">{# watashi v12.3.44dev: the logo of the design #}{% else %}<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpolygon%20points='50,6%2088,28%2088,72%2050,94%2012,72%2012,28'%20fill='none'%20stroke='%237c3aed'%20stroke-width='6'/%3E%3Cpolygon%20points='50,24%2072,37%2072,63%2050,76%2028,63%2028,37'%20fill='%230b1020'%20stroke='%237c3aed'%20stroke-width='5'/%3E%3Cpath%20d='M38%2044%20L44%2058%20L50%2049%20L56%2058%20L62%2044'%20fill='none'%20stroke='%2322d3ee'%20stroke-width='8'%20stroke-linejoin='round'%20stroke-linecap='round'/%3E%3C/svg%3E">{% endif %}
+{# watashi v12.2.130cg: served by the panel, see css/vazirmatn.css #}
+<link href="{{ url_for("static", filename="css/font-awesome.css") }}" rel="stylesheet">
+<link href="{{ url_for("static", filename="css/vazirmatn.css") }}" rel="stylesheet">
+<link href="{{ ws_asset('css/watashi-palettes.css') }}" rel="stylesheet">{# watashi v12.3.44dev: the colour palettes; every accent colour below is a palette token #}
+<style>
+:root {
+	--bg-body: #0b0f19;
+	--bg-card: #151a2a;
+	--bg-card-hover: #1a2035;
+	--bg-detail: #0f131f;
+	--bg-modal: #1a2035;
+	--text-main: #ffffff;
+	--text-muted: #8b92a5;
+	--border-color: rgba(255, 255, 255, 0.08);
+	--switch-bg: #2d3748;
+	--card-shadow: none;
+	--primary-purple: rgb(var(--ws-a-600));{# watashi v12.3.44dev: palette colour #}
+	--primary-blue: #3b82f6;
+	--primary-green: #10b981;
+	--primary-orange: #f59e0b;
+	--primary-red: #ef4444;
+	--glass-bg: rgba(21, 26, 42, 0.6);
+	--glass-border: rgba(255, 255, 255, 0.1);
+}
+
+/* watashi v12.2.130bs: same light palette as the panel - the card has to
+   stay a visible step away from the page behind it. */
+[data-theme="light"] {
+	--bg-body: #e6eaf0;
+	--bg-card: #ffffff;
+	--bg-card-hover: #f4f6f9;
+	--bg-detail: #f4f6f9;
+	--bg-modal: #ffffff;
+	--text-main: #0f172a;
+	--text-muted: #55606f;
+	--border-color: rgba(15, 23, 42, 0.16);
+	--switch-bg: #cbd5e1;
+	--card-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 8px 20px -10px rgba(15, 23, 42, 0.18);
+	--glass-bg: rgba(255, 255, 255, 0.65);
+	--glass-border: rgba(0, 0, 0, 0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; outline: none; }
+::selection { background-color: rgb(var(--ws-a-600) / 0.4); color: #fff; }{# watashi v12.3.44dev: palette colour #}
+
+body {
+	background-color: var(--bg-body);
+	color: var(--text-main);
+	min-height: 100vh;
+	overflow-x: hidden;
+	overflow-y: auto;
+	position: relative;
+	transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+.np-mono { font-family: 'Courier New', monospace; direction: ltr; unicode-bidi: plaintext; }
+b, small, strong, div, span, h1, h2, h3, p, td, th { unicode-bidi: plaintext; }
+
+/* --- Animated Gradient Background --- */
+.gradient-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.gradient-bg::before {
+	content: '';
+	position: absolute;
+	width: 150%; height: 150%;
+	inset-block-start: -25%; inset-inline-start: -25%;
+	background: radial-gradient(ellipse at 20% 50%, rgb(var(--ws-a-600) / 0.12) 0%, transparent 50%),{# watashi v12.3.44dev: palette colour #}
+		radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.10) 0%, transparent 50%),
+		radial-gradient(ellipse at 50% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
+	animation: gradientShift 24s ease-in-out infinite alternate;
+}
+[data-theme="light"] .gradient-bg::before {
+	background: radial-gradient(ellipse at 20% 50%, rgb(var(--ws-a-600) / 0.06) 0%, transparent 50%),{# watashi v12.3.44dev: palette colour #}
+		radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
+		radial-gradient(ellipse at 50% 80%, rgba(16, 185, 129, 0.03) 0%, transparent 50%);
+}
+@keyframes gradientShift {
+	0% { transform: translate(0, 0) rotate(0deg); }
+	33% { transform: translate(5%, -3%) rotate(2deg); }
+	66% { transform: translate(-3%, 5%) rotate(-1deg); }
+	100% { transform: translate(2%, 2%) rotate(1deg); }
+}
+
+/* --- Animations --- */
+@keyframes slideUpFade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+@keyframes ringPulse { 0% { filter: drop-shadow(0 0 4px rgb(var(--ws-a-600) / 0.3)); } 50% { filter: drop-shadow(0 0 12px rgb(var(--ws-a-600) / 0.5)); } 100% { filter: drop-shadow(0 0 4px rgb(var(--ws-a-600) / 0.3)); } }{# watashi v12.3.44dev: palette colour #}
+@keyframes checkPop { 0% { transform: scale(0); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+@keyframes floatY { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+@keyframes barGrow { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+@keyframes sheen { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+
+.animated-item { opacity: 0; animation: slideUpFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; } .delay-5 { animation-delay: 0.5s; } .delay-6 { animation-delay: 0.6s; }
+
+/* --- Top Bar --- */
+.top-bar {
+	position: sticky; inset-block-start: 0; z-index: 100;
+	display: flex; justify-content: space-between; align-items: center;
+	padding: 16px 30px;
+	background: var(--glass-bg);
+	backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+	border-block-end: 1px solid var(--glass-border);
+	transition: background 0.5s ease, border-color 0.5s ease;
+}
+.top-bar-logo { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: var(--text-main); cursor: default; direction: ltr; }
+.top-bar-logo .brand-text { unicode-bidi: plaintext; }
+.top-bar-logo .brand-text .highlight { color: var(--primary-purple); }
+.top-bar-right { display: flex; align-items: center; gap: 10px; }
+
+/* Alive Animated Icon (Reactor Core) */
+/* Watashi living icon: GLITCH CORE */
+.alive-icon { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.alive-icon .gl { width: 100%; height: 100%; display: block; overflow: visible; }
+.alive-icon .gl-hex { fill: none; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
+.alive-icon .gl-hex.out { stroke: var(--primary-purple); stroke-width: 3.5; stroke-dasharray: 30 22; opacity: 0.9; animation: glTurn 9s linear infinite; }
+.alive-icon .gl-hex.mid { stroke: rgb(var(--ws-b-400)); stroke-width: 2.5; stroke-dasharray: 9 15; opacity: 0.75; animation: glTurnBack 6s linear infinite; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-core { fill: #0b1020; stroke: var(--primary-purple); stroke-width: 2.5; animation: glBreath 3.2s ease-in-out infinite; }
+.alive-icon .gl-w path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+.alive-icon .gl-w .c { stroke: rgb(var(--ws-b-400)); opacity: 0.85; mix-blend-mode: screen; animation: glShiftA 5s infinite; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-w .m { stroke: #f472b6; opacity: 0.85; mix-blend-mode: screen; animation: glShiftB 5s infinite; }
+.alive-icon .gl-w .w { stroke: #ffffff; animation: glFlick 5s infinite; }
+.alive-icon .gl-bar { fill: rgb(var(--ws-b-400)); opacity: 0; transform-box: fill-box; transform-origin: center; }{# watashi v12.3.44dev: palette colour #}
+.alive-icon .gl-bar.b1 { animation: glBar 5s infinite; }
+.alive-icon .gl-bar.b2 { fill: #f472b6; animation: glBar 5s infinite 0.12s; }
+@keyframes glTurn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes glTurnBack { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes glBreath { 0%, 100% { filter: drop-shadow(0 0 1px var(--primary-purple)); } 50% { filter: drop-shadow(0 0 5px var(--primary-purple)); } }
+@keyframes glShiftA { 0%, 76%, 91%, 100% { transform: translate(0, 0); } 78% { transform: translate(-3px, 1.5px); } 82% { transform: translate(2px, -1.5px); } 86% { transform: translate(-1.5px, 0); } 89% { transform: translate(1px, 0.5px); } }
+@keyframes glShiftB { 0%, 76%, 91%, 100% { transform: translate(0, 0); } 78% { transform: translate(3px, -1.5px); } 82% { transform: translate(-2px, 1.5px); } 86% { transform: translate(1.5px, 0); } 89% { transform: translate(-1px, -0.5px); } }
+@keyframes glFlick { 0%, 76%, 100% { opacity: 1; } 78% { opacity: 0.35; } 80% { opacity: 1; } 84% { opacity: 0.6; } 87% { opacity: 1; } 89% { opacity: 0.8; } }
+@keyframes glBar { 0%, 74%, 90%, 100% { opacity: 0; } 77% { opacity: 0.9; transform: translateY(-7px); } 81% { opacity: 0.25; transform: translateY(5px); } 85% { opacity: 0.75; transform: translateY(-2px); } 88% { opacity: 0; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .alive-icon .gl-hex.out, .alive-icon .gl-hex.mid, .alive-icon .gl-core, .alive-icon .gl-w path, .alive-icon .gl-bar { animation: none; } .alive-icon .gl-bar { opacity: 0; } }
+@keyframes corePulse { 0% { transform: scale(0.8); box-shadow: 0 0 5px var(--primary-purple); } 100% { transform: scale(1.3); box-shadow: 0 0 15px var(--primary-purple), 0 0 30px var(--primary-purple); } }
+@keyframes ringSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes ringSpinReverse { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+
+.lang-btn {
+	width: 36px; height: 36px; border-radius: 10px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	color: var(--text-muted); font-size: 14px; font-weight: 600;
+	display: flex; align-items: center; justify-content: center;
+	cursor: pointer; transition: all 0.3s ease; text-decoration: none;
+}
+.lang-btn:hover { color: var(--primary-purple); border-color: var(--primary-purple); transform: translateY(-2px); }
+.lang-btn.spin i { animation: ringSpin 0.8s linear infinite; }
+
+/* --- Main Container --- */
+.page-container { max-width: 900px; margin: 0 auto; padding: 34px 24px 60px; position: relative; z-index: 2; }
+
+/* --- Glass Card Base --- */
+.glass-card {
+	background: var(--glass-bg);
+	backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+	border: 1px solid var(--glass-border);
+	border-radius: 16px;
+	padding: 28px;
+	box-shadow: var(--card-shadow);
+	transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.5s ease, background 0.5s ease;
+}
+.glass-card:hover { border-color: rgb(var(--ws-a-600) / 0.25); }{# watashi v12.3.44dev: palette colour #}
+[data-theme="light"] .glass-card:hover { box-shadow: 0 15px 35px rgba(0,0,0,0.08); }
+
+/* --- Section Titles --- */
+.section-title { font-size: 18px; font-weight: 600; margin-block-end: 16px; display: flex; align-items: center; gap: 10px; }
+.section-title i { color: var(--primary-purple); font-size: 16px; }
+
+/* --- Greeting --- */
+.np-hello { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-block-end: 22px; }
+.np-hello h1 { font-size: 24px; font-weight: 700; margin-block-end: 4px; }
+.np-hello h1 span { color: var(--primary-purple); }
+.np-hello p { font-size: 13px; color: var(--text-muted); transition: color 0.5s ease; }
+.np-state {
+	display: inline-flex; align-items: center; gap: 7px;
+	font-size: 13px; font-weight: 600; white-space: nowrap;
+	padding: 7px 15px; border-radius: 20px;
+}
+.np-state .live-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
+.np-state.ok { color: var(--primary-green); background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.22); }
+.np-state.ok .live-dot { background: var(--primary-green); }
+.np-state.warn { color: var(--primary-orange); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.22); }
+.np-state.warn .live-dot { background: var(--primary-orange); }
+.np-state.bad { color: var(--primary-red); background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.22); }
+.np-state.bad .live-dot { background: var(--primary-red); animation: none; }
+
+/* --- Notice --- */
+.np-note { padding: 18px 20px; margin-block-end: 20px; border-inline-start: 3px solid var(--primary-orange); }
+.np-note-h { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; margin-block-end: 8px; }
+.np-note-h i { color: var(--primary-orange); }
+.np-note-b { font-size: 13px; line-height: 1.8; color: var(--text-muted); transition: color 0.5s ease; }
+.np-note-b a { color: var(--primary-blue); text-decoration: none; }
+.np-note-text { white-space: pre-line; overflow-wrap: anywhere; } /* watashi v12.3.44dev: the support text keeps its lines */
+.np-logo { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; flex-shrink: 0; } /* watashi v12.3.44dev: the logo of the design */
+.np-note-b a:hover { text-decoration: underline; }
+
+/* --- The account cards --- */
+.np-top { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-block-end: 30px; align-items: stretch; }
+.np-side { display: flex; flex-direction: column; gap: 16px; }
+.np-main { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+.np-main-h { display: flex; align-items: center; gap: 14px; }
+.np-face {
+	width: 46px; height: 46px; min-width: 46px; border-radius: 14px;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	display: flex; align-items: center; justify-content: center;
+	font-size: 19px; font-weight: 700; color: #fff;
+	box-shadow: 0 6px 18px rgb(var(--ws-a-600) / 0.32);{# watashi v12.3.44dev: palette colour #}
+	animation: floatY 5s ease-in-out infinite;
+}
+.np-main-h .np-who { flex: 1; min-width: 0; }
+.np-main-h .np-who small { display: block; font-size: 11px; color: var(--text-muted); margin-block-end: 3px; }
+.np-main-h .np-who b { font-size: 16px; font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Watashi v12.2.32: the account name stays under the "Service name" label, on
+   the reading side. The page-wide unicode-bidi: plaintext rule used to give a
+   Latin name its own left-to-right paragraph, which threw it to the far left. */
+.np-main-h .np-who small,
+.np-main-h .np-who b { unicode-bidi: isolate; text-align: start; }
+
+.np-body { display: flex; align-items: center; gap: 22px; }
+.np-ring-wrap { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+.np-ring-svg { width: 150px; height: 150px; transform: rotate(-90deg); animation: ringPulse 4s ease-in-out infinite; }
+.np-ring-bg { fill: none; stroke: var(--border-color); stroke-width: 10; transition: stroke 0.5s ease; }
+.np-ring-fg {
+	fill: none; stroke: url(#npGrad); stroke-width: 10; stroke-linecap: round;
+	stroke-dasharray: 408.4; stroke-dashoffset: 408.4;
+	transition: stroke-dashoffset 2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.np-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.np-ring-text b {
+	font-size: 26px; font-weight: 700;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	-webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.np-ring-text small { font-size: 11px; color: var(--text-muted); margin-block-start: 2px; transition: color 0.5s ease; }
+
+.np-boxes { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.np-box {
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	border-radius: 12px; padding: 13px 14px;
+	transition: all 0.3s ease;
+}
+.np-box:hover { transform: translateY(-3px); border-color: var(--primary-purple); }
+.np-box-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 7px; }
+.np-box-h small { font-size: 11px; color: var(--text-muted); transition: color 0.5s ease; }
+.np-box-h i { font-size: 13px; color: var(--text-muted); }
+.np-box b { font-size: 16px; font-weight: 700; display: block; }
+.np-box b.green { color: var(--primary-green); }
+.np-box b.orange { color: var(--primary-orange); }
+.np-box b.red { color: var(--primary-red); }
+
+/* --- The rhythm strip under the boxes --- */
+.np-rhythm {
+	border-radius: 14px; padding: 16px;
+	background: linear-gradient(135deg, rgb(var(--ws-a-600) / 0.12) 0%, rgb(var(--ws-g) / 0.08) 60%, rgba(16, 185, 129, 0.08) 100%);{# watashi v12.3.44dev: palette colour #}
+	border: 1px solid rgb(var(--ws-a-600) / 0.18);
+	position: relative; overflow: hidden;
+}
+.np-rhythm::after {
+	content: ''; position: absolute; inset-block: 0; inset-inline-start: 0;
+	width: 30%; pointer-events: none;
+	background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+	animation: sheen 7s ease-in-out infinite;
+}
+.np-rhythm-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 14px; position: relative; z-index: 1; }
+.np-rhythm-h b { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.np-rhythm-h b i { color: var(--primary-purple); font-size: 13px; }
+.np-rhythm-h small { font-size: 11px; color: var(--text-muted); }
+
+.np-wave { display: flex; align-items: flex-end; gap: 4px; height: 46px; position: relative; z-index: 1; }
+.np-wave span {
+	flex: 1; border-radius: 4px 4px 2px 2px;
+	background: linear-gradient(180deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	transform-origin: bottom;
+	animation: barGrow 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	opacity: 0.85;
+}
+.np-wave span.soft { background: linear-gradient(180deg, rgb(var(--ws-a-600) / 0.35), rgb(var(--ws-g) / 0.22)); }{# watashi v12.3.44dev: palette colour #}
+.np-wave span.now { background: linear-gradient(180deg, var(--primary-green), var(--primary-blue)); opacity: 1; box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); }
+
+.np-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 14px; position: relative; z-index: 1; }
+.np-chip {
+	display: inline-flex; align-items: center; gap: 7px;
+	padding: 6px 12px; border-radius: 20px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	font-size: 11px; color: var(--text-muted); transition: all 0.3s ease;
+}
+.np-chip b { font-size: 12px; color: var(--text-main); font-weight: 600; }
+.np-chip i { font-size: 11px; }
+.np-chip:hover { border-color: var(--primary-purple); transform: translateY(-2px); }
+.np-chip i.blue { color: var(--primary-blue); }
+.np-chip i.green { color: var(--primary-green); }
+.np-chip i.orange { color: var(--primary-orange); }
+.np-chip i.purple { color: var(--primary-purple); }
+
+/* --- The small side cards --- */
+.np-card { padding: 18px 20px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.np-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.np-card-h small { font-size: 11px; color: var(--text-muted); transition: color 0.5s ease; }
+.np-card-h i { font-size: 14px; color: var(--primary-purple); }
+.np-card-v { font-size: 20px; font-weight: 700; }
+.np-card-n { font-size: 11px; color: var(--text-muted); direction: ltr; text-align: left; unicode-bidi: plaintext; transition: color 0.5s ease; }
+.np-line { height: 6px; border-radius: 6px; background: var(--bg-detail); overflow: hidden; border: 1px solid var(--border-color); }
+.np-line i {
+	display: block; height: 100%; border-radius: 6px;
+	background: linear-gradient(90deg, var(--primary-purple), rgb(var(--ws-g)), var(--primary-green));{# watashi v12.3.44dev: palette colour #}
+	background-size: 200% 100%;
+	animation: shimmer 5s linear infinite;
+	transition: width 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* --- Connection Links --- */
+.connection-section { margin-block-end: 32px; }
+
+.auto-connect-card {
+	padding: 24px;
+	margin-block-end: 16px;
+	background: linear-gradient(135deg, rgb(var(--ws-a-600) / 0.15) 0%, rgb(var(--ws-g) / 0.1) 100%);{# watashi v12.3.44dev: palette colour #}
+	border-color: rgb(var(--ws-a-600) / 0.25);
+	position: relative;
+	overflow: hidden;
+}
+.auto-connect-card::before {
+	content: '';
+	position: absolute;
+	inset-block-start: 0; inset-inline-start: 0;
+	width: 40%; height: 100%;
+	background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+	animation: sheen 6s ease-in-out infinite;
+	pointer-events: none;
+}
+.auto-connect-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative; z-index: 1; }
+.auto-connect-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.auto-connect-icon {
+	width: 50px; height: 50px; border-radius: 14px;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	display: flex; align-items: center; justify-content: center;
+	font-size: 22px; color: #fff; flex-shrink: 0;
+	box-shadow: 0 4px 15px rgb(var(--ws-a-600) / 0.3);{# watashi v12.3.44dev: palette colour #}
+	animation: floatY 4s ease-in-out infinite;
+}
+.auto-connect-text { min-width: 0; }
+.auto-connect-text h3 { font-size: 16px; font-weight: 600; margin-block-end: 3px; }
+.auto-connect-text p { font-size: 12px; color: var(--text-muted); transition: color 0.5s ease; }
+.auto-connect-text .np-url {
+	display: block; margin-block-start: 6px;
+	font-size: 11px; color: var(--text-muted);
+	max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* watashi v12.2.130cl: four buttons in a row ran off the side of a phone
+   and read as a wall. They are one small pad now: Connect is a tall tile,
+   All configs sits beside it and the two icon squares tuck underneath. */
+.auto-connect-actions {
+	display: grid; gap: 8px; flex-shrink: 0;
+	grid-template-columns: 158px; grid-template-rows: 48px 48px;
+}
+.auto-connect-actions.has-go { grid-template-columns: 104px 158px; }
+.auto-connect-actions.has-go .ac-go { grid-row: 1 / 3; grid-column: 1; }
+.auto-connect-actions.has-go .ac-all,
+.auto-connect-actions.has-go .ac-duo { grid-column: 2; }
+.ac-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ac-tile {
+	border-radius: 18px; border: 1px solid var(--border-color);
+	background: var(--bg-card); color: var(--text-muted);
+	font-family: inherit; font-size: 13px; font-weight: 600;
+	cursor: pointer; text-decoration: none; position: relative; overflow: hidden;
+	display: flex; align-items: center; justify-content: center; gap: 8px;
+	transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+		border-color 0.25s ease, box-shadow 0.25s ease, background 0.5s ease, color 0.3s ease;
+}
+.ac-tile:hover { transform: translateY(-3px); border-color: var(--primary-purple); color: var(--text-main); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); }
+.ac-tile:active { transform: translateY(-1px) scale(0.97); }
+.ac-tile:focus-visible { outline: 2px solid var(--primary-purple); outline-offset: 2px; }
+.ac-tile i { font-size: 15px; line-height: 1; }
+.ac-all { justify-content: space-between; padding-inline: 14px; }
+.ac-sq { font-size: 15px; }
+.ac-go {
+	flex-direction: column; gap: 5px; border-color: transparent; color: #fff;
+	border-radius: 22px;
+	background: linear-gradient(145deg, var(--primary-purple) 0%, rgb(var(--ws-a-800)) 100%);{# watashi v12.3.44dev: palette colour #}
+	box-shadow: 0 8px 24px rgb(var(--ws-a-600) / 0.35);
+}
+/* a soft light resting on the top edge, the way a raised key catches it */
+.ac-go::after {
+	content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+	background: radial-gradient(120px 60px at 50% 0%, rgba(255, 255, 255, 0.26), transparent 70%);
+}
+.ac-go i { font-size: 22px; }
+.ac-go span { font-size: 14px; }
+.ac-go:hover { color: #fff; border-color: transparent; box-shadow: 0 12px 30px rgb(var(--ws-a-600) / 0.5); }{# watashi v12.3.44dev: palette colour #}
+.ac-tile .btn-check { display: none; color: var(--primary-green); animation: checkPop 0.4s ease forwards; }
+.ac-tile.copied { border-color: var(--primary-green); color: var(--primary-green); }
+.ac-tile.copied .btn-text { display: none; }
+.ac-tile.copied .btn-check { display: inline-flex; align-items: center; }
+
+.btn {
+	padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 500;
+	cursor: pointer; transition: all 0.3s ease;
+	display: inline-flex; align-items: center; gap: 8px;
+	border: 1px solid transparent; text-decoration: none;
+}
+.btn-glow {
+	background: linear-gradient(135deg, var(--primary-purple) 0%, rgb(var(--ws-a-700)) 100%);{# watashi v12.3.44dev: palette colour #}
+	color: white; border: none;
+	box-shadow: 0 4px 15px rgb(var(--ws-a-600) / 0.35);{# watashi v12.3.44dev: palette colour #}
+}
+.btn-glow:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgb(var(--ws-a-600) / 0.5); }{# watashi v12.3.44dev: palette colour #}
+.btn-glass { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); }
+.btn-glass:hover { border-color: var(--primary-purple); color: var(--text-main); transform: translateY(-2px); }
+
+.btn .btn-text { transition: opacity 0.2s ease; }
+.btn .btn-check { display: none; color: var(--primary-green); animation: checkPop 0.4s ease forwards; }
+.btn.copied .btn-text { display: none; }
+.btn.copied .btn-check { display: inline-flex; align-items: center; gap: 6px; }
+
+.protocol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.protocol-card { padding: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: default; }
+.protocol-card:hover { transform: translateY(-4px); }
+.protocol-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.protocol-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.protocol-icon.clash { background: rgba(59, 130, 246, 0.12); color: var(--primary-blue); }
+.protocol-icon.singbox { background: rgba(245, 158, 11, 0.12); color: var(--primary-orange); }
+.protocol-icon.v2ray { background: rgba(16, 185, 129, 0.12); color: var(--primary-green); }
+.protocol-icon.wireguard { background: rgba(239, 68, 68, 0.12); color: var(--primary-red); }
+/* watashi v12.2.130ao */
+.protocol-icon.amnezia { background: rgb(var(--ws-a-600) / 0.12); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+.protocol-icon.mieru { background: rgb(var(--ws-b-500) / 0.12); color: rgb(var(--ws-b-500)); }
+.protocol-group { margin-block-end: 18px; }
+.protocol-group:last-child { margin-block-end: 0; }
+.protocol-group-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-block-end: 10px; }
+.protocol-group-head .pg-name { font-size: 14px; font-weight: 600; }
+.protocol-group-head .pg-note { font-size: 12px; color: var(--text-muted); }
+.protocol-name { font-size: 14px; font-weight: 500; }
+.protocol-sub { font-size: 11px; color: var(--text-muted); transition: color 0.5s ease; }
+.protocol-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.icon-btn {
+	width: 34px; height: 34px; border-radius: 8px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	color: var(--text-muted);
+	display: flex; align-items: center; justify-content: center;
+	cursor: pointer; transition: all 0.3s ease; font-size: 13px;
+}
+.icon-btn:hover { border-color: var(--primary-purple); color: var(--primary-purple); transform: translateY(-2px); }
+.icon-btn.copied { background: rgba(16, 185, 129, 0.1); border-color: var(--primary-green); color: var(--primary-green); }
+
+/* --- Setup Guide --- */
+.setup-section { margin-block-end: 32px; }
+.setup-tabs {
+	display: flex; gap: 6px; margin-block-end: 20px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	border-radius: 12px; padding: 4px; overflow-x: auto;
+	transition: all 0.5s ease;
+}
+.setup-tab {
+	padding: 10px 18px; border-radius: 10px;
+	font-size: 13px; font-weight: 500; color: var(--text-muted);
+	cursor: pointer; transition: all 0.3s ease; white-space: nowrap;
+	display: flex; align-items: center; gap: 8px;
+	border: none; background: none;
+}
+.setup-tab:hover { color: var(--text-main); }
+.setup-tab.active {
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-a-700)));{# watashi v12.3.44dev: palette colour #}
+	color: #fff; box-shadow: 0 4px 12px rgb(var(--ws-a-600) / 0.3);
+}
+.setup-tab i { font-size: 15px; }
+
+.setup-content { display: none; }
+.setup-content.active { display: block; animation: fadeIn 0.4s ease; }
+.setup-card { padding: 24px; }
+.setup-app {
+	display: flex; align-items: center; gap: 14px;
+	margin-block-end: 20px; padding-block-end: 16px;
+	border-block-end: 1px solid var(--border-color);
+}
+.setup-app-icon {
+	width: 44px; height: 44px; border-radius: 12px;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	display: flex; align-items: center; justify-content: center;
+	font-size: 20px; color: #fff; flex-shrink: 0;
+}
+.setup-app-name { font-size: 16px; font-weight: 600; }
+.setup-app-desc { font-size: 12px; color: var(--text-muted); transition: color 0.5s ease; }
+
+.setup-steps { list-style: none; margin-block-end: 20px; }
+.setup-step { display: flex; gap: 14px; padding: 12px 0; position: relative; }
+.setup-step:not(:last-child) { border-block-end: 1px solid var(--border-color); }
+.step-number {
+	width: 28px; height: 28px; border-radius: 50%;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	display: flex; align-items: center; justify-content: center;
+	font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.step-text { font-size: 13px; line-height: 1.7; padding-block-start: 3px; color: var(--text-main); transition: color 0.5s ease; }
+.step-text code {
+	background: var(--bg-detail); padding: 2px 8px; border-radius: 4px;
+	font-size: 12px; font-family: 'Courier New', monospace;
+	color: var(--primary-purple); transition: background 0.5s ease;
+	direction: ltr; unicode-bidi: plaintext; display: inline-block;
+}
+.btn-download {
+	background: linear-gradient(135deg, var(--primary-blue) 0%, #2563eb 100%);
+	color: white; border: none;
+	box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+	width: 100%; justify-content: center;
+}
+.btn-download:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45); }
+.setup-more { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.setup-more a {
+	padding: 7px 14px; border-radius: 10px; font-size: 12px; text-decoration: none;
+	background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted);
+	display: inline-flex; align-items: center; gap: 7px; transition: all 0.3s ease;
+}
+.setup-more a:hover { border-color: var(--primary-blue); color: var(--primary-blue); transform: translateY(-2px); }
+
+/* --- Temporary short link (watashi v12.2.130ck) --- */
+.short-card {
+	padding: 22px 24px;
+	margin-block-end: 16px;
+	background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(59, 130, 246, 0.08) 100%);
+	border-color: rgba(16, 185, 129, 0.22);
+	position: relative; overflow: hidden;
+	transition: border-color 0.5s ease, box-shadow 0.5s ease, background 0.5s ease;
+}
+/* the light line that walks across the card, slow while it waits and
+   quicker once a link is really alive */
+.short-card .short-beam {
+	content: ''; position: absolute; inset-block-start: 0; inset-inline-start: -30%;
+	width: 30%; height: 100%; pointer-events: none;
+	background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent);
+	animation: shortBeam 7s linear infinite;
+}
+.short-card.is-live { border-color: rgba(16, 185, 129, 0.45); box-shadow: 0 0 22px rgba(16, 185, 129, 0.12); }
+.short-card.is-live .short-beam { animation-duration: 3.5s; }
+.short-card.is-late { border-color: rgba(239, 68, 68, 0.45); box-shadow: 0 0 22px rgba(239, 68, 68, 0.14); }
+@keyframes shortBeam { 0% { inset-inline-start: -30%; } 100% { inset-inline-start: 130%; } }
+.short-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative; z-index: 1; }
+.short-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.short-icon {
+	width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+	background: linear-gradient(135deg, var(--primary-green), var(--primary-blue));
+	display: flex; align-items: center; justify-content: center;
+	font-size: 19px; color: #fff;
+	box-shadow: 0 4px 15px rgba(16, 185, 129, 0.28);
+	animation: floatY 4s ease-in-out infinite;
+}
+.short-text { min-width: 0; }
+.short-text h3 { font-size: 15px; font-weight: 600; margin-block-end: 3px; }
+.short-text p { font-size: 12px; color: var(--text-muted); transition: color 0.5s ease; }
+.short-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.short-card.is-busy .short-actions .btn { opacity: 0.6; pointer-events: none; }
+.short-card.is-busy .short-actions .btn i { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.short-live {
+	display: flex; align-items: center; gap: 12px;
+	position: relative; z-index: 1;
+	margin-block-start: 18px; padding-block-start: 16px;
+	border-block-start: 1px solid var(--border-color);
+	animation: fadeIn 0.45s ease;
+}
+.short-live[hidden] { display: none; }
+.short-ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+.short-ring svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+.short-ring circle { fill: none; stroke-width: 3.5; }
+.short-ring-bed { stroke: var(--border-color); }
+.short-ring-run {
+	stroke: var(--primary-green); stroke-linecap: round;
+	transition: stroke-dashoffset 0.5s linear, stroke 0.5s ease;
+}
+.short-card.is-late .short-ring-run { stroke: var(--primary-red, #ef4444); }
+.short-clock {
+	position: absolute; inset: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+}
+.short-card.is-late .short-clock { color: var(--primary-red, #ef4444); }
+.short-url {
+	flex: 1; min-width: 0; font-size: 12px;
+	padding: 10px 12px; border-radius: 10px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	transition: background 0.5s ease, border-color 0.5s ease;
+}
+.short-tools { display: flex; gap: 8px; flex-shrink: 0; }
+.short-tools .btn { padding: 10px 12px; }
+.short-gone {
+	position: relative; z-index: 1;
+	margin-block-start: 14px; font-size: 12px; color: var(--text-muted);
+	animation: fadeIn 0.4s ease;
+}
+.short-gone[hidden] { display: none; }
+@media (max-width: 768px) {
+	.short-inner { flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
+	.short-info { flex-direction: column; }
+	.short-actions .btn { flex: 1; justify-content: center; }
+	.short-live { flex-wrap: wrap; justify-content: center; }
+	.short-url { flex-basis: 100%; order: 3; text-align: center; }
+}
+
+/* --- Auto Connect popup (watashi v12.2.130cj) --- */
+.np-open-apps {
+	border: none; background: none; padding: 0; text-align: inherit;
+	cursor: pointer; color: inherit; font: inherit;
+	text-decoration: underline; text-decoration-style: dotted;
+	text-underline-offset: 3px;
+}
+.np-open-apps:hover { color: var(--primary-purple); }
+.apps-box { max-width: 560px; }
+/* watashi v12.2.130cm: the tab strip used to overflow and put a scrollbar
+   across the popup. Five equal cells always fit, and the name sits under the
+   sign so even the narrowest phone has room for it. */
+.apps-tabs {
+	margin-block-end: 16px;
+	display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+	gap: 4px; overflow: visible;
+}
+.apps-tab {
+	flex-direction: column; gap: 4px; padding: 9px 4px;
+	font-size: 11px; min-width: 0; justify-content: center;
+}
+.apps-tab i { font-size: 17px; }
+.apps-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apps-pane { display: none; }
+.apps-pane.active { display: block; animation: fadeIn 0.3s ease; }
+.apps-grid {
+	display: grid; gap: 10px; margin-block-end: 14px;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.apps-one {
+	display: flex; align-items: center; gap: 4px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	border-radius: 12px; padding: 6px; transition: all 0.3s ease;
+}
+.apps-one:hover { border-color: var(--primary-purple); transform: translateY(-2px); }
+.apps-go {
+	flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+	background: none; border: none; padding: 4px; cursor: pointer;
+	color: var(--text-main); font-size: 13px; font-weight: 500;
+	text-align: start;
+}
+.apps-face {
+	inline-size: 30px; block-size: 30px; flex-shrink: 0;
+	border-radius: 9px; overflow: hidden;
+	display: flex; align-items: center; justify-content: center;
+	background: linear-gradient(135deg, var(--primary-purple), rgb(var(--ws-g)));{# watashi v12.3.44dev: palette colour #}
+	color: #fff; font-size: 13px; font-weight: 700;
+}
+.apps-face img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.apps-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apps-get {
+	inline-size: 26px; block-size: 26px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	border-radius: 8px; color: var(--text-muted); font-size: 11px;
+	border: 1px solid transparent; transition: all 0.3s ease;
+}
+.apps-get:hover { color: var(--primary-blue); border-color: var(--primary-blue); }
+.apps-hint { font-size: 11px; color: var(--text-muted); margin-block-end: 16px; line-height: 1.7; }
+@media (max-width: 480px) {
+	.apps-grid { grid-template-columns: 1fr 1fr; }
+	.apps-name { font-size: 12px; }
+}
+
+/* --- QR Modal --- */
+.modal-overlay {
+	position: fixed; inset: 0;
+	background: rgba(0, 0, 0, 0.75);
+	backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+	z-index: 6000;
+	display: flex; align-items: center; justify-content: center;
+	visibility: hidden; opacity: 0;
+	transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.modal-overlay.show { visibility: visible; opacity: 1; }
+.modal-box {
+	background: linear-gradient(145deg, var(--bg-modal), var(--bg-card));
+	width: 90%; max-width: 400px;
+	border-radius: 20px;
+	border: 1px solid var(--border-color);
+	padding: 32px;
+	text-align: center;
+	transform: scale(0.95) translateY(20px); opacity: 0;
+	box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgb(var(--ws-a-600) / 0.3);{# watashi v12.3.44dev: palette colour #}
+	transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease, background 0.5s ease, border-color 0.5s ease;
+}
+.modal-overlay.show .modal-box { transform: scale(1) translateY(0); opacity: 1; }
+.modal-title { font-size: 16px; font-weight: 600; margin-block-end: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.modal-title i { color: var(--primary-purple); }
+.qr-placeholder {
+	width: 220px; height: 220px; margin: 0 auto 20px;
+	background: #fff; border-radius: 12px;
+	border: 1px solid var(--border-color);
+	display: flex; align-items: center; justify-content: center;
+	position: relative; overflow: hidden; padding: 10px;
+	transition: background 0.5s ease, border-color 0.5s ease;
+}
+/* watashi v12.2.130ao: a file is hundreds of characters, and 220px left about
+   two pixels per module, which a phone reads badly. */
+.qr-placeholder.big { width: 300px; height: 300px; }
+@media (max-width: 380px) { .qr-placeholder.big { width: 250px; height: 250px; } }
+.qr-placeholder canvas, .qr-placeholder img { width: 100%; height: 100%; image-rendering: pixelated; }
+.qr-placeholder table { width: 100%; height: 100%; }
+.modal-note { font-size: 12px; color: var(--text-muted); margin-block-end: 16px; transition: color 0.5s ease; }
+.modal-acts { display: flex; align-items: center; gap: 10px; }
+.modal-acts .btn { flex: 1; justify-content: center; padding: 12px; border-radius: 12px; font-size: 14px; }
+.modal-close {
+	flex: 1; padding: 12px; border-radius: 12px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	color: var(--text-main); font-size: 14px; font-weight: 500;
+	cursor: pointer; transition: all 0.3s ease;
+}
+.modal-close:hover { border-color: var(--primary-purple); }
+
+/* --- Toasts --- */
+.np-toasts { position: fixed; inset-block-end: 22px; inset-inline-end: 22px; z-index: 7000; display: flex; flex-direction: column; gap: 10px; }
+.np-toast {
+	display: flex; align-items: center; gap: 10px;
+	padding: 12px 16px; border-radius: 12px;
+	background: var(--bg-modal); border: 1px solid var(--border-color);
+	color: var(--text-main); font-size: 13px;
+	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+	animation: slideUpFade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+	max-width: 320px;
+}
+.np-toast i { color: var(--primary-green); }
+.np-toast.bad i { color: var(--primary-red); }
+
+/* --- Footer --- */
+.footer {
+	text-align: center; padding: 32px 24px;
+	border-block-start: 1px solid var(--border-color);
+	margin-block-start: 20px;
+	transition: border-color 0.5s ease;
+}
+.footer-brand {
+	display: flex; align-items: center; justify-content: center; gap: 8px;
+	font-size: 13px; color: var(--text-muted);
+	margin-block-end: 16px; transition: color 0.5s ease;
+}
+.footer-brand .alive-icon { width: 22px; height: 22px; }
+.footer-brand .alive-icon .gl-hex.mid { display: none; }
+.footer-brand strong { color: var(--text-main); }
+.footer-brand .highlight { color: var(--primary-purple); }
+/* Watashi v12.2.32: in Persian the living mark belongs on the left of the
+   wordmark, with the words reading to its right. "Powered by" keeps its own
+   reading order, so only the mark and the wordmark are re-ordered. */
+html[dir="rtl"] .footer-brand strong { order: 2; }
+html[dir="rtl"] .footer-brand .alive-icon { order: 3; }
+.footer-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.footer-link {
+	padding: 8px 16px; border-radius: 10px;
+	background: var(--bg-card); border: 1px solid var(--border-color);
+	color: var(--text-muted); font-size: 13px; font-weight: 500;
+	text-decoration: none;
+	display: inline-flex; align-items: center; gap: 8px;
+	transition: all 0.3s ease;
+}
+.footer-link:hover { border-color: var(--primary-purple); color: var(--primary-purple); transform: translateY(-2px); }
+.footer-link .fa-telegram { color: #2AABEE; }
+.footer-note { font-size: 12px; color: var(--text-muted); margin-block-end: 14px; line-height: 1.8; }
+
+/* --- Responsive --- */
+@media (max-width: 860px) {
+	.np-top { grid-template-columns: 1fr; }
+	.np-side { flex-direction: row; flex-wrap: wrap; }
+	.np-card { min-width: 180px; }
+}
+@media (max-width: 640px) {
+	.page-container { padding: 22px 16px 40px; }
+	.top-bar { padding: 14px 16px; }
+	.np-hello { flex-direction: column; align-items: flex-start; gap: 12px; }
+	.np-body { flex-direction: column; align-items: stretch; gap: 18px; }
+	.np-ring-wrap { margin: 0 auto; }
+	.np-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.protocol-grid { grid-template-columns: 1fr; }
+	.auto-connect-inner { flex-direction: column; gap: 16px; text-align: center; }
+	.auto-connect-info { flex-direction: column; }
+	.auto-connect-text .np-url { max-width: 260px; margin-inline: auto; }
+	/* watashi v12.2.130cl: on a phone the pad takes the whole width and grows
+	   a little, so a thumb has something to land on. */
+	.auto-connect-actions { width: 100%; grid-template-columns: 1fr; grid-template-rows: 54px 54px; }
+	.auto-connect-actions.has-go { grid-template-columns: 1.05fr 1fr; }
+	.setup-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+	/* watashi v12.2.130cm: no grey bar cutting the card in half */
+	.setup-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+	.setup-tabs::-webkit-scrollbar { display: none; }
+	/* the popup gives its padding back to the tabs on a narrow screen */
+	.apps-box { padding: 22px 14px; }
+	.apps-tabs { padding: 3px; gap: 3px; }
+	.apps-tabs .apps-tab { padding: 8px 1px; font-size: 10px; gap: 3px; }
+	.apps-tabs .apps-tab i { font-size: 15px; }
+	.setup-tab { padding: 8px 14px; font-size: 12px; }
+	.np-toasts { inset-inline: 16px; inset-block-end: 16px; }
+	.np-toast { max-width: none; }
+	.modal-acts { flex-direction: column; }
+	.modal-acts .btn, .modal-acts .modal-close { width: 100%; }
+}
+@media (max-width: 420px) {
+	.top-bar-logo { font-size: 15px; }
+	.np-boxes { grid-template-columns: 1fr; }
+	.np-wave { height: 36px; }
+}
+
+/* WS-SHARED-START: the very scrollbar every other panel page wears */
+/* ===== Watashi custom overlay scrollbar (shared by every panel page) =====
+   The native scrollbar is hidden and replaced by a JS-driven overlay bar.
+   Its thumb is a real DOM element, so dragging it fires normal pointer
+   events and the custom cursor keeps tracking the pointer. The native
+   system cursor is never revealed anywhere in the panel. */
+
+html, body, * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.main-content::-webkit-scrollbar,
+.modal-body::-webkit-scrollbar,
+.nav-menu::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+}
+
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.ws-sb {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    border-radius: 10px;
+    background: rgb(var(--ws-a-500) / 0.07);{# watashi v12.3.44dev: palette colour #}
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    transition: opacity 0.16s ease, visibility 0.16s ease, background 0.25s ease;  /* watashi v12.2.130ce: was 0.28s */
+}
+
+.ws-sb.ws-on {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.ws-sb.ws-dragging {
+    background: rgb(var(--ws-a-500) / 0.16);{# watashi v12.3.44dev: palette colour #}
+}
+
+/* Used for immediate teardown: no fade at all when the container that
+   owns the bar is closed, collapsed, or the page is navigating away. */
+.ws-sb.ws-instant,
+.ws-sb.ws-instant .ws-sb-thumb {
+    transition: none !important;
+}
+
+.ws-sb-thumb {
+    position: absolute;
+    border-radius: 10px;
+    background: linear-gradient(180deg, var(--primary-purple, rgb(var(--ws-a-500))) 0%, rgb(var(--ws-g)) 100%);{# watashi v12.3.44dev: palette colour #}
+    box-shadow: 0 0 8px rgb(var(--ws-a-500) / 0.45);
+    transition: background 0.25s ease;  /* watashi v12.2.130ce: the position is not animated any more */
+}
+
+.ws-sb-v .ws-sb-thumb {
+    left: 3px;
+    right: 3px;
+}
+
+.ws-sb-v:hover .ws-sb-thumb,
+.ws-sb-v.ws-dragging .ws-sb-thumb {
+    left: 1px;
+    right: 1px;
+    background: linear-gradient(180deg, rgb(var(--ws-g)) 0%, var(--primary-purple, rgb(var(--ws-a-500))) 100%);{# watashi v12.3.44dev: palette colour #}
+}
+
+.ws-sb-h .ws-sb-thumb {
+    top: 3px;
+    bottom: 3px;
+    background: linear-gradient(90deg, var(--primary-purple, rgb(var(--ws-a-500))) 0%, rgb(var(--ws-g)) 100%);{# watashi v12.3.44dev: palette colour #}
+}
+
+.ws-sb-h:hover .ws-sb-thumb,
+.ws-sb-h.ws-dragging .ws-sb-thumb {
+    top: 1px;
+    bottom: 1px;
+    background: linear-gradient(90deg, rgb(var(--ws-g)) 0%, var(--primary-purple, rgb(var(--ws-a-500))) 100%);{# watashi v12.3.44dev: palette colour #}
+}
+
+/* watashi v12.2.130ce: the hover thickening keeps its little animation, but only
+   across the bar, never along the direction being scrolled. */
+.ws-sb-v .ws-sb-thumb { transition: left 0.16s ease, right 0.16s ease, background 0.25s ease; }
+.ws-sb-h .ws-sb-thumb { transition: top 0.16s ease, bottom 0.16s ease, background 0.25s ease; }
+/* watashi v12.2.130ce: the blur costs a full-screen readback on every frame, which is
+   exactly what a phone cannot spare while a finger is moving. */
+@media (any-hover: none) and (any-pointer: coarse) {
+    .ws-sb { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+@media print {
+    .ws-sb { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-sb, .ws-sb-thumb { transition: none !important; }
+}
+/* WS-SHARED-END */
+
+/* --- The shared cursor of the panel, exactly as the other pages wear it --- */
+*, *::before, *::after { cursor: none !important; }
+/* watashi v12.2.130ce: the dot used to be plain white, which the light theme
+   swallowed. One value per theme now, and the glow follows it. */
+:root , [data-theme="dark"] { --cursor-dot: #ffffff; --cursor-edge: #ffffff; }
+[data-theme="light"] { --cursor-dot: #1e1b4b; --cursor-edge: #1e1b4b; }
+#custom-cursor-dot {
+	position: fixed; width: 6px; height: 6px;
+	background: var(--cursor-dot, #fff); border-radius: 50%;
+	pointer-events: none; z-index: 999999;
+	transform: translate(-50%, -50%);
+	box-shadow: 0 0 10px rgb(var(--ws-a-500)), 0 0 20px rgb(var(--ws-a-500));{# watashi v12.3.44dev: palette colour #}
+	transition: width 0.1s ease, height 0.1s ease, background 0.1s ease;
+}
+#custom-cursor-ring {
+	position: fixed; width: 34px; height: 34px;
+	border: 2px solid rgb(var(--ws-a-500) / 0.6); border-radius: 50%;{# watashi v12.3.44dev: palette colour #}
+	pointer-events: none; z-index: 999998;
+	transform: translate(-50%, -50%);
+	transition: width 0.15s ease, height 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+	animation: pulse-ring 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes pulse-ring {
+	0% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgb(var(--ws-a-500) / 0.6); }{# watashi v12.3.44dev: palette colour #}
+	70% { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 0 15px rgb(var(--ws-a-500) / 0); }
+	100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgb(var(--ws-a-500) / 0); }
+}
+body.cursor-click #custom-cursor-ring {
+	width: 25px !important; height: 25px !important;
+	background: rgb(var(--ws-a-500) / 0.5) !important;{# watashi v12.3.44dev: palette colour #}
+	border-color: var(--cursor-edge, #fff) !important; animation: none !important;
+}
+body.cursor-click #custom-cursor-dot {
+	width: 8px !important; height: 8px !important;
+	background: rgb(var(--ws-a-500)) !important; box-shadow: 0 0 15px var(--cursor-edge, #fff) !important;{# watashi v12.3.44dev: palette colour #}
+}
+body.mouse-left #custom-cursor-dot, body.mouse-left #custom-cursor-ring { opacity: 0 !important; }
+
+/* watashi v12.2.130cd */
+@media (any-hover: none) and (any-pointer: coarse) {
+	#custom-cursor-dot, #custom-cursor-ring { display: none !important; }
+	* { cursor: auto !important; }
+	a, button, .btn, .icon-btn, .lang-btn, .setup-tab, .footer-link, .modal-close { cursor: pointer !important; }
+}
+</style>
+</head>
+<body>
+<div class="gradient-bg"></div>
+
+<nav class="top-bar animated-item delay-1">
+	<div class="top-bar-logo">
+{% if up_logo %}		<img class="np-logo" src="{{ up_logo }}" alt="">{# watashi v12.3.44dev: the logo of the design #}
+{% else %}		<div class="alive-icon"><svg class="gl" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon class="gl-hex out" points="50,6 88,28 88,72 50,94 12,72 12,28"></polygon><polygon class="gl-hex mid" points="50,16 79,33 79,67 50,84 21,67 21,33"></polygon><polygon class="gl-core" points="50,24 72,37 72,63 50,76 28,63 28,37"></polygon><g class="gl-w"><path class="c" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="m" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="w" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path></g><rect class="gl-bar b1" x="30" y="42" width="40" height="3"></rect><rect class="gl-bar b2" x="30" y="57" width="40" height="3"></rect></svg></div>
+{% endif %}		<span class="brand-text">{{ up_brand_a }} <span class="highlight">{{ up_brand_b }}</span></span>
+	</div>
+	<div class="top-bar-right">
+		<button class="lang-btn" id="np-again" type="button" title="{{ _('Refresh') }}"><i class="fa-solid fa-rotate-right"></i></button>
+		<a class="lang-btn" href="{{ up_lang_url }}" title="{{ _('Change the language') }}">{{ up_lang_next }}</a>
+		<button class="lang-btn" id="np-skin" type="button" title="{{ _('Change the theme') }}"><i class="fa-solid fa-moon"></i></button>
+	</div>
+</nav>
+
+<div class="page-container">
+
+	<div class="np-hello animated-item delay-2">
+		<div>
+			<h1>{{ up_hi }}, <span>{{ up_name }}</span></h1>
+			<p>{{ up_sub_hi }}</p>
+		</div>
+		<div class="np-state {{ up_tone }}"><span class="live-dot"></span>{{ up_state }}</div>
+	</div>
+
+{% if up_show['notice'] and (up_note_text or up_note_site) %}
+	<div class="glass-card np-note animated-item delay-2">
+		<div class="np-note-h"><i class="fa-solid fa-bullhorn"></i>{{ up_note_title }}</div>
+		<div class="np-note-b">
+			{% if up_note_text %}<div class="np-note-text">{{ up_note_text }}</div>{% endif %}{# watashi v12.3.44dev: plain words, the line breaks kept #}
+			{% if up_note_site %}<div><a href="{{ up_note_site }}" target="_blank" rel="noopener">{{ up_note_site }}</a></div>{% endif %}
+		</div>
+	</div>
+{% endif %}
+
+{% if up_show['stats'] %}
+	<div class="np-top animated-item delay-3">
+		<div class="glass-card np-main">
+			<div class="np-main-h">
+				<div class="np-face">{{ up_initial }}</div>
+				<div class="np-who">
+					<small>{{ _('Service name') }}</small>
+					<b>{{ up_name }}</b>
+				</div>
+			</div>
+			<div class="np-body">
+				<div class="np-ring-wrap">
+					<svg class="np-ring-svg" viewBox="0 0 150 150">
+						<defs>
+							<linearGradient id="npGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+								{# watashi v12.3.44dev: the ring starts in the colours of the palette #}
+								<stop offset="0%" stop-color="#7c3aed" style="stop-color: rgb(var(--ws-a-600, 124 58 237))" />
+								<stop offset="50%" stop-color="#3b82f6" style="stop-color: rgb(var(--ws-g, 59 130 246))" />
+								<stop offset="100%" stop-color="#10b981" />
+							</linearGradient>
+						</defs>
+						<circle class="np-ring-bg" cx="75" cy="75" r="65" />
+						<circle class="np-ring-fg" id="np-live" cx="75" cy="75" r="65" data-pct="{{ up_pct }}" />
+					</svg>
+					<div class="np-ring-text">
+						<b id="np-pct">0%</b>
+						<small>{{ _('Used') }}</small>
+					</div>
+				</div>
+				<div class="np-boxes">
+					<div class="np-box">
+						<div class="np-box-h"><small>{{ _('Package volume') }}</small><i class="fa-solid fa-database"></i></div>
+						<b class="np-mono">{{ up_limit_h }}</b>
+					</div>
+					<div class="np-box">
+						<div class="np-box-h"><small>{{ _('Used volume') }}</small><i class="fa-solid fa-cloud-arrow-up"></i></div>
+						<b class="np-mono">{{ up_used_h }}</b>
+					</div>
+					<div class="np-box">
+						<div class="np-box-h"><small>{{ _('Remaining volume') }}</small><i class="fa-solid fa-battery-half"></i></div>
+						<b class="np-mono {{ up_left_tone }}">{{ up_left_h }}</b>
+					</div>
+					<div class="np-box">
+						<div class="np-box-h"><small>{{ _('Expires in') }}</small><i class="fa-regular fa-hourglass-half"></i></div>
+						<b class="{{ up_days_tone }}">{% if up_rel_n %}<span class="np-mono">{{ up_rel_n }}</span> {% endif %}{{ up_rel_u }}</b>
+					</div>
+				</div>
+			</div>
+{% if up_show['rhythm'] %}
+			<div class="np-rhythm">
+				<div class="np-rhythm-h">
+					<b><i class="fa-solid fa-wave-square"></i>{{ _('The rhythm of your package') }}</b>
+					<small>{{ up_days_used }} {{_('of')}} {{ up_days_total }} {{_('days')}}</small>
+				</div>
+				<div class="np-wave">
+{% for bar in up_wave %}					<span class="{{ bar.cls }}" style="height: {{ bar.h }}%; animation-delay: {{ bar.wait }}ms"></span>
+{% endfor %}				</div>
+				<div class="np-chips">
+					<div class="np-chip"><i class="fa-solid fa-gauge-high blue"></i>{{ _('Daily average') }} <b class="np-mono">{{ up_daily_h }}</b></div>
+					<div class="np-chip"><i class="fa-regular fa-calendar-check green"></i>{{ _('Expiry date') }} <b class="np-mono">{{ up_expire_at }}</b></div>
+{% if up_reset %}					<div class="np-chip"><i class="fa-solid fa-arrows-rotate orange"></i>{{ _('Next reset') }} <b>{{ up_reset_h }}</b></div>
+{% endif %}
+{% if up_ip_cap %}					<div class="np-chip"><i class="fa-solid fa-laptop purple"></i>{{ _('Device limit') }} <b>{{ up_ip_cap }}</b></div>
+{% endif %}
+				</div>
+			</div>
+{% endif %}
+		</div>
+		<div class="np-side">
+			<div class="glass-card np-card">
+				<div class="np-card-h"><small>{{ _('Expiry date') }}</small><i class="fa-regular fa-calendar"></i></div>
+				<div class="np-card-v np-mono">{{ up_expire_at }}</div>
+				<div class="np-line"><i style="width: {{ up_days_pct }}%"></i></div>
+				<div class="np-card-n">{{ up_days_left }}</div>
+			</div>
+			<div class="glass-card np-card">
+				<div class="np-card-h"><small>{{ _('Last connection') }}</small><i class="fa-solid fa-signal"></i></div>
+				<div class="np-card-v np-mono">{{ up_last }}</div>
+				<div class="np-card-n">{{ up_last_note }}</div>
+			</div>
+			<div class="glass-card np-card">
+				<div class="np-card-h"><small>{{ _('Your connection') }}</small><i class="fa-solid fa-globe"></i></div>
+				<div class="np-card-v np-mono">{{ up_country }}</div>
+				<div class="np-card-n np-mono">{{ up_net }}</div>
+			</div>
+		</div>
+	</div>
+{% endif %}
+
+{% if up_show['links'] %}
+	<section class="connection-section animated-item delay-4">
+		<div class="section-title">
+			<i class="fa-solid fa-link"></i>
+			{{ _('Your subscription links') }}
+		</div>
+
+		<div class="glass-card auto-connect-card">
+			<div class="auto-connect-inner">
+				<div class="auto-connect-info">
+					<div class="auto-connect-icon"><i class="fa-solid fa-bolt"></i></div>
+					<div class="auto-connect-text">
+						<h3>Auto Connect</h3>
+						<p>{{ _('One link for every app, the panel picks the right configs itself') }}</p>
+{% if up_apps %}						<button class="np-url np-mono np-open-apps" type="button" id="np-auto-url" title="{{ _('Open this link inside your app') }}">{{ up_auto }}</button>
+{% else %}						<span class="np-url np-mono" id="np-auto-url">{{ up_auto }}</span>
+{% endif %}
+					</div>
+				</div>
+				<div class="auto-connect-actions{% if up_apps %} has-go{% endif %}">
+{% if up_apps %}					<button class="ac-tile ac-go" type="button" id="np-connect" title="{{ _('Open this link inside your app') }}"><i class="fa-solid fa-bolt"></i> <span>{{ _('Connect') }}</span></button>
+{% endif %}					<!-- watashi: tunnel separation v12.2.59, opened up v12.2.85 -->
+					<a class="ac-tile ac-all" href="./configs" title="{{ _('Every config inside your subscription link') }}"><span>{{ _('All configs') }}</span> <i class="fa-solid fa-list-ul"></i></a>
+					<div class="ac-duo">
+						<button class="ac-tile ac-sq np-qr" type="button" data-link="{{ up_auto }}" data-title="Auto Connect" title="{{_('QR code')}}" aria-label="{{_('QR code')}}"><i class="fa-solid fa-qrcode"></i></button>
+						<button class="ac-tile ac-sq np-copy" type="button" data-link="{{ up_auto }}" title="{{_('Copy link')}}" aria-label="{{_('Copy link')}}">
+							<span class="btn-text"><i class="fa-regular fa-copy"></i></span>
+							<span class="btn-check"><i class="fa-solid fa-check"></i></span>
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+{% if up_show['short'] and up_short_api %}
+{# watashi v12.2.130ck: the temporary short link the old panel had. The panel
+   asks nginx for a code that lives a few minutes, and the card counts that
+   time down in front of the person instead of leaving them guessing. #}
+		<div class="glass-card short-card" id="np-short" data-api="{{ up_short_api }}">
+			<span class="short-beam" aria-hidden="true"></span>
+			<div class="short-inner">
+				<div class="short-info">
+					<div class="short-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+					<div class="short-text">
+						<h3>{{ _('Temporary short link') }}</h3>
+						<p>{{ _('A short address that lives only a few minutes, for opening your page on another device or sending it in a hurry.') }}</p>
+					</div>
+				</div>
+				<div class="short-actions">
+					<button class="btn btn-glow" type="button" id="np-short-make"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ _('Make a short link') }}</button>
+				</div>
+			</div>
+			<div class="short-live" id="np-short-live" hidden>
+				<div class="short-ring">
+					<svg viewBox="0 0 44 44" aria-hidden="true">
+						<circle class="short-ring-bed" cx="22" cy="22" r="19"></circle>
+						<circle class="short-ring-run" cx="22" cy="22" r="19" id="np-short-arc"></circle>
+					</svg>
+					<span class="short-clock" id="np-short-clock">0:00</span>
+				</div>
+				<span class="short-url np-mono" id="np-short-url"></span>
+				<div class="short-tools">
+					<button class="btn btn-glass np-short-cp" type="button" data-link="" title="{{ _('Copy link') }}"><i class="fa-regular fa-copy"></i></button>
+					<button class="btn btn-glass np-qr" type="button" data-link="" data-title="{{ _('Temporary short link') }}" title="{{ _('QR code') }}"><i class="fa-solid fa-qrcode"></i></button>
+				</div>
+			</div>
+			<p class="short-gone" id="np-short-gone" hidden>{{ _('That short link has expired. Make a new one whenever you need it.') }}</p>
+		</div>
+{% endif %}
+
+{# watashi v12.2.130ao: every card is one shape now. The buttons are whatever
+   that card can really do, so a link is never offered for a file and a
+   download is never offered for something with no file. #}
+{% for pack in up_card_groups %}
+		<div class="protocol-group">
+			<div class="protocol-group-head">
+				<span class="pg-name">{{ pack.title }}</span>
+				<span class="pg-note">{{ pack.note }}</span>
+			</div>
+			<div class="protocol-grid">
+{% for row in pack.rows %}
+				<div class="glass-card protocol-card">
+					<div class="protocol-info">
+						<div class="protocol-icon {{ row.tag }}"><i class="{{ row.icon }}"></i></div>
+						<div>
+							<div class="protocol-name">{{ row.name }}</div>
+							<div class="protocol-sub">{{ row.note }}</div>
+						</div>
+					</div>
+					<div class="protocol-actions">
+{% if row.copy %}						<button class="icon-btn np-cd" type="button" data-card="{{ row.key }}" title="{{ _('Copy') }}"><i class="fa-regular fa-copy"></i></button>
+{% endif %}{% if row.qr %}						<button class="icon-btn np-cq" type="button" data-card="{{ row.key }}" title="{{ _('QR code') }}"><i class="fa-solid fa-qrcode"></i></button>
+{% endif %}{% if row.down %}						<button class="icon-btn np-cf" type="button" data-card="{{ row.key }}" title="{{ _('Download the file') }}"><i class="fa-solid fa-download"></i></button>
+{% endif %}					</div>
+				</div>
+{% endfor %}
+			</div>
+		</div>
+{% endfor %}
+	</section>
+{% endif %}
+
+{% if up_show['guide'] and up_guide %}
+	<section class="setup-section animated-item delay-5">
+		<div class="section-title">
+			<i class="fa-solid fa-book-open"></i>
+			{{ _('Setup guide') }}
+		</div>
+
+		<div class="setup-tabs" role="tablist">
+{% for pack in up_guide %}			<button class="setup-tab {% if loop.first %}active{% endif %}" type="button" data-tab="{{ pack.id }}" role="tab"><i class="{{ pack.icon }}"></i> {{ pack.os_name }}</button>
+{% endfor %}		</div>
+
+{% for pack in up_guide %}
+		<div class="setup-content {% if loop.first %}active{% endif %}" id="tab-{{ pack.id }}">
+			<div class="glass-card setup-card">
+				<div class="setup-app">
+					<div class="setup-app-icon"><i class="{{ pack.icon }}"></i></div>
+					<div>
+						<div class="setup-app-name">{{ pack.app_name }}</div>
+						<div class="setup-app-desc">{{ pack.app_note }}</div>
+					</div>
+				</div>
+				<ol class="setup-steps">
+{% for step in pack.steps %}					<li class="setup-step">
+						<div class="step-number">{{ loop.index }}</div>
+						<div class="step-text">{{ step|safe }}</div>
+					</li>
+{% endfor %}				</ol>
+				<a href="{{ pack.app_url }}" class="btn btn-download" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i> {{ pack.get_word }}</a>
+{% if pack.more %}
+				<div class="setup-more">
+{% for one in pack.more %}					<a href="{{ one.url }}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-down"></i>{{ one.name }}</a>
+{% endfor %}				</div>
+{% endif %}
+			</div>
+		</div>
+{% endfor %}
+	</section>
+{% endif %}
+
+	<footer class="footer animated-item delay-6">
+{% if up_foot %}		<div class="footer-note">{{ up_foot }}</div>
+{% endif %}
+{% if up_show.get('powered', true) %}{# watashi v12.3.44dev: the designer can leave this line out #}
+		<div class="footer-brand">{{ _('Powered by') }} <div class="alive-icon"><svg class="gl" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon class="gl-hex out" points="50,6 88,28 88,72 50,94 12,72 12,28"></polygon><polygon class="gl-hex mid" points="50,16 79,33 79,67 50,84 21,67 21,33"></polygon><polygon class="gl-core" points="50,24 72,37 72,63 50,76 28,63 28,37"></polygon><g class="gl-w"><path class="c" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="m" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path><path class="w" d="M38 44 L44 58 L50 49 L56 58 L62 44"></path></g><rect class="gl-bar b1" x="30" y="42" width="40" height="3"></rect><rect class="gl-bar b2" x="30" y="57" width="40" height="3"></rect></svg></div> <strong>Watashi <span class="highlight">Manager</span></strong></div>
+{% endif %}
+{% if up_bot_url or up_support_url %}
+		<div class="footer-links">
+{% if up_bot_url %}			<a href="{{ up_bot_url }}" class="footer-link" target="_blank" rel="noopener"><i class="fa-brands fa-telegram"></i> {{_('Telegram bot')}}</a>
+{% endif %}
+{% if up_support_url %}			<a href="{{ up_support_url }}" class="footer-link" target="_blank" rel="noopener"><i class="fa-solid fa-headset"></i> {{_('Support')}}</a>
+{% endif %}
+		</div>
+{% endif %}
+	</footer>
+</div>
+
+<div class="modal-overlay" id="np-veil">
+	<div class="modal-box">
+		<div class="modal-title">
+			<i class="fa-solid fa-qrcode"></i>
+			<span id="np-veil-t">Auto Connect</span>
+		</div>
+		<div class="qr-placeholder" id="np-veil-qr"></div>
+		<p class="modal-note">{{ _('Scan this code with your app') }}</p>
+		<div class="modal-acts">
+			<button class="btn btn-glass" type="button" id="np-veil-cp">
+				<span class="btn-text"><i class="fa-regular fa-image"></i> {{_('Copy the image')}}</span>
+				<span class="btn-check"><i class="fa-solid fa-check"></i> {{_('Copied')}}</span>
+			</button>
+			<button class="modal-close" type="button" id="np-veil-x">{{ _('Close') }}</button>
+		</div>
+	</div>
+</div>
+
+{% if up_apps %}
+{# watashi v12.2.130cj: one tap hands the Auto Connect link to the app the
+   person already has. Every button is that app's own address, so the app
+   opens and adds the subscription with nothing else to do. #}
+<div class="modal-overlay" id="np-apps">
+	<div class="modal-box apps-box">
+		<div class="modal-title">
+			<i class="fa-solid fa-bolt"></i>
+			<span>{{ _('Open this link inside your app') }}</span>
+		</div>
+		<p class="modal-note">{{ _('Pick your device, then the app you already have. It opens by itself and adds the link.') }}</p>
+		<div class="setup-tabs apps-tabs" role="tablist">
+{% for pack in up_apps %}			<button class="setup-tab apps-tab {% if loop.first %}active{% endif %}" type="button" data-apps="{{ pack.id }}" role="tab" title="{{ pack.os_name }}" aria-label="{{ pack.os_name }}"><i class="{{ pack.icon }}"></i> <span>{{ pack.os_short }}</span></button>
+{% endfor %}		</div>
+{% for pack in up_apps %}		<div class="apps-pane {% if loop.first %}active{% endif %}" id="apps-{{ pack.id }}">
+			<div class="apps-grid">
+{% for app in pack.apps %}				<div class="apps-one">
+					<button class="apps-go" type="button" data-deep="{{ app.deep }}" data-name="{{ app.name }}">
+						<span class="apps-face">{% if app.icon %}<img src="{{ static_url_for(filename=app.icon) }}" alt="" loading="lazy">{% else %}{{ app.letter }}{% endif %}</span>
+						<span class="apps-name">{{ app.name }}</span>
+					</button>
+					<a class="apps-get" href="{{ app.store }}" target="_blank" rel="noopener" title="{{ _('Download @APP@').replace('@APP@', app.name) }}"><i class="fa-solid fa-download"></i></a>
+				</div>
+{% endfor %}			</div>
+			<p class="apps-hint">{{ _('If nothing opens, you do not have that app yet. The arrow next to its name takes you to the download page.') }}</p>
+		</div>
+{% endfor %}		<div class="modal-acts">
+			<button class="modal-close" type="button" id="np-apps-x">{{ _('Close') }}</button>
+		</div>
+	</div>
+</div>
+{% endif %}
+
+<div class="np-toasts" id="np-toasts"></div>
+<script src="{{ static_url_for(filename='js/qrcode.js') }}"></script>
+<script>
+var TXT = {{ up_words|tojson }};
+var CARDS = {{ (up_cards or [])|tojson }};  // watashi v12.2.130ao
+var CARD_BY_KEY = {};
+for (var ci = 0; ci < CARDS.length; ci++) { CARD_BY_KEY[CARDS[ci].key] = CARDS[ci]; }
+
+// A card carries either a link or the text of a file, never both, so
+// one reader serves copy, code and download alike.
+function cardOf(el) { return CARD_BY_KEY[el.getAttribute('data-card')] || null; }
+function cardBody(c) { return (c && (c.link || c.text)) || ''; }
+var SKIN_KEY = 'watashi-user-skin';
+
+function paintSkin(name) {
+	var root = document.documentElement;
+	root.setAttribute('data-theme', name);
+	var tone = document.getElementById('np-tone');
+	if (tone) { tone.setAttribute('content', name === 'light' ? '#eef2f6' : (tone.getAttribute('data-dark') || '#0b0f19')); } // watashi v12.3.44dev: the dark of the palette
+	var knob = document.getElementById('np-skin');
+	if (knob) {
+		var sign = knob.querySelector('i');
+		if (sign) { sign.className = name === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'; }
+	}
+}
+
+try {
+	var kept = localStorage.getItem(SKIN_KEY);
+	paintSkin(kept === 'light' ? 'light' : (kept === 'dark' ? 'dark' : document.documentElement.getAttribute('data-theme') || 'dark'));
+} catch (e) { paintSkin('dark'); }
+
+var skinBtn = document.getElementById('np-skin');
+if (skinBtn) {
+	skinBtn.addEventListener('click', function () {
+		var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+		paintSkin(next);
+		try { localStorage.setItem(SKIN_KEY, next); } catch (e) {}
+	});
+}
+
+var againBtn = document.getElementById('np-again');
+if (againBtn) {
+	againBtn.addEventListener('click', function () {
+		againBtn.classList.add('spin');
+		window.location.reload();
+	});
+}
+
+function toast(words, bad) {
+	var host = document.getElementById('np-toasts');
+	if (!host) { return; }
+	var note = document.createElement('div');
+	note.className = 'np-toast' + (bad ? ' bad' : '');
+	var sign = document.createElement('i');
+	sign.className = bad ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check';
+	var say = document.createElement('span');
+	say.textContent = words;
+	note.appendChild(sign);
+	note.appendChild(say);
+	host.appendChild(note);
+	setTimeout(function () {
+		note.style.opacity = '0';
+		note.style.transform = 'translateY(10px)';
+		note.style.transition = 'all .3s ease';
+		setTimeout(function () { if (note.parentNode) { note.parentNode.removeChild(note); } }, 320);
+	}, 2600);
+}
+
+function copyText(text) {
+	if (!text) { return Promise.reject(); }
+	if (navigator.clipboard && navigator.clipboard.writeText) {
+		return navigator.clipboard.writeText(text);
+	}
+	return new Promise(function (done, fail) {
+		try {
+			var pad = document.createElement('textarea');
+			pad.value = text;
+			pad.setAttribute('readonly', 'readonly');
+			pad.style.position = 'fixed';
+			pad.style.opacity = '0';
+			document.body.appendChild(pad);
+			pad.select();
+			var won = document.execCommand('copy');
+			document.body.removeChild(pad);
+			won ? done() : fail();
+		} catch (e) { fail(); }
+	});
+}
+
+document.addEventListener('click', function (event) {
+	var big = event.target.closest ? event.target.closest('.np-copy') : null;
+	if (big) {
+		copyText(big.getAttribute('data-link')).then(function () {
+			big.classList.add('copied');
+			setTimeout(function () { big.classList.remove('copied'); }, 2000);
+			toast(TXT.copiedMain);
+		}, function () { toast(TXT.copyFailed, true); });
+		return;
+	}
+	// watashi v12.2.130ao: one handler per button kind, for every card, so a
+	// new kind of config needs no new javascript.
+	var cCopy = event.target.closest ? event.target.closest('.np-cd') : null;
+	if (cCopy) {
+		var cc = cardOf(cCopy);
+		copyText(cardBody(cc)).then(function () {
+			var sign = cCopy.querySelector('i');
+			cCopy.classList.add('copied');
+			if (sign) { sign.className = 'fa-solid fa-check'; }
+			setTimeout(function () {
+				cCopy.classList.remove('copied');
+				if (sign) { sign.className = 'fa-regular fa-copy'; }
+			}, 2000);
+			toast(TXT.copied);
+		}, function () { toast(TXT.copyFailed, true); });
+		return;
+	}
+	var cCode = event.target.closest ? event.target.closest('.np-cq') : null;
+	if (cCode) {
+		var cq = cardOf(cCode);
+		if (cq) { openQr(cardBody(cq), cq.name); }
+		return;
+	}
+	// A file is handed over from the text the page already carries. A
+	// subscription is handed over by asking its own address for it,
+	// which is the same origin, so the download attribute is honoured.
+	var cFile = event.target.closest ? event.target.closest('.np-cf') : null;
+	if (cFile) {
+		var cf = cardOf(cFile);
+		if (cf) {
+			var a = document.createElement('a');
+			var made = '';
+			if (cf.text) {
+				made = URL.createObjectURL(new Blob([cf.text], { type: 'text/plain' }));
+				a.href = made;
+			} else {
+				a.href = cf.link;
+			}
+			a.download = cf.file || 'config.txt';
+			document.body.appendChild(a); a.click(); a.remove();
+			if (made) { setTimeout(function () { URL.revokeObjectURL(made); }, 2000); }
+			toast(TXT.fileSaved || TXT.copied);
+		}
+		return;
+	}
+	var shot = event.target.closest ? event.target.closest('.np-qr') : null;
+	if (shot) {
+		openQr(shot.getAttribute('data-link'), shot.getAttribute('data-title') || 'Auto Connect');
+	}
+});
+
+function drawQr(host, text) {
+	host.innerHTML = '';
+	// watashi v12.2.130ao: a subscription address is short and a file is not.
+	// A long payload gets the larger box, the forgiving error level and
+	// a canvas drawn well above the size it is shown at, so scaling it
+	// down leaves crisp modules instead of two soft pixels each.
+	var body = String(text || '');
+	var roomy = body.length > 200;
+	host.classList.toggle('big', roomy);
+	try {
+		if (window.QRCode) {
+			new QRCode(host, {
+				text: body,
+				width: roomy ? 520 : 240,
+				height: roomy ? 520 : 240,
+				colorDark: '#0b0f19',
+				colorLight: '#ffffff',
+				correctLevel: roomy ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
+			});
+			return true;
+		}
+	} catch (e) {}
+	host.classList.remove('big');
+	return false;
+}
+
+function openQr(link, title) {
+	var veil = document.getElementById('np-veil');
+	var host = document.getElementById('np-veil-qr');
+	var head = document.getElementById('np-veil-t');
+	if (!veil || !host) { return; }
+	if (head) { head.textContent = title; }
+	if (!drawQr(host, link)) {
+		toast(TXT.qrFailed, true);
+		return;
+	}
+	veil.classList.add('show');
+}
+
+function shutQr() {
+	var veil = document.getElementById('np-veil');
+	if (veil) { veil.classList.remove('show'); }
+}
+
+function qrPicture() {
+	var host = document.getElementById('np-veil-qr');
+	if (!host) { return Promise.reject(); }
+	var board = host.querySelector('canvas');
+	if (board && board.toBlob) {
+		return new Promise(function (done, fail) {
+			try {
+				board.toBlob(function (lump) { lump ? done(lump) : fail(); }, 'image/png');
+			} catch (e) { fail(); }
+		});
+	}
+	var pic = host.querySelector('img');
+	if (pic && pic.src && window.fetch) {
+		return fetch(pic.src).then(function (answer) { return answer.blob(); });
+	}
+	return Promise.reject();
+}
+
+var picBtn = document.getElementById('np-veil-cp');
+if (picBtn) {
+	picBtn.addEventListener('click', function () {
+		if (!navigator.clipboard || !window.ClipboardItem) {
+			toast(TXT.picFailed, true);
+			return;
+		}
+		qrPicture().then(function (lump) {
+			var bag = {};
+			bag['image/png'] = lump;
+			return navigator.clipboard.write([new ClipboardItem(bag)]);
+		}).then(function () {
+			picBtn.classList.add('copied');
+			setTimeout(function () { picBtn.classList.remove('copied'); }, 2000);
+			toast(TXT.picCopied);
+		}).catch(function () { toast(TXT.picFailed, true); });
+	});
+}
+
+var shutBtn = document.getElementById('np-veil-x');
+if (shutBtn) { shutBtn.addEventListener('click', shutQr); }
+var veilBox = document.getElementById('np-veil');
+if (veilBox) {
+	veilBox.addEventListener('click', function (event) { if (event.target === this) { shutQr(); } });
+}
+// watashi v12.2.130ck: the temporary short link. The panel hands back a code
+// and the seconds it has left, and the ring drains against a deadline taken
+// once, so a slow tick or a sleeping tab cannot make the clock lie.
+(function shortLink() {
+	var card = document.getElementById('np-short');
+	if (!card) { return; }
+	var api = card.getAttribute('data-api') || '';
+	var make = document.getElementById('np-short-make');
+	var live = document.getElementById('np-short-live');
+	var gone = document.getElementById('np-short-gone');
+	var arc = document.getElementById('np-short-arc');
+	var clock = document.getElementById('np-short-clock');
+	var seat = document.getElementById('np-short-url');
+	var cp = card.querySelector('.np-short-cp');
+	var qr = card.querySelector('.np-qr');
+	if (!api || !make || !live || !arc) { return; }
+	var ROUND = 2 * Math.PI * 19;
+	arc.style.strokeDasharray = ROUND;
+	var ends = 0, span = 300, beat = null, busy = false;
+
+	function paint() {
+		var left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+		var min = Math.floor(left / 60), sec = left % 60;
+		clock.textContent = min + ':' + (sec < 10 ? '0' : '') + sec;
+		arc.style.strokeDashoffset = ROUND * (1 - (span > 0 ? left / span : 0));
+		card.classList.toggle('is-late', left > 0 && left <= 60);
+		if (left <= 0) { fade(); }
+	}
+
+	function fade() {
+		if (beat) { clearInterval(beat); beat = null; }
+		live.hidden = true;
+		gone.hidden = false;
+		card.classList.remove('is-live', 'is-late');
+	}
+
+	make.addEventListener('click', function () {
+		if (busy) { return; }
+		busy = true;
+		card.classList.add('is-busy');
+		fetch(api, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+			.then(function (answer) {
+				if (!answer.ok) { throw new Error('short'); }
+				return answer.json();
+			})
+			.then(function (body) {
+				var where = (body && body.full_url) || '';
+				var life = parseInt((body && body.expire_in) || 0, 10);
+				if (!where) { throw new Error('short'); }
+				span = life > 0 ? life : 300;
+				ends = Date.now() + span * 1000;
+				seat.textContent = where;
+				seat.setAttribute('title', where);
+				if (cp) { cp.setAttribute('data-link', where); }
+				if (qr) { qr.setAttribute('data-link', where); }
+				gone.hidden = true;
+				live.hidden = false;
+				card.classList.add('is-live');
+				paint();
+				if (beat) { clearInterval(beat); }
+				beat = setInterval(paint, 500);
+				toast(TXT.shortMade);
+			})
+			.catch(function () { toast(TXT.shortFailed, true); })
+			.then(function () {
+				busy = false;
+				card.classList.remove('is-busy');
+			});
+	});
+
+	if (cp) {
+		cp.addEventListener('click', function () {
+			copyText(cp.getAttribute('data-link')).then(function () {
+				cp.classList.add('copied');
+				setTimeout(function () { cp.classList.remove('copied'); }, 2000);
+				toast(TXT.shortCopied);
+			}, function () { toast(TXT.copyFailed, true); });
+		});
+	}
+})();
+
+// watashi v12.2.130cj: the Auto Connect popup. Opening it is plain, and a tap
+// on an app only sets the address of that app, which the phone or the desktop
+// hands to the app itself. If the app is missing nothing happens, which is why
+// every row also carries the download arrow.
+function openApps() {
+	var box = document.getElementById('np-apps');
+	if (box) { box.classList.add('show'); }
+}
+
+function shutApps() {
+	var box = document.getElementById('np-apps');
+	if (box) { box.classList.remove('show'); }
+}
+
+var appsOpen = document.getElementById('np-auto-url');
+if (appsOpen && appsOpen.tagName === 'BUTTON') { appsOpen.addEventListener('click', openApps); }
+var appsBtn = document.getElementById('np-connect');
+if (appsBtn) { appsBtn.addEventListener('click', openApps); }
+var appsShut = document.getElementById('np-apps-x');
+if (appsShut) { appsShut.addEventListener('click', shutApps); }
+var appsBox = document.getElementById('np-apps');
+if (appsBox) {
+	appsBox.addEventListener('click', function (event) { if (event.target === this) { shutApps(); } });
+}
+document.querySelectorAll('.apps-tab').forEach(function (tab) {
+	tab.addEventListener('click', function () {
+		document.querySelectorAll('.apps-tab').forEach(function (one) { one.classList.remove('active'); });
+		document.querySelectorAll('.apps-pane').forEach(function (one) { one.classList.remove('active'); });
+		tab.classList.add('active');
+		var pane = document.getElementById('apps-' + tab.getAttribute('data-apps'));
+		if (pane) { pane.classList.add('active'); }
+	});
+});
+document.querySelectorAll('.apps-go').forEach(function (one) {
+	one.addEventListener('click', function () {
+		var deep = one.getAttribute('data-deep') || '';
+		if (!deep) { return; }
+		try { window.location.href = deep; } catch (e) {}
+	});
+});
+
+document.addEventListener('keydown', function (event) {
+	if (event.key !== 'Escape') { return; }
+	var box = document.getElementById('np-apps');
+	if (box && box.classList.contains('show')) { shutApps(); return; }
+	shutQr();
+});
+
+document.querySelectorAll('.setup-tab').forEach(function (tab) {
+	tab.addEventListener('click', function () {
+		document.querySelectorAll('.setup-tab').forEach(function (one) { one.classList.remove('active'); });
+		document.querySelectorAll('.setup-content').forEach(function (one) { one.classList.remove('active'); });
+		tab.classList.add('active');
+		var pane = document.getElementById('tab-' + tab.getAttribute('data-tab'));
+		if (pane) { pane.classList.add('active'); }
+	});
+});
+
+(function () {
+	var ring = document.getElementById('np-live');
+	var label = document.getElementById('np-pct');
+	if (!ring) { return; }
+	var pct = parseFloat(ring.getAttribute('data-pct') || '0');
+	if (isNaN(pct) || pct < 0) { pct = 0; }
+	if (pct > 100) { pct = 100; }
+	var round = 2 * Math.PI * 65;
+	setTimeout(function () { ring.style.strokeDashoffset = round - (round * pct / 100); }, 500);
+	if (!label) { return; }
+	var step = 0;
+	var timer = setInterval(function () {
+		step += Math.max(0.4, pct / 40);
+		if (step >= pct) { step = pct; clearInterval(timer); }
+		label.textContent = (Math.round(step * 10) / 10) + '%';
+	}, 40);
+})();
+
+/* --- Custom Cursor Logic, the very same one the rest of the panel uses --- */
+var cursorDot = document.createElement('div');
+cursorDot.id = 'custom-cursor-dot';
+document.body.appendChild(cursorDot);
+
+var cursorRing = document.createElement('div');
+cursorRing.id = 'custom-cursor-ring';
+document.body.appendChild(cursorRing);
+
+var mouseX = window.innerWidth / 2;
+var mouseY = window.innerHeight / 2;
+var cursorX = mouseX;
+var cursorY = mouseY;
+var ringX = mouseX;
+var ringY = mouseY;
+var hasMoved = false;
+
+document.body.classList.add('mouse-left');
+
+document.addEventListener('mousemove', function (e) {
+	mouseX = e.clientX;
+	mouseY = e.clientY;
+	if (!hasMoved) {
+		cursorX = mouseX; cursorY = mouseY;
+		ringX = mouseX; ringY = mouseY;
+		hasMoved = true;
+	}
+	document.body.classList.remove('mouse-left');
+});
+
+document.addEventListener('mouseleave', function () {
+	document.body.classList.add('mouse-left');
+});
+
+document.addEventListener('mouseenter', function (e) {
+	mouseX = e.clientX;
+	mouseY = e.clientY;
+	document.body.classList.remove('mouse-left');
+});
+
+document.addEventListener('mousedown', function () {
+	document.body.classList.add('cursor-click');
+});
+document.addEventListener('mouseup', function () {
+	document.body.classList.remove('cursor-click');
+});
+
+function animateCursor(stamp) {
+	// watashi v12.2.72: the dot is pinned straight onto the pointer.
+	// The easing that used to live here was pure lag, and that lag is
+	// what made the cursor feel slower than the one Windows draws, no
+	// matter how the mouse was configured.
+	cursorX = mouseX;
+	cursorY = mouseY;
+
+	// The ring keeps its soft trail, but the pull is now weighted by
+	// how long the frame actually took. A fixed 0.2 per frame meant a
+	// 144Hz screen dragged the ring along nearly three times faster
+	// than a 60Hz one, so the same panel felt different per machine.
+	var mark = stamp || 0;
+	var gap = wsCursorMark ? Math.min(mark - wsCursorMark, 100) : 16.6667;
+	wsCursorMark = mark;
+	var pull = 1 - Math.pow(0.6, gap / 16.6667);  // watashi v12.2.130ce: was 0.8
+	ringX += (mouseX - ringX) * pull;
+	ringY += (mouseY - ringY) * pull;
+
+	cursorDot.style.left = cursorX + 'px';
+	cursorDot.style.top = cursorY + 'px';
+	cursorRing.style.left = ringX + 'px';
+	cursorRing.style.top = ringY + 'px';
+
+	requestAnimationFrame(animateCursor);
+}
+var wsCursorMark = 0;  // watashi v12.2.72
+animateCursor();
+
+/* --- The shared overlay scrollbar of the panel, thumb draggable by the custom cursor --- */
+(function watashiScrollbars() {
+    var BAR = 12;
+    var MIN_THUMB = 30;
+    var NEAR = 80;
+    var IDLE = 620;  // watashi v12.2.130ce: was 1100
+    var SEED = '.main-content, .modal-body, .nav-menu, .sidebar, .table-wrap, .table-container, .table-responsive, .detail-inner, pre, textarea';
+    var bars = new Map();
+    var lastWalk = 0;
+
+    function boxOf(el) {
+        if (el === document.documentElement || el === document.body) {
+            return {
+                top: 0,
+                left: 0,
+                right: window.innerWidth,
+                bottom: window.innerHeight,
+                width: window.innerWidth,
+                height: window.innerHeight
+            };
+        }
+        return el.getBoundingClientRect();
+    }
+
+    function scrollableY(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if ((el.scrollHeight - el.clientHeight) < 2) return false;
+        // Watashi v12.2.32: the page itself scrolls through the viewport, and a root
+        // element is normally left at overflow "visible". Without this rule the
+        // whole user page ended up wearing no bar at all.
+        if (el === document.documentElement || el === document.body) return true;
+        var ov = getComputedStyle(el).overflowY;
+        return ov === 'auto' || ov === 'scroll' || ov === 'overlay';
+    }
+
+    function scrollableX(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if ((el.scrollWidth - el.clientWidth) < 2) return false;
+        // Watashi v12.2.32: same viewport rule as scrollableY.
+        if (el === document.documentElement || el === document.body) return true;
+        var ov = getComputedStyle(el).overflowX;
+        return ov === 'auto' || ov === 'scroll' || ov === 'overlay';
+    }
+
+    function reallyVisible(el) {
+        if (el === document.documentElement || el === document.body) return true;
+        // NOTE: element.checkVisibility() is deliberately not used here.
+        // It still reports "visible" while a container is fading out, which
+        // made the bar linger in a half-faded state. We walk the ancestors
+        // ourselves and treat anything that has *started* closing as hidden.
+        var n = el;
+        while (n && n.nodeType === 1) {
+            var st = getComputedStyle(n);
+            if (st.display === 'none') return false;
+            if (st.visibility === 'hidden') return false;
+            if (parseFloat(st.opacity) < 0.9) return false;
+            var cl = n.classList;
+            if (cl) {
+                if (cl.contains('modal-overlay') && !cl.contains('show')) return false;
+                if (cl.contains('detail-wrapper') && !cl.contains('open')) return false;
+                if (cl.contains('dropdown-menu')) {
+                    var host = n.parentElement;
+                    if (host && host.classList && !host.classList.contains('open')) return false;
+                }
+            }
+            n = n.parentElement;
+        }
+        // watashi v12.2.130ce: the browser can answer this in one go and it takes every
+        // ancestor into account, so a panel that has just been hidden
+        // takes its scrollbar with it in the same frame.
+        if (el.checkVisibility) {
+            try {
+                if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+            } catch (ignore) { }
+        }
+        var r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return false;
+        if (r.bottom < 0 || r.right < 0) return false;
+        if (r.top > window.innerHeight || r.left > window.innerWidth) return false;
+        return true;
+    }
+
+    function stackFor(el) {
+        var z = 3000;
+        var n = el;
+        while (n && n.nodeType === 1) {
+            var v = parseInt(getComputedStyle(n).zIndex, 10);
+            if (!isNaN(v) && v > z) z = v;
+            n = n.parentElement;
+        }
+        return z + 20;
+    }
+
+    function syncCursor(e) {
+        if (!e || typeof e.clientX !== 'number') return;
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        lastMoveTime = Date.now();
+        hasMoved = true;
+        document.body.classList.remove('mouse-left');
+    }
+
+    function place(s) {
+        var el = s.el;
+        var box = boxOf(el);
+        var pad = 2;
+        if (s.axis === 'y') {
+            var both = scrollableX(el) ? BAR : 0;
+            var h = Math.max(0, box.height - pad * 2 - both);
+            s.bar.style.top = (box.top + pad) + 'px';
+            s.bar.style.left = (box.right - BAR - pad) + 'px';
+            s.bar.style.width = BAR + 'px';
+            s.bar.style.height = h + 'px';
+            var tl = Math.max(MIN_THUMB, Math.round(h * (el.clientHeight / el.scrollHeight)));
+            if (tl > h) tl = h;
+            var maxY = el.scrollHeight - el.clientHeight;
+            var pY = maxY > 0 ? Math.min(1, Math.max(0, el.scrollTop / maxY)) : 0;
+            s.thumb.style.height = tl + 'px';
+            s.thumb.style.top = Math.round(pY * Math.max(0, h - tl)) + 'px';
+        } else {
+            var bothY = scrollableY(el) ? BAR : 0;
+            var w = Math.max(0, box.width - pad * 2 - bothY);
+            s.bar.style.left = (box.left + pad) + 'px';
+            s.bar.style.top = (box.bottom - BAR - pad) + 'px';
+            s.bar.style.height = BAR + 'px';
+            s.bar.style.width = w + 'px';
+            var tw = Math.max(MIN_THUMB, Math.round(w * (el.clientWidth / el.scrollWidth)));
+            if (tw > w) tw = w;
+            var maxX = el.scrollWidth - el.clientWidth;
+            var pX = maxX > 0 ? Math.min(1, Math.max(0, el.scrollLeft / maxX)) : 0;
+            s.thumb.style.width = tw + 'px';
+            s.thumb.style.left = Math.round(pX * Math.max(0, w - tw)) + 'px';
+        }
+    }
+
+    function wake(s) {
+        s.hideAt = Date.now() + IDLE;
+        if (!s.on) {
+            s.bar.classList.remove('ws-instant');
+            place(s);
+            s.on = true;
+            s.bar.classList.add('ws-on');
+        }
+    }
+
+    function sleep(s, instant) {
+        s.on = false;
+        if (!instant) {
+            s.bar.classList.remove('ws-on');
+            return;
+        }
+        // Kill the fade transition for this teardown so the bar vanishes
+        // in the very same frame as the container that owns it.
+        var bar = s.bar;
+        bar.classList.add('ws-instant');
+        bar.classList.remove('ws-on');
+        void bar.offsetWidth;
+        requestAnimationFrame(function () {
+            bar.classList.remove('ws-instant');
+        });
+    }
+
+    function bindDrag(s) {
+        var vertical = s.axis === 'y';
+        var startPos = 0;
+        var startScroll = 0;
+
+        function onMove(e) {
+            if (!s.drag) return;
+            var el = s.el;
+            var trackLen = vertical ? s.bar.clientHeight : s.bar.clientWidth;
+            var thumbLen = vertical ? s.thumb.offsetHeight : s.thumb.offsetWidth;
+            var room = trackLen - thumbLen;
+            var max = vertical ? (el.scrollHeight - el.clientHeight) : (el.scrollWidth - el.clientWidth);
+            var delta = (vertical ? e.clientY : e.clientX) - startPos;
+            var next = startScroll + (room > 0 ? (delta / room) * max : 0);
+            if (vertical) el.scrollTop = next;
+            else el.scrollLeft = next;
+            syncCursor(e);
+            wake(s);
+            if (e.cancelable) e.preventDefault();
+        }
+
+        function onUp(e) {
+            if (!s.drag) return;
+            s.drag = false;
+            s.bar.classList.remove('ws-dragging');
+            isDown = false;
+            document.body.classList.remove('cursor-click');
+            window.removeEventListener('pointermove', onMove, true);
+            window.removeEventListener('pointerup', onUp, true);
+            window.removeEventListener('pointercancel', onUp, true);
+            syncCursor(e);
+            wake(s);
+        }
+
+        s.thumb.addEventListener('pointerdown', function (e) {
+            if (typeof e.button === 'number' && e.button !== 0) return;
+            s.drag = true;
+            s.bar.classList.add('ws-dragging');
+            isDown = true;
+            document.body.classList.add('cursor-click');
+            startPos = vertical ? e.clientY : e.clientX;
+            startScroll = vertical ? s.el.scrollTop : s.el.scrollLeft;
+            window.addEventListener('pointermove', onMove, true);
+            window.addEventListener('pointerup', onUp, true);
+            window.addEventListener('pointercancel', onUp, true);
+            syncCursor(e);
+            wake(s);
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        s.bar.addEventListener('pointerdown', function (e) {
+            if (e.target === s.thumb) return;
+            var r = s.thumb.getBoundingClientRect();
+            var el = s.el;
+            var fwd = vertical ? (e.clientY > r.bottom) : (e.clientX > r.right);
+            var page = vertical ? el.clientHeight : el.clientWidth;
+            var step = fwd ? page : -page;
+            if (vertical) el.scrollTop += step;
+            else el.scrollLeft += step;
+            syncCursor(e);
+            wake(s);
+            e.preventDefault();
+        });
+
+        s.bar.addEventListener('pointerenter', function () {
+            s.hover = true;
+            wake(s);
+        });
+
+        s.bar.addEventListener('pointerleave', function () {
+            s.hover = false;
+        });
+
+        s.bar.addEventListener('wheel', function (e) {
+            var el = s.el;
+            if (vertical) el.scrollTop += e.deltaY;
+            else el.scrollLeft += (e.deltaX || e.deltaY);
+            wake(s);
+            if (e.cancelable) e.preventDefault();
+        }, { passive: false });
+    }
+
+    function mount(el, axis) {
+        var rec = bars.get(el);
+        if (!rec) {
+            rec = { el: el, y: null, x: null };
+            bars.set(el, rec);
+        }
+        if (rec[axis]) return rec[axis];
+        var bar = document.createElement('div');
+        bar.className = axis === 'x' ? 'ws-sb ws-sb-h' : 'ws-sb ws-sb-v';
+        bar.setAttribute('aria-hidden', 'true');
+        var thumb = document.createElement('div');
+        thumb.className = 'ws-sb-thumb';
+        bar.appendChild(thumb);
+        bar.style.zIndex = String(stackFor(el));
+        document.body.appendChild(bar);
+        var s = {
+            el: el,
+            axis: axis,
+            bar: bar,
+            thumb: thumb,
+            on: false,
+            hover: false,
+            drag: false,
+            hideAt: 0
+        };
+        rec[axis] = s;
+        bindDrag(s);
+        return s;
+    }
+
+    function ensure(el) {
+        if (!el || el.nodeType !== 1) return null;
+        if (el.classList && el.classList.contains('ws-sb')) return null;
+        if (el.closest && el.closest('.ws-sb')) return null;
+        if (scrollableY(el)) mount(el, 'y');
+        if (scrollableX(el)) mount(el, 'x');
+        return bars.get(el) || null;
+    }
+
+    function drop(el) {
+        var rec = bars.get(el);
+        if (!rec) return;
+        ['y', 'x'].forEach(function (axis) {
+            var s = rec[axis];
+            if (s && s.bar && s.bar.parentNode) s.bar.parentNode.removeChild(s.bar);
+        });
+        bars.delete(el);
+    }
+
+    function tick() {
+        var now = Date.now();
+        bars.forEach(function (rec, el) {
+            if (el !== document.documentElement && el !== document.body && !el.isConnected) {
+                drop(el);
+                return;
+            }
+            ['y', 'x'].forEach(function (axis) {
+                var s = rec[axis];
+                if (!s) return;
+                var live = axis === 'y' ? scrollableY(el) : scrollableX(el);
+                if (!live || !reallyVisible(el)) {
+                    if (s.on) sleep(s, true);
+                    s.hover = false;
+                    s.drag = false;
+                    return;
+                }
+                if (s.on || s.drag) place(s);
+                if (s.on && !s.hover && !s.drag && now > s.hideAt) sleep(s);
+            });
+        });
+        requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('scroll', function (e) {
+        var el = e.target;
+        if (el === document || el === window) el = document.documentElement;
+        if (!el || el.nodeType !== 1) return;
+        ensure(el);
+        var rec = bars.get(el);
+        if (!rec) return;
+        if (rec.y && scrollableY(el)) wake(rec.y);
+        if (rec.x && scrollableX(el)) wake(rec.x);
+    }, true);
+
+    document.addEventListener('pointermove', function (e) {
+        var now = Date.now();
+        if (now - lastWalk < 100) return;
+        lastWalk = now;
+        var n = e.target;
+        var depth = 0;
+        while (n && n.nodeType === 1 && depth < 14) {
+            if (!(n.classList && n.classList.contains('ws-sb'))) {
+                var rec = bars.get(n) || ensure(n);
+                if (rec) {
+                    var box = boxOf(n);
+                    if (rec.y && e.clientX > box.right - NEAR && e.clientY >= box.top && e.clientY <= box.bottom) wake(rec.y);
+                    if (rec.x && e.clientY > box.bottom - NEAR && e.clientX >= box.left && e.clientX <= box.right) wake(rec.x);
+                }
+            }
+            n = n.parentElement;
+            depth += 1;
+        }
+    }, true);
+
+    window.addEventListener('blur', function () {
+        bars.forEach(function (rec) {
+            ['y', 'x'].forEach(function (axis) {
+                var s = rec[axis];
+                if (!s) return;
+                s.drag = false;
+                s.hover = false;
+            });
+        });
+    });
+
+    function hideAllNow() {
+        bars.forEach(function (rec) {
+            ['y', 'x'].forEach(function (axis) {
+                var s = rec[axis];
+                if (!s) return;
+                s.drag = false;
+                s.hover = false;
+                s.hideAt = 0;
+                sleep(s, true);
+            });
+        });
+    }
+
+    window.addEventListener('beforeunload', hideAllNow);
+    window.addEventListener('pagehide', hideAllNow);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) hideAllNow();
+    });
+
+    function seed() {
+        document.querySelectorAll(SEED).forEach(function (el) {
+            ensure(el);
+        });
+        ensure(document.documentElement);
+        // Watashi v12.2.32: some pages hand their scrolling to the body.
+        ensure(document.body);
+    }
+
+    seed();
+    setTimeout(seed, 700);
+    setInterval(seed, 3000);
+    requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>

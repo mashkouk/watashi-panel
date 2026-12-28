@@ -1,0 +1,1185 @@
+{% extends 'theme_layout.html' %}
+{% import 'admin/lib.html' as lib with context %}
+{% set active_page = 'admins' %}
+{% block header_actions %}
+{% if admin_view.can_create %}
+<button type="button" class="btn btn-primary" onclick="wsAdminModal(null)"><i class="fa-solid fa-plus"></i> {{ _('Create Admin') }}</button>
+{% endif %}
+{% endblock %}
+
+{% block body %}
+{% set _st = ws_admin_stats() %}
+{% set _wsf = ws_list_filters or {} %}
+{% set _modes = ws_admin_modes or {} %}
+
+            <!-- stat cards -->
+            <div class="stats-grid animated-item delay-1">
+                <div class="stat-card">
+                    <i class="fa-solid fa-shield-halved bg-icon"></i>
+                    <div class="stat-card-header">
+                        <div class="stat-icon purple"><i class="fa-solid fa-shield-halved"></i></div>
+                        <div class="stat-title">{{ _('Total Admins') }}</div>
+                    </div>
+                    <div class="stat-value" style="color: var(--primary-purple);">{{ _st.total }}</div>
+                    <div class="stat-sub">{{ _modes.get('super_admin') }}<span dir="ltr">&nbsp;{{ _st.by_mode.get('super_admin', 0) }}</span> &middot; {{ _modes.get('admin') }}<span dir="ltr">&nbsp;{{ _st.by_mode.get('admin', 0) }}</span> &middot; {{ _modes.get('agent') }}<span dir="ltr">&nbsp;{{ _st.by_mode.get('agent', 0) }}</span></div>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-users bg-icon"></i>
+                    <div class="stat-card-header">
+                        <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+                        <div class="stat-title">{{ _('Users Under Management') }}</div>
+                    </div>
+                    <div class="stat-value" style="color: var(--primary-blue);">{{ _st.users }}{% if not _st.users_unlimited and _st.max_users %} <span style="font-size: 14px; color: var(--text-muted); font-weight: 400;">/ {{ _st.max_users }}</span>{% endif %}</div>
+                    {% if not _st.users_unlimited and _st.max_users %}
+                    <div class="stat-progress">
+                        <div class="stat-progress-text">
+                            <span dir="ltr">{{ _st.users_pct }}%</span>
+                            <span class="text-muted">{{ _('%(n)s remaining', n=_st.users_left) }}</span>
+                        </div>
+                        <div class="stat-progress-track">
+                            <div class="stat-progress-fill" style="width: {{ _st.users_pct }}%; background: linear-gradient(90deg, rgb(var(--ws-g)), rgb(var(--ws-i)));"></div>{# watashi v12.3.44dev: palette colour #}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="stat-sub">{{ _('No user cap on your account') }}</div>
+                    {% endif %}
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-signal bg-icon"></i>
+                    <div class="stat-card-header">
+                        <div class="stat-icon green"><i class="fa-solid fa-signal"></i></div>
+                        <div class="stat-title">{{ _('Online Now') }}</div>
+                    </div>
+                    <div class="stat-value"><span class="pulsing-dot"></span><span style="color: var(--primary-green);">{{ _st.online }}</span></div>
+                    <div class="stat-sub">{{ _('Total traffic used') }}: <span dir="ltr">{{ _st.used_gb }} GB</span></div>
+                </div>
+            </div>
+
+            <!-- search, filters and ordering -->
+            <div class="table-toolbar animated-item delay-2">
+                <form class="search-box" method="GET" action="{{ get_url('.index_view') }}" id="wsSearchForm">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" name="search" value="{{ request.args.get('search', '') }}" placeholder="{{ _('Search admin by name or UUID...') }}">
+                </form>
+                <div class="filter-group">
+                    <div class="ws-tool" id="wsFilterTool">
+                        <button type="button" class="icon-btn ws-tool-btn" id="wsFilterBtn" title="{{ _('Filters') }}"><i class="fa-solid fa-filter"></i>{% if _wsf.count %} <span class="ws-count" dir="ltr">{{ _wsf.count }}</span>{% endif %}</button>
+                        <div class="ws-pop" id="wsFilterPop">
+                            <div class="ws-pop-head"><i class="fa-solid fa-filter"></i> {{ _('Filters') }}</div>
+                            <div class="ws-pop-body">
+                            <div class="ws-pop-part">
+                                <div class="ws-pop-label">{{ _('Mode') }}</div>
+                                <div class="ws-pills" data-field="ws_mode" data-default="all">
+                                    <button type="button" class="ws-pill{% if _wsf.mode == 'all' %} active{% endif %}" data-value="all">{{ _('All') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.mode == 'super_admin' %} active{% endif %}" data-value="super_admin">{{ _modes.get('super_admin') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.mode == 'admin' %} active{% endif %}" data-value="admin">{{ _modes.get('admin') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.mode == 'agent' %} active{% endif %}" data-value="agent">{{ _modes.get('agent') }}</button>
+                                </div>
+                            </div>
+                            <div class="ws-pop-part">
+                                <div class="ws-pop-label">{{ _('Can add sub admin') }}</div>
+                                <div class="ws-pills" data-field="ws_can_add" data-default="all">
+                                    <button type="button" class="ws-pill{% if _wsf.can_add == 'all' %} active{% endif %}" data-value="all">{{ _('All') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.can_add == 'yes' %} active{% endif %}" data-value="yes">{{ _('Yes') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.can_add == 'no' %} active{% endif %}" data-value="no">{{ _('No') }}</button>
+                                </div>
+                            </div>
+                            <div class="ws-pop-part">
+                                <div class="ws-pop-label">{{ _('Data Limit') }}</div>
+                                <div class="ws-pills" data-field="ws_quota" data-default="all">
+                                    <button type="button" class="ws-pill{% if _wsf.quota == 'all' %} active{% endif %}" data-value="all">{{ _('All') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.quota == 'limited' %} active{% endif %}" data-value="limited">{{ _('Limited') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.quota == 'unlimited' %} active{% endif %}" data-value="unlimited">{{ _('Unlimited') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.quota == 'full' %} active{% endif %}" data-value="full">{{ _('Quota finished') }}</button>
+                                </div>
+                            </div>
+                            <div class="ws-pop-part">
+                                <div class="ws-pop-label">{{ _('Note') }}</div>
+                                <div class="ws-pills" data-field="ws_note" data-default="all">
+                                    <button type="button" class="ws-pill{% if _wsf.note == 'all' %} active{% endif %}" data-value="all">{{ _('All') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.note == 'with' %} active{% endif %}" data-value="with">{{ _('With note') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.note == 'without' %} active{% endif %}" data-value="without">{{ _('Without note') }}</button>
+                                </div>
+                            </div>
+                            <div class="ws-pop-part">
+                                <div class="ws-pills" data-field="ws_online" data-default="">
+                                    <button type="button" class="ws-pill{% if not _wsf.online %} active{% endif %}" data-value="">{{ _('All') }}</button>
+                                    <button type="button" class="ws-pill{% if _wsf.online %} active{% endif %}" data-value="1">{{ _('Has online users') }}</button>
+                                </div>
+                            </div>
+                            </div>
+                            <div class="ws-pop-foot">
+                                <button type="button" class="btn btn-outline btn-sm" data-filter-clear>{{ _('Clear') }}</button>
+                                <button type="button" class="btn btn-primary btn-sm" data-filter-apply>{{ _('Apply') }}</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ws-tool" id="wsSortTool">
+                        <button type="button" class="icon-btn ws-tool-btn" id="wsSortBtn" title="{{ _('Sort by') }}"><i class="fa-solid fa-arrow-down-short-wide"></i></button>
+                        <div class="ws-pop ws-sort-pop" id="wsSortPop">
+                            <div class="ws-pop-head"><i class="fa-solid fa-arrow-down-short-wide"></i> {{ _('Sort by') }}</div>
+                            <div class="ws-sort-list">
+                            {% for _key, _label in [('name', _('Name')), ('mode', _('Mode')), ('data', _('Used traffic')), ('data_pct', _('Traffic percent')), ('users', _('Users')), ('users_pct', _('User percent')), ('online', _('Online Users'))] %}
+                            <button type="button" class="ws-sort-item{% if _wsf.sort == _key %} active{% endif %}" data-sort="{{ _key }}">
+                                <span>{{ _label }}</span>
+                                <span class="ws-sort-mark"><i class="fa-solid fa-arrow-{% if _wsf.sort == _key and _wsf.dir == 'desc' %}down{% else %}up{% endif %}"></i></span>
+                            </button>
+                            {% endfor %}
+                            </div>
+                            <div class="ws-pop-foot">
+                                <button type="button" class="btn btn-outline btn-sm" data-sort-clear>{{ _('Clear') }}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="ws-chips" id="wsChips" hidden></div>
+
+            <!-- the admins themselves -->
+            <div class="table-container animated-item delay-3">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Name') }}</th>
+                            <th>{{ _('Mode') }}</th>
+                            <th>{{ _('Can add sub admin') }}</th>
+                            <th>{{ _('Data Limit') }}</th>
+                            <th>{{ _('Max Users') }}</th>
+                            <th>{{ _('Online Users') }}</th>
+                            <th>{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in data %}
+                        {% set r = ws_admin_row(row) %}
+                        <tr class="user-row" onclick="toggleDetails(this)">
+                            <td>
+                                <div class="user-info-cell">
+                                    <div class="user-avatar-sm av-{{ r.avatar }}">{{ r.initial }}</div>
+                                    <div>
+                                        <div class="u-name">{{ r.name }}{% if r.is_you %} <span class="creator-you">{{ _('you') }}</span>{% endif %}</div>
+                                        <div class="u-email">{% if r.parent %}{{ _('Added By') }}: {{ r.parent }}{% else %}{{ r.mode_label }}{% endif %}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="role-badge ws-mode-{{ r.mode }}">{% if r.mode == 'super_admin' %}<i class="fa-solid fa-crown" style="font-size: 9px;"></i> {% elif r.mode == 'admin' %}<i class="fa-solid fa-user-shield" style="font-size: 9px;"></i> {% elif r.mode == 'custom' %}<i class="fa-solid fa-sliders" style="font-size: 9px;"></i> {% else %}<i class="fa-solid fa-user-tie" style="font-size: 9px;"></i> {% endif %}{{ r.mode_label }}</span></td>
+                            <td>{% if r.can_add_admin %}<span class="yes-badge">{{ _('Yes') }}</span>{% else %}<span class="no-badge">{{ _('No') }}</span>{% endif %}</td>
+                            <td>
+                                <div class="usage-bar-wrapper">
+                                    <div class="usage-text"><span dir="ltr">{{ r.used_gb }} GB</span><span class="text-muted">{% if r.data_unlimited %}/ &#8734;{% else %}/ <span dir="ltr">{{ r.limit_gb }} GB</span>{% endif %}</span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: {% if r.data_unlimited %}100{% else %}{{ r.data_pct }}{% endif %}%; background: linear-gradient(90deg, {% if r.data_full %}#ef4444, #f87171{% elif r.data_unlimited %}var(--primary-purple), rgb(var(--ws-a-400)){% else %}#22c55e, #4ade80{% endif %});"></div></div>{# watashi v12.3.44dev: palette colour #}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="usage-bar-wrapper">
+                                    <div class="usage-text"><span dir="ltr">{{ r.users }}</span><span class="text-muted">{% if r.users_unlimited %}/ &#8734;{% else %}/ <span dir="ltr">{{ r.max_users }}</span>{% endif %}</span></div>
+                                    <div class="progress-track"><div class="progress-fill" style="width: {% if r.users_unlimited %}100{% else %}{{ r.users_pct }}{% endif %}%; background: linear-gradient(90deg, rgb(var(--ws-g)), rgb(var(--ws-i)));"></div></div>{# watashi v12.3.44dev: palette colour #}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="online-count"><span class="dot-active{% if not r.online %} dot-idle{% endif %}"></span> <span dir="ltr">{{ r.online }}</span></div>
+                            </td>
+                            <td>
+                                <div class="action-buttons" onclick="if (event.target === this) return; event.stopPropagation();">
+                                    {% if r.links %}<button type="button" class="act-btn" title="{{ _('Panel Links') }}" data-name="{{ r.name }}" data-links='{{ r.links | tojson }}' onclick="wsAdminLinks(this, event)"><i class="fa-solid fa-link"></i></button>{% endif %}
+                                    <button type="button" class="act-btn edit" title="{{ _('Edit') }}" onclick="wsAdminModal(this)" data-id="{{ r.id }}" data-name="{{ r.name }}" data-comment="{{ r.comment }}" data-mode="{{ r.mode }}" data-can-add="{% if r.can_add_admin %}1{% else %}0{% endif %}" data-perms="{{ r.perms }}" data-limit="{{ r.limit_gb }}" data-max-users="{{ r.max_users }}" data-uuid="{{ r.uuid }}"><i class="fa-solid fa-pen"></i></button>
+                                    {% if not r.is_you %}
+                                    <form method="POST" action="{{ get_url('.delete_view') }}" style="display:inline; margin:0; padding:0;">
+                                        <input type="hidden" name="id" value="{{ get_pk_value(row) }}">
+                                        {% if delete_form and delete_form.csrf_token %}{{ delete_form.csrf_token }}{% elif csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                        <button type="submit" class="act-btn delete" title="{{ _('Delete') }}" data-name='{{ r.name | tojson }}' data-confirm-kind="admin" data-confirm-title="{{ _('Delete admin') }}" data-confirm-message='{{ _("Are you sure you want to permanently delete the admin “%(name)s”? This action cannot be undone.", name=r.name) | tojson }}' onclick="return wsConfirmDelete(this);"><i class="fa-regular fa-trash-can"></i></button>
+                                    </form>
+                                    {% endif %}
+                                    <button type="button" class="act-btn details" title="{{ _('Details') }}" aria-expanded="false" onclick="toggleDetails(this.closest('tr.user-row'))"><i class="fa-solid fa-chevron-down toggle-icon"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="detail-row">
+                            <td colspan="7" class="detail-cell">
+                                <div class="detail-wrapper">
+                                    <div class="detail-inner">
+                                        <div class="detail-container">
+                                            <div class="detail-item">
+                                                <span class="detail-label">{{ _('UUID') }}</span>
+                                                <div class="uuid-container">
+                                                    <span class="uuid-display-text" dir="ltr">{{ r.uuid }}</span>
+                                                    <i class="fa-regular fa-copy icon-small uuid-copy-btn" data-uuid="{{ r.uuid }}" onclick="copyUuidValue(this, event)" title="{{ _('Copy UUID') }}"></i>
+                                                </div>
+                                                <span class="detail-label" style="margin-top: 12px;">{{ _('Added By') }}</span>
+                                                <div class="detail-value creator-line">{% if r.parent %}<span class="creator-name">{{ r.parent }}</span>{% else %}<span class="creator-unknown">{{ _('Unknown') }}</span>{% endif %}</div>
+                                                <span class="detail-label" style="margin-top: 12px;">{{ _('Created') }}</span>
+                                                <div class="detail-value">{% if r.created %}<span dir="ltr">{{ r.created }}</span>{% else %}<span class="creator-unknown">{{ _('Unknown') }}</span>{% endif %}</div>
+                                            </div>
+                                            <div class="detail-item">
+                                                <div class="detail-label-row">
+                                                    <span class="detail-label">{{ _('Note') }}</span>
+                                                    <span class="note-status" data-note-status></span>
+                                                </div>
+                                                <textarea class="note-input" placeholder="{{ _('Click and type to add a note...') }}" maxlength="512" data-note-input data-uid="{{ r.id }}" data-saved="{{ r.comment }}" onclick="event.stopPropagation()">{{ r.comment }}</textarea>
+                                            </div>
+                                            <div class="detail-item">
+                                                <span class="detail-label">{{ _('Activity') }}</span>
+                                                <div class="detail-value">
+                                                    <span style="color: var(--primary-green);">{{ _('Active users') }}: <span dir="ltr">{{ r.active_users }}</span></span>
+                                                    <span style="color: var(--primary-red);">{{ _('Disabled users') }}: <span dir="ltr">{{ r.disabled_users }}</span></span>
+                                                    <span style="color: var(--primary-blue);">{{ _('Online Users') }}: <span dir="ltr">{{ r.online }}</span></span>
+                                                    <span style="color: var(--text-muted);">{{ _('Last activity') }}: {% if r.last_activity %}<span dir="ltr">{{ r.last_activity }}</span>{% else %}{{ _('No activity yet') }}{% endif %}</span>
+                                                </div>
+                                            </div>
+                                            <div class="detail-item">
+                                                <span class="detail-label">{{ _('Statistics') }}</span>
+                                                <div class="detail-value">
+                                                    <span>{{ _('Data Limit') }}: {% if r.data_unlimited %}{{ _('Unlimited') }}{% else %}<span dir="ltr">{{ r.limit_gb }} GB</span>{% endif %}</span>
+                                                    <span style="color: var(--primary-green);">{{ _('Used') }}: <span dir="ltr">{{ r.used_gb }} GB</span></span>
+                                                    <span style="color: var(--text-muted);">{{ _('Remaining') }}: {% if r.data_unlimited %}{{ _('Unlimited') }}{% else %}<span dir="ltr">{{ r.data_left_gb }} GB</span>{% endif %}</span>
+                                                    <span style="color: var(--primary-blue);">{{ _('Max Users') }}: <span dir="ltr">{{ r.users }} / {% if r.users_unlimited %}&#8734;{% else %}{{ r.max_users }}{% endif %}</span></span>
+                                                    {% if r.sub_admins %}<span style="color: var(--text-muted);">{{ _('Sub admins') }}: <span dir="ltr">{{ r.sub_admins }}</span></span>{% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="ws-empty">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <div class="ws-empty-title">{{ _('No admin found') }}</div>
+                                    <div class="ws-empty-sub">{{ _('Change the filters, or add a new admin.') }}</div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% set _total = count or 0 %}
+            {% set _pages = num_pages or 0 %}
+            {% set _cur = page or 0 %}
+            {% set _size = page_size or 20 %}
+            {% set _from = (_cur * _size) + 1 if _total else 0 %}
+            {% set _to = [(_cur + 1) * _size, _total] | min %}
+            <div class="pagination-bar animated-item delay-4">
+                <div class="pg-left">
+                    <span class="page-info">{{ _('Showing %(first)s - %(last)s of %(total)s admins', first=_from, last=_to, total=_total) }}</span>
+                    {% if can_set_page_size and page_size_url %}
+                    <div class="pg-size">
+                        <span class="pg-size-label">{{ _('Rows') }}</span>
+                        {% for _s in [10, 20, 50, 100] %}
+                        <a class="pg-size-btn{% if _s == _size %} active{% endif %}" href="{{ page_size_url(_s) }}">{{ _s }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="page-controls">
+                    {% if _pages > 1 %}
+                    <div class="pg-jump" data-pages="{{ _pages }}" data-current="{{ _cur + 1 }}" data-error="{{ _('Enter a page number between 1 and %(max)s', max=_pages) }}">
+                        <span class="pg-jump-label">{{ _('Go to') }}</span>
+                        <input type="number" class="pg-jump-input" value="{{ _cur + 1 }}" min="1" max="{{ _pages }}" inputmode="numeric" aria-label="{{ _('Page number') }}">
+                        <button type="button" class="pg-btn pg-jump-go" title="{{ _('Go to page') }}"><i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <div class="pg-nav">
+                        {% if _cur > 0 %}
+                        <a class="pg-btn" href="{{ pager_url(0) }}" title="{{ _('First page') }}"><i class="fa-solid fa-angles-left"></i></a>
+                        <a class="pg-btn" href="{{ pager_url(_cur - 1) }}" title="{{ _('Previous page') }}"><i class="fa-solid fa-angle-left"></i></a>
+                        {% else %}
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angles-left"></i></span>
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angle-left"></i></span>
+                        {% endif %}
+                        {% set _start = [0, _cur - 2] | max %}
+                        {% set _end = [_pages - 1, _cur + 2] | min %}
+                        {% if _start > 0 %}<span class="pg-gap">...</span>{% endif %}
+                        {% for _p in range(_start, _end + 1) %}
+                        <a class="pg-btn{% if _p == _cur %} active{% endif %}" href="{{ pager_url(_p) }}">{{ _p + 1 }}</a>
+                        {% endfor %}
+                        {% if _end < _pages - 1 %}<span class="pg-gap">...</span>{% endif %}
+                        {% if _cur + 1 < _pages %}
+                        <a class="pg-btn" href="{{ pager_url(_cur + 1) }}" title="{{ _('Next page') }}"><i class="fa-solid fa-angle-right"></i></a>
+                        <a class="pg-btn" href="{{ pager_url(_pages - 1) }}" title="{{ _('Last page') }}"><i class="fa-solid fa-angles-right"></i></a>
+                        {% else %}
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angle-right"></i></span>
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angles-right"></i></span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+    <!-- create and edit window -->
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-shield-halved" style="color: var(--primary-purple);"></i> <span id="adminModalTitle">{{ _('Create Admin') }}</span></div>
+                <button type="button" class="modal-close" onclick="closeModal('adminModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form id="adminForm" method="POST" action="{{ get_url('.ws_save_admin') }}" style="display: contents;">
+                {% if delete_form and delete_form.csrf_token %}{{ delete_form.csrf_token }}{% elif csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                <input type="hidden" name="id" id="adminId" value="">
+                <div class="modal-body" style="overflow-x: hidden;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-regular fa-user"></i> {{ _('Name') }}</label>
+                            <input type="text" name="name" id="adminName" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-solid fa-pen-to-square"></i> {{ _('Note') }}</label>
+                            <input type="text" name="comment" id="adminComment" class="form-input" placeholder="{{ _('Optional note...') }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-solid fa-database"></i> {{ _('Data Limit (GB)') }}</label>
+                            <div class="number-input-group">
+                                <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                                <input type="number" name="data_limit_GB" id="adminLimit" value="0" min="0" step="1">
+                                <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <span class="form-hint">{{ _('Zero means unlimited traffic for this admin.') }}</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-solid fa-users"></i> {{ _('Max Users') }}</label>
+                            <div class="number-input-group">
+                                <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                                <input type="number" name="max_users" id="adminMaxUsers" value="0" min="0" step="1">
+                                <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                        {% if g.account and g.account.mode and g.account.mode.name == 'super_admin' %}
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-solid fa-user-shield"></i> {{ _('Mode') }}</label>
+                            <div class="dropdown-container form-dropdown" id="adminModeDropdown">
+                                <input type="hidden" name="mode" id="adminMode" value="agent">
+                                <div class="dropdown-trigger">
+                                    <span>{{ ws_admin_modes.get('agent') }}</span>
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </div>
+                                <div class="dropdown-menu">
+                                    <div class="dropdown-option selected" data-value="agent">{{ ws_admin_modes.get('agent') }}</div>
+                                    <div class="dropdown-option" data-value="admin">{{ ws_admin_modes.get('admin') }}</div>
+                                    <div class="dropdown-option" data-value="super_admin">{{ ws_admin_modes.get('super_admin') }}</div>
+                                    <div class="dropdown-option" data-value="custom">{{ ws_admin_modes.get('custom') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group" id="adminCanAddGroup">
+                            <label class="form-label"><i class="fa-solid fa-user-plus"></i> {{ _('Can add sub admin') }}</label>
+                            <label class="ws-switch">
+                                <input type="checkbox" name="can_add_admin" id="adminCanAdd">
+                                <span class="ws-switch-track"><span class="ws-switch-thumb"></span></span>
+                                <span class="ws-switch-text">{{ _('Allowed') }}</span>
+                            </label>
+                        </div>
+                        <div class="form-group perm-group" id="adminPermGroup" style="display: none;">
+                            <label class="form-label"><i class="fa-solid fa-sliders"></i> {{ _('Custom permissions') }}</label>
+                            <span class="form-hint">{{ _('Pick exactly what this admin may open and do. Everything left off stays hidden for them.') }}</span>
+                            <div class="perm-tools">
+                                <button type="button" class="btn btn-outline perm-mini" onclick="wsPermAll(true)"><i class="fa-solid fa-check-double"></i> {{ _('Select all') }}</button>
+                                <button type="button" class="btn btn-outline perm-mini" onclick="wsPermAll(false)"><i class="fa-solid fa-eraser"></i> {{ _('Clear all') }}</button>
+                                <span class="perm-count" id="adminPermCount"></span>
+                            </div>
+                            <div class="perm-grid">
+                                {% for group in ws_perm_catalog %}
+                                <div class="perm-card">
+                                    <div class="perm-card-head">{{ group.label }}</div>
+                                    {% for cap in group.caps %}
+                                    <label class="ws-switch perm-row">
+                                        <input type="checkbox" name="perm" value="{{ cap.key }}" class="perm-box">
+                                        <span class="ws-switch-track"><span class="ws-switch-thumb"></span></span>
+                                        <span class="ws-switch-text">{{ cap.label }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="form-group">
+                            <label class="form-label"><i class="fa-solid fa-key"></i> {{ _('Password') }}</label>
+                            <div class="password-wrap">
+                                <input type="password" name="password" id="adminPassword" class="form-input" autocomplete="new-password" placeholder="{{ _('Leave empty to keep the current one') }}">
+                                <button type="button" class="pw-toggle" onclick="wsTogglePassword()" title="{{ _('Show') }}"><i class="fa-regular fa-eye" id="adminPasswordIcon"></i></button>
+                            </div>
+                        </div>
+                        <div class="form-group" id="adminUuidGroup">
+                            <label class="form-label"><i class="fa-solid fa-fingerprint"></i> {{ _('UUID') }}</label>
+                            <div class="password-wrap">
+                                <input type="text" name="uuid" id="adminUuid" class="form-input" dir="ltr" placeholder="{{ _('Generated automatically') }}">
+                                <button type="button" class="pw-toggle pw-toggle-second" onclick="wsCopyInput('adminUuid')" title="{{ _('Copy UUID') }}"><i class="fa-regular fa-copy"></i></button>
+                                <button type="button" class="pw-toggle" onclick="wsNewUuid()" title="{{ _('Generate') }}"><i class="fa-solid fa-rotate"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('adminModal')">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> {{ _('Save') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- the panel links of one admin -->
+    <div class="modal-overlay" id="adminLinksModal">
+        <div class="modal-box" style="max-width: 470px;">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-link" style="color: var(--primary-purple);"></i> {{ _('Panel Links') }}</div>
+                <button type="button" class="modal-close" onclick="closeModal('adminLinksModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="sub-links-user"><i class="fa-solid fa-user-shield"></i> <span id="adminLinksWho"></span></div>
+                <div class="sub-links-list" id="adminLinksList"></div>
+                <div class="sub-qr-hint">{{ _('Click a link to copy it, or open it in a new tab.') }}</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="closeModal('adminLinksModal')">{{ _('Close') }}</button></div>
+        </div>
+    </div>
+
+    <style>
+        .ws-tool { position: relative; display: inline-flex; }
+        .ws-tool-btn.has-filter { color: var(--primary-purple); border-color: var(--primary-purple); box-shadow: 0 0 10px rgb(var(--ws-a-500) / 0.2); }{# watashi v12.3.44dev: palette colour #}
+        .ws-pop { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; width: 300px; background: var(--bg-card); border: 1px solid var(--primary-purple); border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); z-index: 1200; opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.97); transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.25s; overflow: hidden; }
+        .ws-tool.open .ws-pop { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .ws-pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border-color); font-size: 13px; font-weight: 600; color: var(--text-main); }
+        .ws-pop-head i { color: var(--primary-purple); font-size: 12px; }
+        .ws-pop-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; }
+        .ws-pop-label { font-size: 11px; color: var(--text-muted); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+        .ws-pop-hint { font-size: 10px; opacity: 0.75; }
+        .ws-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ws-pill { background: var(--bg-body); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .ws-pill:hover { color: var(--text-main); border-color: var(--primary-purple); }
+        .ws-pill.active { background: rgb(var(--ws-a-500) / 0.12); border-color: var(--primary-purple); color: var(--primary-purple); font-weight: 600; }{# watashi v12.3.44dev: palette colour #}
+        .ws-pop-foot { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-color); background: var(--bg-body); }
+        .ws-pop-foot .btn, .ws-pop-foot .ws-btn-ghost { flex: 1; justify-content: center; font-size: 12px; padding: 8px 10px; }
+        .ws-sort-pop { width: 250px; }
+        .ws-sort-dir { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+        .ws-sort-list { display: flex; flex-direction: column; padding: 6px 0; max-height: 50vh; overflow-y: auto; }
+        .ws-sort-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: transparent; border: 0; color: var(--text-main); font-size: 13px; padding: 10px 14px; cursor: pointer; font-family: inherit; text-align: start; transition: background 0.2s, color 0.2s; }
+        .ws-sort-item:hover { background: rgb(var(--ws-a-600) / 0.08); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .ws-sort-item.active { color: var(--primary-purple); font-weight: 600; background: rgb(var(--ws-a-600) / 0.05); }
+        .ws-sort-mark { font-size: 10px; opacity: 0; }
+        .ws-sort-item.active .ws-sort-mark { opacity: 1; }
+        .ws-sort-none { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+        .ws-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+        .ws-chips[hidden] { display: none; }
+        .ws-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; font-size: 12px; color: var(--text-main); box-shadow: var(--card-shadow); }
+        .ws-chip-icon { font-size: 10px; color: var(--primary-purple); }
+        .ws-chip-x { background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 0; display: flex; align-items: center; transition: color 0.2s; font-family: inherit; }
+        .ws-chip-x:hover { color: var(--primary-red); }
+        .ws-chips-clear { background: transparent; border: 0; color: var(--primary-purple); font-size: 12px; cursor: pointer; font-family: inherit; text-decoration: underline; padding: 6px 2px; }
+            .ws-pop { width: min(300px, calc(100vw - 40px)); }
+        .ws-mode-super_admin { background: rgb(var(--ws-a-500) / 0.14); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .ws-mode-admin { background: rgba(59, 130, 246, 0.14); color: var(--primary-blue); }
+        .ws-mode-agent { background: rgba(34, 197, 94, 0.14); color: var(--primary-green); }
+        .no-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(148, 163, 184, 0.16); color: var(--text-muted); }
+        .ws-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 46px 20px; color: var(--text-muted); }
+        .ws-empty i { font-size: 30px; opacity: 0.45; }
+        .ws-empty-title { font-size: 15px; font-weight: 600; color: var(--text-main); }
+        .ws-empty-sub { font-size: 12px; }
+        .form-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+        .password-wrap { position: relative; display: flex; align-items: center; }
+        .password-wrap .form-input { width: 100%; padding-inline-end: 38px; }
+        .pw-toggle { position: absolute; inset-inline-end: 6px; background: transparent; border: 0; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; transition: color 0.2s, background 0.2s; }
+        .pw-toggle:hover { color: var(--primary-purple); background: rgb(var(--ws-a-500) / 0.1); }{# watashi v12.3.44dev: palette colour #}
+        .ws-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+        .ws-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .ws-switch-track { width: 42px; height: 24px; border-radius: 20px; background: var(--bg-body); border: 1px solid var(--border-color); position: relative; transition: background 0.2s, border-color 0.2s; }
+        .ws-switch-thumb { position: absolute; top: 2px; inset-inline-start: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--text-muted); transition: transform 0.2s, background 0.2s; }
+        .ws-switch input:checked + .ws-switch-track { background: rgb(var(--ws-a-500) / 0.18); border-color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .ws-switch input:checked + .ws-switch-track .ws-switch-thumb { background: var(--primary-purple); transform: translateX(18px); }
+        html[dir="rtl"] .ws-switch input:checked + .ws-switch-track .ws-switch-thumb { transform: translateX(-18px); }
+        .ws-switch-text { font-size: 12px; color: var(--text-muted); }
+        .detail-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .note-status { font-size: 11px; color: var(--text-muted); }
+        .creator-you { font-size: 10px; padding: 2px 6px; border-radius: 10px; background: rgb(var(--ws-a-500) / 0.14); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .sub-links-user { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+        .sub-links-user span { color: var(--text-main); font-weight: 600; }
+        .sub-links-list { display: flex; flex-direction: column; gap: 10px; }
+        .sub-link-row { display: flex; align-items: center; gap: 8px; }
+        .sub-link-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.2s; } .sub-link-btn:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { text-align: left; } .sub-link-btn:where(:root[dir="rtl"], :root[dir="rtl"] *) { text-align: right; }{# watashi v12.3.44dev: right-to-left twin #}
+        .sub-link-btn:hover { border-color: var(--primary-purple); background: rgb(var(--ws-a-500) / 0.08); transform: translateY(-1px); }
+        .sub-link-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sub-link-badge { flex-shrink: 0; font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; padding: 3px 6px; border-radius: 5px; }
+        .sub-link-badge.cdn { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .sub-link-badge.direct { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .sub-link-badge.current { background: rgb(var(--ws-a-500) / 0.15); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .sub-link-qr { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s; }
+        .sub-link-qr:hover { color: var(--primary-purple); border-color: var(--primary-purple); }
+        .sub-link-qr.active { color: #fff; background: var(--primary-purple); border-color: var(--primary-purple); }
+        .sub-links-empty { font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px 0; }
+        /* --- round two --- */
+        .dot-idle { background: var(--text-muted) !important; box-shadow: none !important; animation: none !important; opacity: 0.45; }
+        .ws-pop-part { display: block; }
+        .sub-link-open { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-muted); cursor: pointer; transition: all 0.2s; text-decoration: none; }
+        .sub-link-open:hover { color: var(--primary-purple); border-color: var(--primary-purple); }
+        @media (max-width: 640px) { .ws-pop { width: min(300px, calc(100vw - 40px)); } }
+        .pw-toggle-second { inset-inline-end: 40px; }
+        .ws-mode-custom { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+        .perm-group { grid-column: 1 / -1; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 4px; }
+        .perm-group .form-hint { display: block; line-height: 1.9; margin-top: 6px; max-width: 760px; }
+        .perm-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+        .perm-mini { padding: 6px 12px; font-size: 12px; }
+        .perm-count { font-size: 12px; color: var(--text-muted); margin-inline-start: auto; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
+        .perm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+        .perm-card { display: flex; flex-direction: column; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 14px 14px; transition: border-color 0.2s ease; }
+        .perm-card:hover { border-color: rgb(var(--ws-a-500) / 0.45); }{# watashi v12.3.44dev: palette colour #}
+        .perm-card-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-muted); padding-bottom: 9px; margin-bottom: 4px; border-bottom: 1px solid var(--border-color); }
+        .perm-card-head::before { content: ""; width: 4px; height: 13px; border-radius: 4px; background: linear-gradient(180deg, rgb(var(--ws-i)) 0%, rgb(var(--ws-a-500)) 100%); flex-shrink: 0; }{# watashi v12.3.44dev: palette colour #}
+        .perm-card .perm-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; margin: 0; cursor: pointer; }
+        .perm-card .perm-row + .perm-row { border-top: 1px dashed rgba(148, 163, 184, 0.16); }
+        .perm-card .perm-row .ws-switch-text { order: -1; flex: 1 1 auto; font-size: 13px; color: var(--text-main); }
+        .perm-card .perm-row .ws-switch-track { flex-shrink: 0; }
+        @media (max-width: 700px) { .perm-grid { grid-template-columns: 1fr; } .perm-count { margin-inline-start: 0; } }
+        #adminUuid { padding-inline-end: 78px; }
+        .dropup .dropdown-menu { top: auto; bottom: calc(100% + 5px); transform-origin: bottom center; }
+        .dropup.open .dropdown-menu { transform: translateY(0); opacity: 1; visibility: visible; }
+            /* the bar is pinned to the page width, exactly like the users page */
+        /* the strip is exactly as wide as the users page strip */
+        .custom-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0 8px; }
+        /* the head labels may wrap, so the strip never asks for more width than the page has */
+        .custom-table th { white-space: normal; line-height: 1.45; }
+        .custom-table td, .custom-table th { padding-inline: 14px; }
+        .table-toolbar { flex-wrap: wrap; max-width: 100%; }
+        .table-toolbar .search-box { width: 300px; max-width: 100%; flex: 0 0 auto; box-sizing: border-box; }
+        .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+        @media (max-width: 992px) { .table-toolbar .search-box { width: 100%; } }
+</style>
+
+    <script>
+        var WS_TEXT = {
+            permSelected: {{ _('Selected')|tojson }},
+            noLinks: {{ _('No links are available for this admin.')|tojson }},
+            current: {{ _('Current')|tojson }},
+            ownerAlways: {{ _('The owner can always add admins.')|tojson }},
+            openTitle: {{ _('Open in a new tab')|tojson }},
+            copied: {{ _('Copied!') | tojson }},
+            copyFailed: {{ _('Copy failed') | tojson }},
+            saving: {{ _('Saving...') | tojson }},
+            saved: {{ _('Saved') | tojson }},
+            saveFailed: {{ _('Not saved') | tojson }},
+            createTitle: {{ _('Create Admin') | tojson }},
+            editTitle: {{ _('Edit Admin') | tojson }}
+        };
+    </script>
+
+    <script>
+        function setExpanded(row, open) {
+            var btn = row.querySelector('.act-btn.details');
+            if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+        }
+
+        function toggleDetails(row) {
+            if (!row) return;
+            const detailRow = row.nextElementSibling;
+            const wrapper = detailRow ? detailRow.querySelector('.detail-wrapper') : null;
+            if (!wrapper) return;
+    
+            if (row.classList.contains('active-row')) {
+                row.classList.remove('active-row');
+                wrapper.classList.remove('open');
+                setExpanded(row, false);
+                setTimeout(() => {
+                    if (!row.classList.contains('active-row')) {
+                        detailRow.style.display = 'none';
+                    }
+                }, 350); 
+            } else {
+                document.querySelectorAll('.user-row.active-row').forEach(el => {
+                    el.classList.remove('active-row');
+                    setExpanded(el, false);
+                    const otherDetail = el.nextElementSibling;
+                    const otherWrapper = otherDetail ? otherDetail.querySelector('.detail-wrapper') : null;
+                    if (!otherWrapper) return;
+                    otherWrapper.classList.remove('open');
+                    setTimeout(() => {
+                        if (!el.classList.contains('active-row')) {
+                            otherDetail.style.display = 'none';
+                        }
+                    }, 350);
+                });
+        
+                detailRow.style.display = 'table-row';
+                void detailRow.offsetWidth; 
+        
+                row.classList.add('active-row');
+                wrapper.classList.add('open');
+                setExpanded(row, true);
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+            if (modalId === 'createUserModal') {
+                const u = document.getElementById('createUuidInput');
+                if (u && window.crypto && crypto.randomUUID) u.value = crypto.randomUUID();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function wsCopyValue(text) {
+            return new Promise(function (resolve, reject) {
+                var box = document.createElement('textarea');
+                box.value = text;
+                box.setAttribute('readonly', '');
+                box.style.position = 'fixed';
+                box.style.top = '-1000px';
+                box.style.opacity = '0';
+                document.body.appendChild(box);
+                box.select();
+                var copied = false;
+                try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+                document.body.removeChild(box);
+                if (copied) { resolve(); return; }
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).then(resolve).catch(reject);
+                    return;
+                }
+                reject(new Error('copy rejected'));
+            });
+        }
+        window.wsCopyValue = wsCopyValue;
+
+        function wsCopyDone(el) {
+            if (window.wsToast) { window.wsToast(WS_TEXT.copied, 'success'); }
+            if (!el || !el.classList) { return; }
+            el.classList.add('copied');
+            setTimeout(function () { el.classList.remove('copied'); }, 1200);
+        }
+
+        function wsCopyFailed() {
+            if (window.wsToast) { window.wsToast(WS_TEXT.copyFailed, 'danger'); }
+        }
+
+        window.copyUuidValue = function (el, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var value = (el && el.getAttribute('data-uuid')) || '';
+            if (!value) { wsCopyFailed(); return; }
+            wsCopyValue(value).then(function () { wsCopyDone(el); }).catch(wsCopyFailed);
+        };
+
+        window.wsCopyInput = function (id) {
+            var box = document.getElementById(id);
+            var value = box ? (box.value || '') : '';
+            if (!value) { wsCopyFailed(); return; }
+            wsCopyValue(value).then(function () { wsCopyDone(null); }).catch(wsCopyFailed);
+        };
+
+        /* --- copying the admin panel link --- */
+        window.wsCopyLink = function (el, ev) {
+            if (ev) { ev.stopPropagation(); }
+            var text = el.getAttribute('data-link') || '';
+            if (!text) { return false; }
+            var box = document.createElement('textarea');
+            box.value = text;
+            box.setAttribute('readonly', '');
+            box.style.position = 'fixed';
+            box.style.opacity = '0';
+            document.body.appendChild(box);
+            box.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(box);
+            if (!ok && navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(function () {
+                    if (window.wsToast) { window.wsToast(WS_TEXT.copied, 'success'); }
+                });
+                return false;
+            }
+            if (window.wsToast) { window.wsToast(ok ? WS_TEXT.copied : WS_TEXT.copyFailed, ok ? 'success' : 'danger'); }
+            return false;
+        };
+
+        /* --- the note saves itself --- */
+        (function wsAdminNotes() {
+            var SAVE_URL = {{ get_url('.save_note') | tojson }};
+            var DEBOUNCE = 700;
+            var timers = {};
+            function status(box, text, tone) {
+                var item = box.closest('.detail-item');
+                var label = item ? item.querySelector('[data-note-status]') : null;
+                if (!label) { return; }
+                label.textContent = text || '';
+                label.style.color = tone === 'bad' ? 'var(--primary-red, #ef4444)' : 'var(--text-muted)';
+            }
+            function save(box) {
+                var id = box.getAttribute('data-uid');
+                var value = box.value;
+                if (value === box.getAttribute('data-saved')) { status(box, ''); return; }
+                status(box, WS_TEXT.saving);
+                var body = new FormData();
+                body.append('admin_id', id);
+                body.append('note', value);
+                var token = document.querySelector('input[name="csrf_token"]');
+                if (token) { body.append('csrf_token', token.value); }
+                fetch(SAVE_URL, { method: 'POST', body: body, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (out) {
+                        if (out && out.ok) {
+                            box.setAttribute('data-saved', value);
+                            status(box, WS_TEXT.saved);
+                            setTimeout(function () { status(box, ''); }, 1800);
+                        } else {
+                            status(box, WS_TEXT.saveFailed, 'bad');
+                        }
+                    })
+                    .catch(function () { status(box, WS_TEXT.saveFailed, 'bad'); });
+            }
+            document.addEventListener('input', function (e) {
+                var box = e.target;
+                if (!box || !box.matches || !box.matches('[data-note-input]')) { return; }
+                var id = box.getAttribute('data-uid');
+                clearTimeout(timers[id]);
+                timers[id] = setTimeout(function () { save(box); }, DEBOUNCE);
+            });
+            document.addEventListener('blur', function (e) {
+                var box = e.target;
+                if (!box || !box.matches || !box.matches('[data-note-input]')) { return; }
+                clearTimeout(timers[box.getAttribute('data-uid')]);
+                save(box);
+            }, true);
+        })();
+
+        /* --- the create and edit window --- */
+        window.wsAdminModal = function (btn) {
+            var title = document.getElementById('adminModalTitle');
+            var form = document.getElementById('adminForm');
+            if (!form) { return; }
+            var id = document.getElementById('adminId');
+            var name = document.getElementById('adminName');
+            var comment = document.getElementById('adminComment');
+            var limit = document.getElementById('adminLimit');
+            var maxUsers = document.getElementById('adminMaxUsers');
+            var mode = document.getElementById('adminMode');
+            var canAdd = document.getElementById('adminCanAdd');
+            var uuid = document.getElementById('adminUuid');
+            var uuidGroup = document.getElementById('adminUuidGroup');
+            var pass = document.getElementById('adminPassword');
+            if (btn) {
+                title.textContent = WS_TEXT.editTitle;
+                id.value = btn.getAttribute('data-id') || '';
+                name.value = btn.getAttribute('data-name') || '';
+                comment.value = btn.getAttribute('data-comment') || '';
+                limit.value = btn.getAttribute('data-limit') || '0';
+                maxUsers.value = btn.getAttribute('data-max-users') || '0';
+                wsSetMode(btn.getAttribute('data-mode') || 'agent');
+                if (canAdd) { canAdd.checked = btn.getAttribute('data-can-add') === '1'; }
+                wsPermSet(btn.getAttribute('data-perms') || '');
+                if (uuid) { uuid.value = btn.getAttribute('data-uuid') || ''; }
+                if (uuidGroup) { uuidGroup.style.display = ''; }
+            } else {
+                title.textContent = WS_TEXT.createTitle;
+                id.value = '';
+                name.value = '';
+                comment.value = '';
+                limit.value = '0';
+                maxUsers.value = '0';
+                wsSetMode('agent');
+                if (canAdd) { canAdd.checked = false; }
+                wsPermSet('');
+                if (uuidGroup) { uuidGroup.style.display = ''; }
+                if (uuid) { uuid.value = ''; }
+            }
+            if (pass) { pass.value = ''; pass.type = 'password'; }
+            openModal('adminModal');
+            setTimeout(function () { name.focus(); }, 60);
+        };
+
+        window.wsTogglePassword = function () {
+            var box = document.getElementById('adminPassword');
+            var icon = document.getElementById('adminPasswordIcon');
+            if (!box) { return; }
+            var hidden = box.type === 'password';
+            box.type = hidden ? 'text' : 'password';
+            if (icon) { icon.className = hidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'; }
+        };
+
+        window.wsNewUuid = function () {
+            var box = document.getElementById('adminUuid');
+            if (!box) { return; }
+            var value = '';
+            if (window.crypto && window.crypto.randomUUID) {
+                value = window.crypto.randomUUID();
+            } else {
+                value = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                    var r = Math.random() * 16 | 0;
+                    var v = c === 'x' ? r : ((r & 0x3) | 0x8);
+                    return v.toString(16);
+                });
+            }
+            box.value = value;
+        };
+
+        /* --- filters and ordering --- */
+        (function wsAdminTools() {
+            var tool = document.getElementById('wsFilterTool');
+            var btn = document.getElementById('wsFilterBtn');
+            var pop = document.getElementById('wsFilterPop');
+            var sortTool = document.getElementById('wsSortTool');
+            var sortBtn = document.getElementById('wsSortBtn');
+            var sortPop = document.getElementById('wsSortPop');
+            var chips = document.getElementById('wsChips');
+            if (!tool || !pop || !sortTool || !sortPop) { return; }
+
+            var FIELDS = ['ws_mode', 'ws_can_add', 'ws_quota', 'ws_note', 'ws_online'];
+            var draft = {};
+
+            function current() {
+                return new URLSearchParams(window.location.search);
+            }
+
+            function navigate(patch) {
+                var params = current();
+                Object.keys(patch).forEach(function (key) {
+                    var value = patch[key];
+                    if (value === null || value === '' || value === 'all') { params.delete(key); }
+                    else { params.set(key, value); }
+                });
+                params.delete('page');
+                var query = params.toString();
+                window.location.search = query ? '?' + query : '';
+            }
+            window.wsAdminNavigate = navigate;
+
+            function paint() {
+                var params = current();
+                FIELDS.forEach(function (field) {
+                    var group = pop.querySelector('.ws-pills[data-field="' + field + '"]');
+                    if (!group) { return; }
+                    var fallback = group.getAttribute('data-default') || 'all';
+                    var value = draft[field] !== undefined ? draft[field] : (params.get(field) || fallback);
+                    Array.prototype.forEach.call(group.querySelectorAll('.ws-pill'), function (pill) {
+                        pill.classList.toggle('active', (pill.getAttribute('data-value') || '') === value);
+                    });
+                });
+            }
+
+            function chipsPaint() {
+                if (!chips) { return; }
+                var params = current();
+                chips.innerHTML = '';
+                var any = false;
+                FIELDS.forEach(function (field) {
+                    var value = params.get(field);
+                    if (!value) { return; }
+                    var group = pop.querySelector('.ws-pills[data-field="' + field + '"]');
+                    var pill = group ? group.querySelector('.ws-pill[data-value="' + value + '"]') : null;
+                    var label = pill ? pill.textContent.trim() : value;
+                    var chip = document.createElement('span');
+                    chip.className = 'ws-chip';
+                    chip.textContent = label;
+                    var drop = document.createElement('button');
+                    drop.type = 'button';
+                    drop.className = 'ws-chip-x';
+                    drop.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    drop.addEventListener('click', function () {
+                        var patch = {};
+                        patch[field] = null;
+                        navigate(patch);
+                    });
+                    chip.appendChild(drop);
+                    chips.appendChild(chip);
+                    any = true;
+                });
+                if (params.get('ws_sort')) {
+                    var item = sortPop.querySelector('.ws-sort-item[data-sort="' + params.get('ws_sort') + '"]');
+                    var chip2 = document.createElement('span');
+                    chip2.className = 'ws-chip';
+                    chip2.textContent = (item ? item.querySelector('span').textContent.trim() : params.get('ws_sort'));
+                    var drop2 = document.createElement('button');
+                    drop2.type = 'button';
+                    drop2.className = 'ws-chip-x';
+                    drop2.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    drop2.addEventListener('click', function () { navigate({ ws_sort: null, ws_dir: null }); });
+                    chip2.appendChild(drop2);
+                    chips.appendChild(chip2);
+                    any = true;
+                }
+                chips.hidden = !any;
+            }
+
+            function close(which) { which.parentNode.classList.remove('open'); }
+            function open(which) { which.parentNode.classList.add('open'); }
+            function isOpen(which) { return which.parentNode.classList.contains('open'); }
+
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                close(sortPop);
+                if (!isOpen(pop)) { open(pop); paint(); } else { close(pop); }
+            });
+            sortBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                close(pop);
+                if (!isOpen(sortPop)) { open(sortPop); } else { close(sortPop); }
+            });
+            document.addEventListener('click', function (e) {
+                if (!tool.contains(e.target)) { close(pop); }
+                if (!sortTool.contains(e.target)) { close(sortPop); }
+            });
+            pop.addEventListener('click', function (e) { e.stopPropagation(); });
+            sortPop.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            Array.prototype.forEach.call(pop.querySelectorAll('.ws-pill'), function (pill) {
+                pill.addEventListener('click', function () {
+                    var group = pill.closest('.ws-pills');
+                    draft[group.getAttribute('data-field')] = pill.getAttribute('data-value') || '';
+                    paint();
+                });
+            });
+
+            var apply = pop.querySelector('[data-filter-apply]');
+            if (apply) {
+                apply.addEventListener('click', function () {
+                    var patch = {};
+                    FIELDS.forEach(function (field) {
+                        if (draft[field] !== undefined) { patch[field] = draft[field]; }
+                    });
+                    navigate(patch);
+                });
+            }
+            var clear = pop.querySelector('[data-filter-clear]');
+            if (clear) {
+                clear.addEventListener('click', function () {
+                    var patch = {};
+                    FIELDS.forEach(function (field) { patch[field] = null; });
+                    navigate(patch);
+                });
+            }
+
+            Array.prototype.forEach.call(sortPop.querySelectorAll('.ws-sort-item'), function (item) {
+                item.addEventListener('click', function () {
+                    var params = current();
+                    var key = item.getAttribute('data-sort');
+                    var dir = (params.get('ws_sort') === key && params.get('ws_dir') !== 'desc') ? 'desc' : 'asc';
+                    navigate({ ws_sort: key, ws_dir: dir });
+                });
+            });
+            var sortClear = sortPop.querySelector('[data-sort-clear]');
+            if (sortClear) {
+                sortClear.addEventListener('click', function () { navigate({ ws_sort: null, ws_dir: null }); });
+            }
+
+            /* the search box and the pager must keep the chosen filters */
+            var form = document.getElementById('wsSearchForm');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    var params = current();
+                    FIELDS.concat(['ws_sort', 'ws_dir']).forEach(function (field) {
+                        var value = params.get(field);
+                        if (!value) { return; }
+                        var hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = field;
+                        hidden.value = value;
+                        form.appendChild(hidden);
+                    });
+                });
+            }
+
+            paint();
+            chipsPaint();
+        })();
+
+        /* --- the small window with the panel links --- */
+        window.wsAdminLinks = function (el, ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            var list = document.getElementById('adminLinksList');
+            var who = document.getElementById('adminLinksWho');
+            if (!list) { return false; }
+            var links = [];
+            try { links = JSON.parse(el.getAttribute('data-links') || '[]'); } catch (err) { links = []; }
+            if (who) { who.textContent = el.getAttribute('data-name') || ''; }
+            list.innerHTML = '';
+            if (!links.length) {
+                var empty = document.createElement('div');
+                empty.className = 'sub-links-empty';
+                empty.textContent = WS_TEXT.noLinks;
+                list.appendChild(empty);
+            }
+            links.forEach(function (item) {
+                var row = document.createElement('div');
+                row.className = 'sub-link-row';
+
+                var copy = document.createElement('button');
+                copy.type = 'button';
+                copy.className = 'sub-link-btn';
+                copy.title = item.link;
+
+                var icon = document.createElement('i');
+                icon.className = item.kind === 'cdn' ? 'fa-solid fa-bolt' : 'fa-solid fa-shield-halved';
+
+                var name = document.createElement('span');
+                name.className = 'sub-link-name';
+                name.setAttribute('dir', 'ltr');
+                name.textContent = item.label || item.domain || '';
+
+                copy.appendChild(icon);
+                copy.appendChild(name);
+                if (item.current) {
+                    var badge = document.createElement('span');
+                    badge.className = 'sub-link-badge current';
+                    badge.textContent = WS_TEXT.current;
+                    copy.appendChild(badge);
+                }
+                copy.addEventListener('click', function () {
+                    wsCopyValue(item.link).then(function () { wsCopyDone(null); }).catch(wsCopyFailed);
+                });
+
+                var open = document.createElement('a');
+                open.className = 'sub-link-open';
+                open.href = item.link;
+                open.target = '_blank';
+                open.rel = 'noopener';
+                open.title = WS_TEXT.openTitle;
+                open.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i>';
+
+                row.appendChild(copy);
+                row.appendChild(open);
+                list.appendChild(row);
+            });
+            openModal('adminLinksModal');
+            return false;
+        };
+
+        /* --- the mode menu, drawn the way the rest of the panel is --- */
+        /* --- the switches of the hand made mode --- */
+        window.wsPermBoxes = function () {
+            return document.querySelectorAll('#adminPermGroup .perm-box');
+        };
+
+        window.wsPermCount = function () {
+            var tag = document.getElementById('adminPermCount');
+            if (!tag) { return; }
+            var all = wsPermBoxes();
+            var on = 0;
+            Array.prototype.forEach.call(all, function (box) { if (box.checked) { on += 1; } });
+            tag.textContent = WS_TEXT.permSelected + ': ' + on + ' / ' + all.length;
+        };
+
+        window.wsPermSet = function (list) {
+            var wanted = String(list || '').split(',').map(function (part) { return part.trim(); });
+            Array.prototype.forEach.call(wsPermBoxes(), function (box) {
+                box.checked = wanted.indexOf(box.value) !== -1;
+            });
+            wsPermCount();
+        };
+
+        window.wsPermAll = function (on) {
+            Array.prototype.forEach.call(wsPermBoxes(), function (box) { box.checked = !!on; });
+            wsPermCount();
+        };
+
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('perm-box')) { wsPermCount(); }
+        });
+
+        function wsModeChanged(value) {
+            var custom = value === 'custom';
+            var board = document.getElementById('adminPermGroup');
+            var addGroup = document.getElementById('adminCanAddGroup');
+            if (board) { board.style.display = custom ? '' : 'none'; }
+            if (addGroup) { addGroup.style.display = custom ? 'none' : ''; }
+            if (custom) { wsPermCount(); }
+            var canAdd = document.getElementById('adminCanAdd');
+            if (!canAdd) { return; }
+            if (value === 'super_admin') {
+                canAdd.checked = true;
+                canAdd.setAttribute('data-locked', '1');
+            } else {
+                canAdd.removeAttribute('data-locked');
+            }
+        }
+
+        window.wsSetMode = function (value) {
+            var wanted = value || 'agent';
+            var hidden = document.getElementById('adminMode');
+            if (hidden) { hidden.value = wanted; }
+            var box = document.getElementById('adminModeDropdown');
+            if (box) {
+                var label = box.querySelector('.dropdown-trigger span');
+                Array.prototype.forEach.call(box.querySelectorAll('.dropdown-option'), function (option) {
+                    var on = option.getAttribute('data-value') === wanted;
+                    if (on) {
+                        option.classList.add('selected');
+                        if (label) { label.textContent = option.textContent; }
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+                box.classList.remove('open');
+            }
+            wsModeChanged(wanted);
+        };
+
+        document.addEventListener('change', function (e) {
+            var canAdd = document.getElementById('adminCanAdd');
+            if (canAdd && e.target === canAdd && canAdd.getAttribute('data-locked') === '1' && !canAdd.checked) {
+                canAdd.checked = true;
+                if (window.wsToast) { window.wsToast(WS_TEXT.ownerAlways, 'info'); }
+            }
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.dropdown-container.form-dropdown'), function (box) {
+            var trigger = box.querySelector('.dropdown-trigger');
+            if (!trigger) { return; }
+            var label = trigger.querySelector('span');
+            var options = box.querySelectorAll('.dropdown-option');
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                Array.prototype.forEach.call(document.querySelectorAll('.dropdown-container.open'), function (other) {
+                    if (other !== box) { other.classList.remove('open'); }
+                });
+                if (!box.classList.contains('open')) {
+                    var menu = box.querySelector('.dropdown-menu');
+                    var clip = box.closest('.modal-body') || document.documentElement;
+                    var tRect = trigger.getBoundingClientRect();
+                    var cRect = clip.getBoundingClientRect();
+                    var screenH = window.innerHeight || document.documentElement.clientHeight;
+                    var floor = Math.min(cRect.bottom, screenH);
+                    var ceiling = Math.max(cRect.top, 0);
+                    var menuH = menu ? (menu.scrollHeight || menu.offsetHeight || 200) : 200;
+                    var below = floor - tRect.bottom;
+                    var above = tRect.top - ceiling;
+                    if (below < menuH + 16 && above > below) { box.classList.add('dropup'); }
+                    else { box.classList.remove('dropup'); }
+                }
+                box.classList.toggle('open');
+            });
+            Array.prototype.forEach.call(options, function (option) {
+                option.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    Array.prototype.forEach.call(options, function (other) { other.classList.remove('selected'); });
+                    option.classList.add('selected');
+                    if (label) { label.textContent = option.textContent; }
+                    box.classList.remove('open');
+                    var value = option.getAttribute('data-value');
+                    var hidden = box.querySelector('input[type="hidden"]');
+                    if (hidden && value !== null) { hidden.value = value; }
+                    if (box.id === 'adminModeDropdown') { wsModeChanged(value); }
+                });
+            });
+        });
+
+        window.addEventListener('click', function () {
+            Array.prototype.forEach.call(document.querySelectorAll('.dropdown-container.open'), function (box) {
+                box.classList.remove('open');
+            });
+        });
+
+        /* --- a window closes when you click beside it or press escape --- */
+        window.addEventListener('click', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
+                e.target.classList.remove('show');
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' && e.keyCode !== 27) { return; }
+            Array.prototype.forEach.call(document.querySelectorAll('.modal-overlay.show'), function (box) {
+                box.classList.remove('show');
+            });
+        });
+    </script>
+
+{% endblock %}

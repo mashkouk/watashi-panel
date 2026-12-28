@@ -1,0 +1,909 @@
+{# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only) #}
+{% extends 'theme_layout.html' %}
+{% set active_page = 'actions' %}
+
+{% block title %}{{ _('Action in progress') }} - Watashi Manager{% endblock %}
+
+{% block body %}
+<style>
+    .rs-wrap { display: flex; flex-direction: column; gap: 18px; max-width: 1000px; }
+    .rs-hide { display: none !important; }
+    .rs-card { background: var(--bg-card, #151a2a); border: 1px solid var(--border-color, #2d3748); border-radius: 16px; box-shadow: var(--card-shadow, 0 4px 20px rgba(0, 0, 0, 0.25)); }
+
+    .rs-say { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px; }
+    .rs-ic { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+    .rs-say.rs-success .rs-ic { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+    .rs-say.rs-error .rs-ic { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+    .rs-say.rs-warning .rs-ic { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+    .rs-tx { flex: 1; min-width: 0; }
+    .rs-tx h1 { font-size: 17px; font-weight: 700; margin: 0 0 7px; color: var(--text-main, #fff); }
+    .rs-tx .rs-msg { font-size: 13px; color: var(--text-muted, #8b92a5); line-height: 1.8; }
+    .rs-tx .rs-msg h5 { font-size: 13px; font-weight: 700; color: var(--text-main, #fff); margin: 14px 0 8px; }
+    .rs-tx .rs-msg ul { margin: 0; padding-inline-start: 18px; }
+    .rs-tx .rs-msg li { line-height: 2; }
+    .rs-tx .rs-msg a { color: var(--primary-purple, rgb(var(--ws-a-600))); text-decoration: none; word-break: break-all; direction: ltr; unicode-bidi: isolate; display: inline-block; }{# watashi v12.3.44dev: palette colour #}
+    .rs-tx .rs-msg a:hover { text-decoration: underline; }
+    .rs-tx .rs-msg pre { background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color, #2d3748); border-radius: 10px; padding: 14px; overflow: auto; direction: ltr; text-align: left; unicode-bidi: isolate; font-size: 12px; max-height: 320px; }
+
+    .rs-wait { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-color: rgba(245, 158, 11, 0.35); background: linear-gradient(135deg, rgba(245, 158, 11, 0.10) 0%, var(--bg-card, #151a2a) 62%); }
+    .rs-wic { width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(245, 158, 11, 0.14); color: #f59e0b; font-size: 15px; }
+    .rs-wic i { animation: rsSpin 1.7s linear infinite; }
+    .rs-wtx { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+    .rs-wtx b { font-size: 13.5px; font-weight: 700; color: var(--text-main, #fff); }
+    .rs-wtx span { font-size: 12px; color: var(--text-muted, #8b92a5); line-height: 1.75; }
+    .rs-wn { font-size: 12.5px; font-weight: 700; color: #f59e0b; direction: ltr; unicode-bidi: isolate; flex-shrink: 0; }
+    @keyframes rsSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .rs-step { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+    .rs-step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+    .rs-step-t { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--text-main, #fff); min-width: 0; }
+    .rs-step-t i { color: var(--primary-purple, rgb(var(--ws-a-600))); flex-shrink: 0; }{# watashi v12.3.44dev: palette colour #}
+    .rs-step-n { font-size: 12px; color: var(--text-muted, #8b92a5); direction: ltr; unicode-bidi: isolate; }
+    .rs-rail { height: 9px; border-radius: 999px; background: var(--bg-detail, #0f131f); border: 1px solid var(--border-color, #2d3748); overflow: hidden; }
+    .rs-fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, rgb(var(--ws-a-600)) 0%, rgb(var(--ws-g)) 100%); transition: width .5s ease; }
+    html[dir="rtl"] .rs-fill:not(.rs-good, .rs-bad, .rs-run) { background: linear-gradient(270deg, rgb(var(--ws-a-600)) 0%, rgb(var(--ws-g)) 100%); } /* watashi v12.3.44dev: right to left the bar fills from the right, so its colours run the other way */
+    .rs-fill.rs-good { background: linear-gradient(90deg, #10b981 0%, #059669 100%); }
+    .rs-fill.rs-bad { background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%); }
+    .rs-fill.rs-run { width: 100%; background: linear-gradient(90deg, rgb(var(--ws-a-600) / 0.10) 0%, rgb(var(--ws-a-600)) 34%, rgb(var(--ws-g)) 66%, rgb(var(--ws-g) / 0.10) 100%); background-size: 240% 100%; animation: rsRun 1.6s linear infinite; transition: none; }
+    @keyframes rsRun {
+        0% { background-position: 0 0; }
+        100% { background-position: 240% 0; }
+    }
+    .rs-sub { font-size: 12px; color: var(--text-muted, #8b92a5); min-height: 18px; line-height: 1.7; }
+
+    .rs-svc-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-color, #2d3748); flex-wrap: wrap; }
+    .rs-svc-l { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; color: var(--text-main, #fff); }
+    .rs-svc-l i { color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .rs-sum { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rs-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); color: var(--text-muted, #8b92a5); }
+    .rs-chip b { direction: ltr; unicode-bidi: isolate; font-weight: 700; }
+    .rs-chip-ok { border-color: rgba(16, 185, 129, 0.35); color: #10b981; }
+    .rs-chip-warn { border-color: rgba(245, 158, 11, 0.35); color: #f59e0b; }
+    .rs-chip-bad { border-color: rgba(239, 68, 68, 0.35); color: #ef4444; }
+    .rs-svc-b { padding: 4px 10px 10px; overflow-x: auto; }
+    .rs-tb { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .rs-tb th { text-align: start; font-size: 11.5px; font-weight: 700; color: var(--text-muted, #8b92a5); padding: 11px 12px; border-bottom: 1px solid var(--border-color, #2d3748); white-space: nowrap; }
+    .rs-tb td { padding: 9px 12px; border-bottom: 1px solid rgba(45, 55, 72, 0.55); color: var(--text-main, #fff); vertical-align: middle; }
+    .rs-tb tr:last-child td { border-bottom: none; }
+    .rs-tb .rs-nm { font-family: 'JetBrains Mono', 'Courier New', monospace; direction: ltr; unicode-bidi: isolate; text-align: start; word-break: break-all; }
+    .rs-bd { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; direction: ltr; unicode-bidi: isolate; }
+    .rs-bd-ok { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+    .rs-bd-warn { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+    .rs-bd-bad { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+
+    .rs-alarm { border-color: rgba(239, 68, 68, 0.4); background: linear-gradient(135deg, rgba(239, 68, 68, 0.10) 0%, var(--bg-card, #151a2a) 62%); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .rs-alarm-h { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; color: #ef4444; }
+    .rs-alarm-d { font-size: 12px; color: var(--text-muted, #8b92a5); line-height: 1.8; }
+    .rs-names { display: flex; flex-wrap: wrap; gap: 7px; }
+    .rs-hint { background: #0a0e14; border: 1px solid var(--border-color, #2d3748); border-radius: 10px; padding: 12px 14px; margin: 0; direction: ltr; text-align: left; unicode-bidi: isolate; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 11.5px; line-height: 1.95; color: #94a3b8; overflow-x: auto; white-space: pre; }
+
+    /* watashi v12.2.66 */
+    .rs-moved { border-color: rgba(59, 130, 246, 0.42); background: linear-gradient(135deg, rgba(59, 130, 246, 0.10) 0%, var(--bg-card, #151a2a) 62%); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .rs-moved-h { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 700; color: #3b82f6; }
+    .rs-moved-d { font-size: 12px; color: var(--text-muted, #8b92a5); line-height: 1.8; }
+    .rs-moved-l { display: flex; flex-direction: column; gap: 8px; }
+    .rs-moved-a { display: flex; align-items: center; gap: 9px; padding: 10px 13px; border-radius: 10px; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); color: var(--text-muted, #8b92a5); font-size: 12.5px; text-decoration: none; direction: ltr; unicode-bidi: isolate; word-break: break-all; }
+    .rs-moved-a:hover { border-color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .rs-moved-a.rs-live { border-color: rgba(16, 185, 129, 0.45); color: #10b981; }
+    .rs-moved-a i { flex-shrink: 0; }
+
+    .rs-log { overflow: hidden; }
+    .rs-log-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-color, #2d3748); flex-wrap: wrap; }
+    .rs-log-l { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--text-main, #fff); }
+    .rs-beat { width: 10px; height: 10px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); animation: rsPulse 2s infinite; }
+    .rs-beat.rs-off { background: var(--text-muted, #8b92a5); box-shadow: none; animation: none; }
+    @keyframes rsPulse {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+        70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .rs-log-c { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .rs-mini { padding: 6px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid var(--border-color, #2d3748); background: var(--bg-detail, #0f131f); color: var(--text-muted, #8b92a5); display: inline-flex; align-items: center; gap: 6px; transition: border-color .2s ease, color .2s ease, background .2s ease; }
+    .rs-mini:hover { border-color: var(--primary-purple, rgb(var(--ws-a-600))); color: var(--text-main, #fff); }{# watashi v12.3.44dev: palette colour #}
+    .rs-mini.rs-on { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #10b981; }
+    .rs-body { background: #0a0e14; padding: 18px 20px; height: 380px; overflow-y: auto; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; line-height: 1.85; direction: ltr; text-align: left; unicode-bidi: isolate; }
+    .rs-line { display: flex; gap: 10px; padding: 1px 6px; border-radius: 3px; }
+    .rs-line:hover { background: rgba(255, 255, 255, 0.04); }
+    .rs-lv { min-width: 46px; flex-shrink: 0; font-weight: 700; font-size: 11px; }
+    .rs-lv-info { color: #3b82f6; }
+    .rs-lv-warn { color: #f59e0b; }
+    .rs-lv-error { color: #ef4444; }
+    .rs-lv-ok { color: #10b981; }
+    .rs-lt { color: #94a3b8; word-break: break-word; white-space: pre-wrap; flex: 1; }
+    .rs-empty { padding: 26px; text-align: center; font-size: 12.5px; color: var(--text-muted, #8b92a5); }
+    .rs-log-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 20px; border-top: 1px solid var(--border-color, #2d3748); font-size: 11.5px; color: var(--text-muted, #8b92a5); flex-wrap: wrap; }
+    .rs-log-f b { color: var(--text-main, #fff); font-weight: 700; direction: ltr; unicode-bidi: isolate; }
+    .rs-log-f span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .rs-feet { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+    .rs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; transition: transform .25s ease, box-shadow .25s ease, background .25s ease, border-color .25s ease, color .25s ease, opacity .25s ease; }
+    .rs-btn-line { background: transparent; border-color: var(--primary-purple, rgb(var(--ws-a-600))); color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .rs-btn-line:hover { background: rgb(var(--ws-a-600) / 0.12); transform: translateY(-2px); }
+    .rs-btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+    .rs-btn-green:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.42); }
+    .rs-btn-ghost { background: transparent; border-color: var(--border-color, #2d3748); color: var(--text-muted, #8b92a5); }
+    .rs-btn-ghost:hover { border-color: var(--primary-purple, rgb(var(--ws-a-600))); color: var(--primary-purple, rgb(var(--ws-a-600))); }{# watashi v12.3.44dev: palette colour #}
+    .rs-lock { opacity: .45; cursor: not-allowed; }
+
+    @media (max-width: 780px) {
+        .rs-log-h { flex-direction: column; align-items: flex-start; }
+        .rs-body { height: 300px; }
+        .rs-wait { align-items: flex-start; }
+        .rs-svc-h { flex-direction: column; align-items: flex-start; }
+        .rs-tb th { padding: 9px 8px; }
+        .rs-tb td { padding: 8px 8px; }
+        .rs-feet .rs-btn { flex: 1; }
+    }
+    #rs-head, #rs-title, #rs-sub, #rs-wt, #rs-wd, .rs-msg, .rs-nm { unicode-bidi: isolate; }
+    .rs-tb { direction: ltr; }
+    .rs-tb th, .rs-tb td { direction: ltr; text-align: left !important; }
+    .rs-tb th span { unicode-bidi: isolate; }
+    .rs-tx .rs-msg p { margin: 0 0 10px; }
+    .rs-tx .rs-msg p:last-child { margin-bottom: 0; }
+    .rs-tx .rs-msg ul li b { color: var(--text-main, #fff); font-weight: 700; unicode-bidi: isolate; }
+</style>
+
+<div class="rs-wrap">
+
+    <div class="rs-card rs-say rs-{{ out_type|default('info') }}" id="rs-say">
+        <div class="rs-ic"><i class="fa-solid {{ 'fa-circle-check' if out_type == 'success' else ('fa-circle-exclamation' if out_type == 'error' else ('fa-triangle-exclamation' if out_type == 'warning' else 'fa-hourglass-half')) }}" id="rs-say-i"></i></div>
+        <div class="rs-tx">
+            <h1 id="rs-head" dir="auto">{{ rs_head or _('The panel is working on it') }}</h1>
+            <div class="rs-msg">{{ out_msg|default('')|safe }}</div>
+        </div>
+    </div>
+
+    <div class="rs-card rs-wait rs-hide" id="rs-wait">
+        <div class="rs-wic"><i class="fa-solid fa-arrows-rotate"></i></div>
+        <div class="rs-wtx">
+            <b id="rs-wt" dir="auto">{{ _('The panel is restarting itself') }}</b>
+            <span id="rs-wd" dir="auto">{{ _('This job restarts the panel too, so this page loses touch with it for a few seconds. Stay here, it picks up on its own.') }}</span>
+        </div>
+        <span class="rs-wn" id="rs-wn"></span>
+    </div>
+
+    <div class="rs-card rs-moved rs-hide" id="rs-moved">
+        <div class="rs-moved-h"><i class="fa-solid fa-right-left"></i> <span>{{ _('The panel moved to its new address') }}</span></div>
+        <div class="rs-moved-d">{{ _('The setup replaced the address you are using. The work on the server keeps going. Open the panel on its new address:') }}</div>
+        <div class="rs-moved-l" id="rs-moved-l"></div>
+    </div>
+
+    {% if log_file_url %}
+    <div class="rs-card rs-step">
+        <div class="rs-step-h">
+            <div class="rs-step-t"><i class="fa-solid fa-gauge-high"></i> <span id="rs-title" dir="auto">{{ _('Please wait, this can take a few minutes') }}</span></div>
+            <span class="rs-step-n" id="rs-pct">0%</span>
+        </div>
+        <div class="rs-rail"><div class="rs-fill" id="rs-fill"></div></div>
+        <div class="rs-sub" id="rs-sub" dir="auto"></div>
+    </div>
+
+    <div class="rs-card rs-svc rs-hide" id="rs-svc">
+        <div class="rs-svc-h">
+            <div class="rs-svc-l"><i class="fa-solid fa-server"></i> <span>{{ _('Services') }}</span></div>
+            <div class="rs-sum" id="rs-sum"></div>
+        </div>
+        <div class="rs-svc-b">
+            <table class="rs-tb" dir="ltr">
+                <thead>
+                    <tr>
+                        <th><span>{{ _('Service') }}</span></th>
+                        <th id="rs-th-old"><span>{{ _('Status before') }}</span></th>
+                        <th id="rs-th-now"><span>{{ _('Status now') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody id="rs-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="rs-card rs-alarm rs-hide" id="rs-alarm">
+        <div class="rs-alarm-h"><i class="fa-solid fa-triangle-exclamation"></i> <span>{{ _('These services did not come up') }}</span></div>
+        <div class="rs-names" id="rs-names"></div>
+        <div class="rs-alarm-d">{{ _('Run these commands over SSH on the server to see why, then start them again:') }}</div>
+        <pre class="rs-hint" id="rs-hint"></pre>
+        <div>
+            <button type="button" class="rs-mini" onclick="rsCopyHint()">
+                <i class="fa-regular fa-copy"></i> <span>{{ _('Copy the commands') }}</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="rs-card rs-log">
+        <div class="rs-log-h">
+            <div class="rs-log-l"><span class="rs-beat" id="rs-beat"></span> <span>{{ _('Live log') }}</span></div>
+            <div class="rs-log-c">
+                <button type="button" class="rs-mini rs-on" id="rs-follow" onclick="rsFollow(this)">
+                    <i class="fa-solid fa-arrow-down"></i> <span>{{ _('Follow') }}</span>
+                </button>
+                <button type="button" class="rs-mini" onclick="rsAgain()">
+                    <i class="fa-solid fa-rotate-right"></i> <span>{{ _('Read again') }}</span>
+                </button>
+                <button type="button" class="rs-mini" onclick="rsCopy()">
+                    <i class="fa-regular fa-copy"></i> <span>{{ _('Copy') }}</span>
+                </button>
+            </div>
+        </div>
+        <div class="rs-body rs-hide" id="rs-body"></div>
+        <div class="rs-empty" id="rs-empty">{{ _('Reading the log...') }}</div>
+        <div class="rs-log-f">
+            <span>{{ _('Lines shown:') }} <b id="rs-count">0</b></span>
+            <span id="rs-when"></span>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="rs-feet">
+        <a class="rs-btn rs-btn-line" id="rs-back" href="/{{ g.get('new_proxy_path', g.proxy_path) }}/admin/actions/" onclick="return rsLeave(event)">
+            <i class="fa-solid fa-arrow-left rs-flip"></i> <span>{{ _('Back to Actions') }}</span>
+        </a>
+        <a class="rs-btn rs-btn-ghost" id="rs-dash" href="/{{ g.get('new_proxy_path', g.proxy_path) }}/admin/" onclick="return rsLeave(event)">
+            <i class="fa-solid fa-gauge"></i> <span>{{ _('Go to the dashboard') }}</span>
+        </a>
+    </div>
+
+</div>
+<script>
+    (function () {
+        var ADDR = {{ (log_file_url or '')|tojson }};
+        var FILE = {{ (log_file or '')|tojson }};
+        var KEY = {{ (g.account.uuid|string)|tojson }};
+        var MODE = {{ (rs_mode or 'plain')|tojson }};
+        var PING = {{ (rs_ping or '')|tojson }};
+        var REFRESH = {{ (rs_refresh or '')|tojson }};
+        var SFILE = {{ (rs_sfile or 'status.log')|tojson }};
+        var MOVED = {{ (rs_moved or [])|tojson }};  // watashi v12.2.66
+        var TXT = {
+            done: {{ _('The job is finished.')|tojson }},
+            empty: {{ _('The log is still empty.')|tojson }},
+            copied: {{ _('The log was copied.')|tojson }},
+            copyFail: {{ _('The log could not be copied.')|tojson }},
+            nothing: {{ _('There is nothing to copy yet.')|tojson }},
+            hintCopied: {{ _('The commands were copied.')|tojson }},
+            waitTitle: {{ _('The panel is restarting itself')|tojson }},
+            waitBody: {{ _('This job restarts the panel too, so this page loses touch with it for a few seconds. Stay here, it picks up on its own.')|tojson }},
+            gone: {{ _('The panel is not answering yet')|tojson }},
+            goneBody: {{ _('The services are coming back one by one. The button below opens again the moment the panel answers.')|tojson }},
+            // watashi v12.3.38dev: the install and the update keep going while the panel is away
+            goneJob: {{ _('The job keeps running on the server. This page picks up again by itself the moment the panel answers, there is no need to refresh it.')|tojson }},
+            failed: {{ _('The job ended with an error (code {code}).')|tojson }},
+            backUp: {{ _('The panel is back.')|tojson }},
+            holdOn: {{ _('The panel is not ready yet. This page opens the button as soon as it answers.')|tojson }},
+            restarting: {{ _('Restarting the services one by one...')|tojson }},
+            statusing: {{ _('Reading the state of every service...')|tojson }},
+            working: {{ _('Working...')|tojson }},
+            movedTitle: {{ _('The panel moved to its new address')|tojson }},
+            movedLive: {{ _('The new address is answering.')|tojson }},
+            stateOne: {{ _('Status')|tojson }},
+            asking: {{ _('Reading the fresh state of every service...')|tojson }},
+            allUp: {{ _('Every service is up again.')|tojson }},
+            someDown: {{ _('Some services did not come up.')|tojson }},
+            stillComing: {{ _('Some services are still coming up. Give them a few more seconds.')|tojson }},
+            up: {{ _('Up')|tojson }},
+            coming: {{ _('Coming up')|tojson }},
+            down: {{ _('Down')|tojson }},
+            levels: {
+                info: {{ _('info')|tojson }},
+                warn: {{ _('warn')|tojson }},
+                error: {{ _('error')|tojson }},
+                ok: {{ _('ok')|tojson }}
+            }
+        };
+
+        var follow = true;
+        var busy = false;
+        var over = false;
+        var gone = false;
+        var misses = 0;
+        var alive = 0;
+        var ticks = 0;
+        var pinging = false;
+        var born = Date.now();
+        var goneAt = 0;
+        var dead = [];
+        var mids = [];
+        var asked = false;
+        var sgo = false;
+        var movedOn = false;
+        var probing = false;
+        var sbusy = false;
+        var stries = 0;
+        var THNOW = '';
+        // watashi v12.3.38dev: no request may wait longer than this. A reply that
+        // never came (the connection went through a tunnel the job had just
+        // restarted) used to keep busy set for good, and the page stopped reading.
+        var SLOW = 20000;
+        var calm = Date.now();
+        var lastStory = null;
+
+        var el = function (id) {
+            return document.getElementById(id);
+        };
+
+        var esc = function (raw) {
+            return String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        };
+
+        var say = function (msg, kind) {
+            if (window.wsToast) window.wsToast(msg, kind || 'info', 4500);
+        };
+
+        var beat = function (on) {
+            var dot = el('rs-beat');
+            if (!dot) return;
+            if (on) dot.classList.remove('rs-off');
+            else dot.classList.add('rs-off');
+        };
+
+        var bar = function (pct, tone) {
+            var fill = el('rs-fill');
+            var tag = el('rs-pct');
+            if (!fill) return;
+            fill.classList.remove('rs-good');
+            fill.classList.remove('rs-bad');
+            if (pct < 0) {
+                fill.classList.add('rs-run');
+                fill.style.width = '';
+                if (tag) tag.classList.add('rs-hide');
+                return;
+            }
+            fill.classList.remove('rs-run');
+            fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+            if (tag) {
+                tag.classList.remove('rs-hide');
+                tag.textContent = Math.round(pct) + '%';
+            }
+            if (tone) fill.classList.add(tone);
+        };
+
+        var head = function (text) {
+            var box = el('rs-title');
+            if (box && text) box.textContent = text;
+        };
+
+        var note = function (text) {
+            var box = el('rs-sub');
+            if (box) box.textContent = text || '';
+        };
+
+        var lockBack = function (on) {
+            var back = el('rs-back');
+            if (!back) return;
+            if (on) {
+                back.classList.add('rs-lock');
+                back.setAttribute('aria-disabled', 'true');
+            } else {
+                back.classList.remove('rs-lock');
+                back.removeAttribute('aria-disabled');
+            }
+        };
+
+        var waitCard = function (on, title, body) {
+            var card = el('rs-wait');
+            if (!card) return;
+            if (!on) {
+                card.classList.add('rs-hide');
+                return;
+            }
+            card.classList.remove('rs-hide');
+            if (title && el('rs-wt')) el('rs-wt').textContent = title;
+            if (body && el('rs-wd')) el('rs-wd').textContent = body;
+        };
+
+        var levelOf = function (line) {
+            var low = line.toLowerCase();
+            if (low.indexOf('error') >= 0 || low.indexOf('failed') >= 0 || low.indexOf('fatal') >= 0 || low.indexOf('inactive') >= 0) return 'error';
+            if (low.indexOf('warn') >= 0 || low.indexOf('activating') >= 0 || low.indexOf('deactivating') >= 0) return 'warn';
+            if (low.indexOf('success') >= 0 || low.indexOf('finished') >= 0 || low.indexOf('done') >= 0 || / active/.test(low)) return 'ok';
+            return 'info';
+        };
+
+        var toneOf = function (state) {
+            if (state === 'active') return 'ok';
+            if (state === 'activating' || state === 'reloading' || state === 'deactivating') return 'warn';
+            return 'bad';
+        };
+
+        var readRows = function (story) {
+            var lines = story.split('\n');
+            var out = [];
+            var seen = {};
+            var i, line, hit, name, older, now;
+            for (i = 0; i < lines.length; i++) {
+                line = lines[i].replace(/\s+$/, '');
+                older = '';
+                hit = line.match(/^\s*([A-Za-z0-9@:._-]+)\s+([A-Za-z-]+)\s+--->\s+([A-Za-z-]+)\s*$/);
+                if (hit) {
+                    name = hit[1];
+                    older = hit[2];
+                    now = hit[3];
+                } else {
+                    hit = line.match(/^\s{2,}([A-Za-z0-9@:._-]+)\s{2,}(active|inactive|activating|deactivating|reloading|failed|unknown|not-found|dead)\s*$/);
+                    if (!hit) continue;
+                    name = hit[1];
+                    now = hit[2];
+                }
+                if (name === 'Name' || name === 'Service' || name === 'Status') continue;
+                if (seen[name] !== undefined) {
+                    out[seen[name]] = { name: name, old: out[seen[name]].old || older, now: now };
+                    continue;
+                }
+                seen[name] = out.length;
+                out.push({ name: name, old: older, now: now });
+            }
+            return out;
+        };
+
+        var drawRows = function (list) {
+            var card = el('rs-svc');
+            var body = el('rs-tbody');
+            if (!card || !body) return;
+            if (!list.length) {
+                card.classList.add('rs-hide');
+                return;
+            }
+            card.classList.remove('rs-hide');
+            var html = '';
+            var good = 0;
+            var i, it, lv;
+            var hasOld = false;
+            for (i = 0; i < list.length; i++) {
+                if (list[i].old) {
+                    hasOld = true;
+                    break;
+                }
+            }
+            var thOld = el('rs-th-old');
+            var thNow = el('rs-th-now');
+            if (thOld) {
+                if (hasOld) thOld.classList.remove('rs-hide');
+                else thOld.classList.add('rs-hide');
+            }
+            if (thNow) {
+                if (!THNOW) THNOW = thNow.textContent;
+                thNow.textContent = hasOld ? THNOW : TXT.stateOne;
+            }
+            dead = [];
+            mids = [];
+            for (i = 0; i < list.length; i++) {
+                it = list[i];
+                lv = toneOf(it.now);
+                if (lv === 'ok') good++;
+                else if (lv === 'warn') mids.push(it.name);
+                else dead.push(it.name);
+                html += '<tr><td class="rs-nm">' + esc(it.name) + '</td>';
+                if (hasOld) {
+                    html += '<td>' + (it.old ? '<span class="rs-bd rs-bd-' + toneOf(it.old) + '">' + esc(it.old) + '</span>' : '<span class="rs-step-n">&mdash;</span>') + '</td>';
+                }
+                html += '<td><span class="rs-bd rs-bd-' + lv + '">' + esc(it.now) + '</span></td></tr>';
+            }
+            body.innerHTML = html;
+            var sum = el('rs-sum');
+            if (!sum) return;
+            var chips = '<span class="rs-chip rs-chip-ok"><i class="fa-solid fa-circle-check"></i> ' + esc(TXT.up) + ' <b>' + good + '</b></span>';
+            if (mids.length) chips += '<span class="rs-chip rs-chip-warn"><i class="fa-solid fa-clock-rotate-left"></i> ' + esc(TXT.coming) + ' <b>' + mids.length + '</b></span>';
+            if (dead.length) chips += '<span class="rs-chip rs-chip-bad"><i class="fa-solid fa-circle-xmark"></i> ' + esc(TXT.down) + ' <b>' + dead.length + '</b></span>';
+            sum.innerHTML = chips;
+        };
+
+        var alarm = function () {
+            var card = el('rs-alarm');
+            if (!card) return;
+            if (!dead.length) {
+                card.classList.add('rs-hide');
+                return;
+            }
+            card.classList.remove('rs-hide');
+            var names = '';
+            var i;
+            for (i = 0; i < dead.length; i++) names += '<span class="rs-bd rs-bd-bad">' + esc(dead[i]) + '</span>';
+            if (el('rs-names')) el('rs-names').innerHTML = names;
+            var lines = [];
+            for (i = 0; i < dead.length && i < 4; i++) {
+                lines.push('systemctl status ' + dead[i] + ' -n 40 --no-pager');
+                lines.push('journalctl -u ' + dead[i] + ' -n 100 --no-pager');
+            }
+            lines.push('systemctl restart ' + dead.slice(0, 6).join(' '));
+            if (el('rs-hint')) el('rs-hint').textContent = lines.join('\n');
+        };
+
+        var finish = function (bad, code) {
+            if (over) return;
+            over = true;
+            // watashi v12.3.38dev: a job that failed says so, with its own exit code
+            var badText = typeof code === 'number' ? TXT.failed.replace('{code}', String(code)) : TXT.someDown;
+            bar(100, bad ? 'rs-bad' : 'rs-good');
+            beat(false);
+            waitCard(false);
+            lockBack(false);
+            var card = el('rs-say');
+            if (card) {
+                card.classList.remove('rs-info');
+                card.classList.add(bad ? 'rs-warning' : 'rs-success');
+            }
+            if (el('rs-say-i')) el('rs-say-i').className = bad ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check';
+            head(bad ? badText : (MODE === 'restart' ? TXT.allUp : TXT.done));
+            note(bad ? '' : (mids.length ? TXT.stillComing : ''));
+            alarm();
+            showMoved();  // watashi v12.2.66: hand over the new address on the way out too
+            say(bad ? badText : (MODE === 'restart' ? TXT.allUp : TXT.done), bad ? 'warning' : 'success');
+        };
+
+        var mark = function (story) {
+            var hits = story.match(/####\d+####[^#]*####[^#]*####/g);
+            if (!hits || !hits.length) return null;
+            var bits = hits[hits.length - 1].split('####');
+            return { pct: parseInt(bits[1], 10) || 0, title: bits[2] || '', sub: bits[3] || '' };
+        };
+
+        // watashi v12.3.38dev: commander.py adds this line once the job has really
+        // ended, whatever the job printed on its way. The last one counts.
+        var ended = function (story) {
+            var hits = story.match(/watashi-job: [a-z-]+ (done|failed) \(code \d+\)/g);
+            if (!hits || !hits.length) return null;
+            var code = /\(code (\d+)\)/.exec(hits[hits.length - 1]);
+            return { code: code ? parseInt(code[1], 10) : 0 };
+        };
+
+        // watashi v12.3.38dev: fetch with a deadline; the body has to arrive in time too
+        var call = function (url, opts) {
+            var ctl = null;
+            var timer = 0;
+            opts = opts || {};
+            try {
+                ctl = new AbortController();
+                opts.signal = ctl.signal;
+            } catch (err) {
+                ctl = null;
+            }
+            var cut = new Promise(function (yes, no) {
+                timer = window.setTimeout(function () {
+                    if (ctl) ctl.abort();
+                    no(new Error('slow'));
+                }, SLOW);
+            });
+            var job = fetch(url, opts).then(function (res) {
+                return res.text().then(function (body) {
+                    return { ok: res.ok, body: body };
+                });
+            });
+            return Promise.race([job, cut]).then(function (got) {
+                window.clearTimeout(timer);
+                return got;
+            }, function (err) {
+                window.clearTimeout(timer);
+                throw err;
+            });
+        };
+
+        var probeMoved = function () {
+            if (probing || !MOVED.length) return;
+            probing = true;
+            var knock = function (n) {
+                var a = el('rs-mv-' + n);
+                if (!a || a.classList.contains('rs-live')) return;
+                fetch(MOVED[n].link, { mode: 'no-cors', cache: 'no-store' }).then(function () {
+                    var row = el('rs-mv-' + n);
+                    if (!row || row.classList.contains('rs-live')) return;
+                    row.classList.add('rs-live');
+                    row.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>' + esc(MOVED[n].link) + '</span>';
+                    say(TXT.movedLive, 'success');
+                }).catch(function () { });
+            };
+            var all = function () {
+                var k;
+                for (k = 0; k < MOVED.length; k++) knock(k);
+            };
+            all();
+            window.setInterval(all, 5000);
+        };
+
+        // watashi v12.2.66: the install pulls the rug out from under this very
+        // page when the domain changed. Rather than freeze at the last percent
+        // it managed to read, say plainly where the panel went.
+        var showMoved = function () {
+            if (movedOn || !MOVED.length) return;
+            movedOn = true;
+            var card = el('rs-moved');
+            var box = el('rs-moved-l');
+            if (!card || !box) return;
+            var html = '';
+            var i;
+            for (i = 0; i < MOVED.length; i++) {
+                html += '<a class="rs-moved-a" id="rs-mv-' + i + '" href="' + esc(MOVED[i].link) + '" target="_blank" rel="noopener">'
+                    + '<i class="fa-solid fa-hourglass-half"></i><span>' + esc(MOVED[i].link) + '</span></a>';
+            }
+            box.innerHTML = html;
+            card.classList.remove('rs-hide');
+            if (!over) {
+                bar(-1, '');
+                head(TXT.movedTitle);
+                note('');
+            }
+            probeMoved();
+        };
+
+        var lost = function () {
+            misses++;
+            beat(false);
+            if (over) return;
+            if (MODE === 'install' && MOVED.length && misses >= 6) showMoved();
+            if (misses < 2 || gone) return;
+            gone = true;
+            goneAt = Date.now();
+            waitCard(true, TXT.gone, MODE === 'install' ? TXT.goneJob : TXT.goneBody);  // watashi v12.3.38dev
+            lockBack(true);
+        };
+
+        var heard = function () {
+            misses = 0;
+            alive++;
+            beat(true);
+            if (!gone) return;
+            gone = false;
+            waitCard(false);
+            lockBack(false);
+            say(TXT.backUp, 'success');
+            askStatus();
+        };
+
+        var CSSY = /^\s*[@.#a-zA-Z][^{}]*\{[^{}]*\}\s*$/;
+
+        var plain = function (raw) {
+            var doc = new DOMParser().parseFromString(raw || '', 'text/html');
+            if (!doc) return raw || '';
+            var junk = doc.querySelectorAll('style, script, link, meta, title');
+            var i;
+            for (i = 0; i < junk.length; i++) {
+                if (junk[i].parentNode) junk[i].parentNode.removeChild(junk[i]);
+            }
+            return (doc.body ? doc.body.textContent : raw) || '';
+        };
+
+        var draw = function (raw) {
+            var story = plain(raw);
+            if (story !== lastStory) {
+                lastStory = story;
+                calm = Date.now();
+            }
+            var lines = story.split('\n').slice(-500);
+            var html = '';
+            var shown = 0;
+            var i, line, lv;
+            for (i = 0; i < lines.length; i++) {
+                line = lines[i].replace(/\s+$/, '');
+                if (!line) continue;
+                if (line.indexOf('####') === 0) continue;
+                if (CSSY.test(line)) continue;
+                lv = levelOf(line);
+                html += '<div class="rs-line"><span class="rs-lv rs-lv-' + lv + '">' + esc(TXT.levels[lv]) + '</span><span class="rs-lt">' + esc(line) + '</span></div>';
+                shown++;
+            }
+            var body = el('rs-body');
+            var empty = el('rs-empty');
+            if (body) {
+                body.innerHTML = html;
+                if (shown) body.classList.remove('rs-hide');
+                else body.classList.add('rs-hide');
+                if (follow && shown) body.scrollTop = body.scrollHeight;
+            }
+            if (empty) {
+                if (shown) empty.classList.add('rs-hide');
+                else empty.classList.remove('rs-hide');
+            }
+            if (el('rs-count')) el('rs-count').textContent = shown;
+            if (el('rs-when')) el('rs-when').textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+            var m = mark(story);
+            if (m && !over && MODE === 'install') {
+                bar(m.pct, '');
+                head(m.title);
+                note(m.sub);
+            }
+            drawRows(readRows(story));
+            if (over) return;
+            // watashi v12.3.38dev: the line commander.py writes at the very end is
+            // the only reliable ending. The update prints "Finished!" several
+            // times on its way, and the install still restarts the panel after
+            // its own, so neither of them is over at that line.
+            var end = ended(story);
+            if (end) {
+                if (end.code !== 0) finish(true, end.code);
+                else finish(dead.length > 0);
+                return;
+            }
+            if (MODE === 'install') {
+                // an install started by an older commander.py never writes that
+                // line and is cut off right after "Finished!": it is over once
+                // the log has stood still for a while with the panel answering
+                if (FILE === '0-install.log' && story.indexOf('----Finished!---') >= 0 && Date.now() - calm > 90000) finish(dead.length > 0);
+                return;
+            }
+            if (MODE !== 'restart' && MODE !== 'status') return;
+            var tail = story.replace(/\s+$/, '');
+            if (readRows(story).length && /-{20,}$/.test(tail)) finish(dead.length > 0);
+        };
+
+        var read = function () {
+            if (!ADDR || busy) return;
+            busy = true;
+            var form = new FormData();
+            form.append('file', FILE);
+            call(ADDR + '?r=' + Math.random(), { method: 'POST', body: form, headers: { 'Watashi-API-Key': KEY }, credentials: 'same-origin' }).then(function (got) {
+                if (!got.ok) throw new Error('down');
+                busy = false;
+                heard();
+                draw(got.body);
+            }).catch(function () {
+                busy = false;
+                lost();
+            });
+        };
+
+        var ping = function () {
+            if (!PING || pinging) return;
+            pinging = true;
+            call(PING + '?r=' + Math.random(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (got) {
+                pinging = false;
+                if (got.ok) heard();
+                else lost();
+            }).catch(function () {
+                pinging = false;
+                lost();
+            });
+        };
+
+        var sread = function () {
+            if (!ADDR || sbusy || over) return;
+            sbusy = true;
+            stries++;
+            var form = new FormData();
+            form.append('file', SFILE);
+            call(ADDR + '?r=' + Math.random(), { method: 'POST', body: form, headers: { 'Watashi-API-Key': KEY }, credentials: 'same-origin' }).then(function (got) {
+                if (!got.ok) throw new Error('down');
+                sbusy = false;
+                var rows = readRows(plain(got.body));
+                if (!rows.length) return;
+                drawRows(rows);
+                finish(dead.length > 0);
+            }).catch(function () {
+                sbusy = false;
+            });
+        };
+
+        var askStatus = function () {
+            if (asked || over || MODE !== 'restart') return;
+            asked = true;
+            note(TXT.asking);
+            if (!REFRESH) {
+                sgo = true;
+                return;
+            }
+            call(REFRESH + '?r=' + Math.random(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function () {
+                sgo = true;
+            }).catch(function () {
+                sgo = true;
+            });
+        };
+
+        var paint = function () {
+            var age = Date.now() - born;
+            if (!over && MODE === 'restart') {
+                var shut = gone || age < 12000;
+                lockBack(shut);
+                if (!gone) waitCard(shut, TXT.waitTitle, TXT.waitBody);
+            }
+            if (gone && el('rs-wn')) el('rs-wn').textContent = Math.round((Date.now() - goneAt) / 1000) + 's';
+            if (!gone && el('rs-wn')) el('rs-wn').textContent = '';
+        };
+
+        var grab = function (text, okMsg) {
+            if (!text) {
+                say(TXT.nothing, 'warning');
+                return;
+            }
+            var win = function () {
+                say(okMsg, 'success');
+            };
+            var lose = function () {
+                say(TXT.copyFail, 'error');
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(win).catch(lose);
+                return;
+            }
+            var pad = document.createElement('textarea');
+            pad.value = text;
+            pad.style.position = 'fixed';
+            pad.style.opacity = '0';
+            document.body.appendChild(pad);
+            pad.select();
+            try {
+                document.execCommand('copy');
+                win();
+            } catch (err) {
+                lose();
+            }
+            document.body.removeChild(pad);
+        };
+
+        window.rsFollow = function (btn) {
+            follow = !follow;
+            if (follow) {
+                btn.classList.add('rs-on');
+                var body = el('rs-body');
+                if (body) body.scrollTop = body.scrollHeight;
+            } else {
+                btn.classList.remove('rs-on');
+            }
+        };
+
+        window.rsCopy = function () {
+            var body = el('rs-body');
+            grab(body ? body.innerText.trim() : '', TXT.copied);
+        };
+
+        window.rsCopyHint = function () {
+            var box = el('rs-hint');
+            grab(box ? box.textContent.trim() : '', TXT.hintCopied);
+        };
+
+        window.rsAgain = function () {
+            read();
+            ping();
+        };
+
+        window.rsLeave = function (ev) {
+            var back = el('rs-back');
+            if (!back || !back.classList.contains('rs-lock')) return true;
+            if (ev && ev.preventDefault) ev.preventDefault();
+            say(TXT.holdOn, 'warning');
+            return false;
+        };
+
+        var flip = function () {
+            var rtl = false;
+            try {
+                rtl = window.getComputedStyle(document.body).direction === 'rtl';
+            } catch (err) {
+                rtl = false;
+            }
+            if (!rtl) return;
+            var arrows = document.querySelectorAll('.rs-flip');
+            var i;
+            for (i = 0; i < arrows.length; i++) arrows[i].style.transform = 'scaleX(-1)';
+        };
+
+        flip();
+
+        if (!ADDR) return;
+
+        if (MODE === 'restart') {
+            bar(-1, '');
+            head(TXT.restarting);
+            waitCard(true, TXT.waitTitle, TXT.waitBody);
+            lockBack(true);
+        } else if (MODE === 'status') {
+            bar(-1, '');
+            head(TXT.statusing);
+        } else {
+            bar(0, '');
+            head(TXT.working);
+        }
+
+        read();
+        ping();
+        window.setInterval(function () {
+            ticks++;
+            paint();
+            if (document.hidden) return;
+            if (ticks % 2 === 0) read();
+            if (PING && ticks % 2 === 1 && (gone || MODE === 'restart' || MODE === 'status')) ping();
+            if (MODE === 'restart' && !over && !asked && ticks > 45) askStatus();
+            if (sgo && !over && stries < 40 && ticks % 3 === 0) sread();
+        }, 1000);
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only) #}
+{
+	{% if 0 and hconfigs['vless_enable'] and hconfigs['xtls_enable'] %}
+		"inbounds": [
+			{
+				"tag":"xtls",
+				// "port": 400, // This is TLS entrypoint. This entrypoint does the SSL Termination then routes the request based on the Path or ALPN type.
+				"listen": "@@xtlsin",
+				"protocol": "vless",
+				"settings": {
+				"decryption": "none",
+				"clients": [
+						{% for u in users %}
+							{"id": "{{ u['uuid'] }}", "email": "{{ u['uuid'] }}@watashi.cyou","flow": "xtls-rprx-vision"},
+						{% endfor %}
+				],
+				"fallbacks": [
+					{
+						"alpn": "h3",
+						"dest": "@dispatcher_h2","xver": 2
+					},
+					{
+						"alpn": "h4",
+						"dest": "@dispatcher_h2","xver": 2
+					},
+					{
+						"alpn": "h2",
+						"dest": "@dispatcher_h2","xver": 2
+						//"dest":"/opt/watashi-manager/nginx/run/h2.sock","xver": 2
+						//"dest":"/var/run/watashi-caddy.sock","xver": 0
+						//"dest":"1000", "xver": 0
+					},
+					{
+					"dest": "@dispatcher",
+					"xver": 2
+					}
+				]
+				},
+				"streamSettings": {
+				"network": "tcp",
+				"tcpSettings": {
+					"acceptProxyProtocol": true 
+				},
+				"security": "tls", 
+				"tlsSettings": {
+					"certificates": [
+					{%for d in domains if d['need_valid_ssl']%}
+						{"ocspStapling": 3600, 
+					{% if exec("[ -f /opt/watashi-manager/ssl/"+d.domain[0:64]+".crt ]&& echo -n 'true' || echo -n 'false'")=='true' %}
+					"certificateFile": "/opt/watashi-manager/ssl/{{d.domain[0:64]}}.crt", 
+					"keyFile": "/opt/watashi-manager/ssl/{{d.domain[0:64]}}.crt.key",
+					{%else %}
+					{%set cert=exec("ls /opt/watashi-manager/ssl/*.crt | tail -1").strip()%}
+					"certificateFile": "{{cert}}",
+					"keyFile": "{{cert}}.key",
+					{%endif%}
+						},
+					{%endfor%}
+						
+					],
+					"minVersion": "1.2", 
+					"cipherSuites": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", 
+					"alpn": [
+					"h2", 
+					"http/1.1",
+					"h3",
+					"h4"
+					]
+				}
+				},
+				"sniffing": {
+				"enabled": true,
+				"destOverride": ["http","tls","quic"]
+				}
+			}
+		]
+	{% endif %}
+}

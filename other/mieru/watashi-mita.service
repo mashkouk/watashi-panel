@@ -1,0 +1,45 @@
+# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
+[Unit]
+# watashi v12.2.103: mieru gets a service of its own.
+#
+# sing-box has no mieru inbound - 1.14.0 answers "unknown inbound type: mieru"
+# - so the protocol can only be served by its own daemon, mita. mita is not a
+# one shot program: "mita run" brings up a daemon that owns nothing but an RPC
+# socket, and the proxy listeners are opened afterwards, when a configuration
+# is handed to that daemon over the socket. That is why run.sh talks to this
+# unit instead of passing a config file on the command line.
+Description=Watashi mieru server (mita)
+After=network-online.target
+Wants=network-online.target
+# watashi v12.2.113: this was StartLimitBurst=3 / StartLimitIntervalSec=300.
+# mita is restarted by core_manager.sh on every core install and again by
+# other/mieru/run.sh on every apply_configs, so three tries inside five
+# minutes are used up by ordinary panel work; systemd then answers "start
+# request repeated too quickly" and parks the unit in failed state, where it
+# stays until someone runs reset-failed by hand. 0 disables the rate limit
+# and leaves Restart=on-failure doing the actual work.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/watashi-manager/other/mieru
+# The daemon keeps the accepted configuration in this file, so a restart -
+# ours or systemd's - comes back up already serving the same users instead of
+# waiting for the next apply_configs.
+Environment=MITA_CONFIG_FILE=/opt/watashi-manager/other/mieru/server.conf.pb
+Environment=MITA_UDS_PATH=/opt/watashi-manager/other/mieru/mita.sock
+ExecStartPre=/usr/bin/test -x /opt/watashi-manager/other/mieru/mita
+# watashi v12.2.113: a daemon that was killed leaves its socket file behind.
+# The next "mita apply config" then connects to a dead socket and mita
+# answers "server daemon is not running", which is what the install log
+# showed. Removing it at startup guarantees the file that is there belongs to
+# the process that is running now.
+ExecStartPre=-/bin/rm -f /opt/watashi-manager/other/mieru/mita.sock
+ExecStart=/opt/watashi-manager/other/mieru/mita run
+Restart=on-failure
+RestartSec=5
+StandardOutput=file:/opt/watashi-manager/log/system/mieru.out.log
+StandardError=file:/opt/watashi-manager/log/system/mieru.err.log
+
+[Install]
+WantedBy=multi-user.target

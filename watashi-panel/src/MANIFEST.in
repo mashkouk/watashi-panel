@@ -1,0 +1,16 @@
+# watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
+include LICENSE
+include HISTORY.md
+include Containerfile
+graft tests
+graft watashipanel
+graft watashipanel/static
+include watashipanel/static
+global-include  */templates/*
+
+#exclude watashipanel/base2.c
+#exclude watashipanel/base2.pyx
+global-exclude *.pyx
+global-exclude *.c
+global-exclude */__pycache__/*
+global-include *.so

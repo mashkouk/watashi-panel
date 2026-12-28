@@ -1,0 +1,2270 @@
+{% extends 'theme_layout.html' %}
+{% import 'admin/lib.html' as lib with context %}
+{% set active_page = 'users' %}
+{% block header_actions %}
+{% if ws_can('user_add') %}
+<button class="btn btn-outline" onclick="openModal('bulkCreateModal')"><i class="fa-solid fa-layer-group"></i> {{ _('Bulk Create') }}</button>
+<button type="button" class="btn btn-primary" onclick="openModal('createUserModal')"><i class="fa-solid fa-plus"></i> {{ _('Create User') }}</button>
+{% endif %}
+<div class="modal-overlay" id="createUserModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-user-plus" style="color: var(--primary-purple);"></i> {{ _('Create User') }}</div>
+                <button class="modal-close" onclick="closeModal('createUserModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form id="createUserForm" method="POST" action="{{ get_url('.quick_create') }}" style="display: contents;"><input type="hidden" name="ws_return" class="ws-return"><div class="modal-body" style="overflow-x: hidden;">
+                  <div class="form-grid">
+                      <div class="form-group"><label class="form-label">{{ _('Name') }}</label><input type="text" name="name" class="form-input" placeholder="{{ _('e.g. John Doe') }}"></div>
+                      <div class="form-group"><label class="form-label"><i class="fa-solid fa-pen-to-square"></i> {{ _('Note') }}</label><input type="text" name="comment" class="form-input" placeholder="{{ _('Optional note...') }}"></div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-database"></i> {{ _('Data Limit (GB)') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="usage_limit_GB" value="0" min="0" step="0.01" inputmode="decimal">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-users"></i> {{ _('Connection Limit') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="hwid_limit" value="0" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;"><i class="fa-solid fa-mobile-screen"></i> {{ _('Enforce device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_enforce"><span class="toggle-slider"></span></label></div>  {# watashi v12.2.71 #}
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-regular fa-calendar"></i> {{ _('Expire Days') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="package_days" value="30" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-rotate"></i> {{ _('Reset Policy') }}</label>
+                          <div class="dropdown-container form-dropdown">
+<input type="hidden" name="mode" value="no_reset">
+                              <div class="dropdown-trigger">
+                                  <span>{{ _('No Reset ★') }}</span>
+                                  <i class="fa-solid fa-chevron-down"></i>
+                              </div>
+                              <div class="dropdown-menu">
+                                  <div class="dropdown-option selected" data-value="no_reset">{{ _('No Reset ★') }}</div>
+                                  <div class="dropdown-option" data-value="daily">{{ _('Daily') }}</div>
+                                  <div class="dropdown-option" data-value="weekly">{{ _('Weekly') }}</div>
+                                  <div class="dropdown-option" data-value="monthly">{{ _('Monthly') }}</div>
+                              </div>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group full-width toggles-container">
+                          <div class="toggle-wrapper" style="flex: 1; border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;">{{ _('Reset Data Usage') }}</span><label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                          <div class="toggle-wrapper" style="flex: 1; border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;">{{ _('Reset Expiration Date') }}</span><label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                      </div>
+                      
+                      <div class="form-group full-width">
+                          <label class="form-label">{{ _('UUID') }}</label>
+                          <div class="uuid-group" style="display: flex; gap: 8px;">
+                              <input type="text" id="createUuidInput" name="uuid" class="form-input uuid-input" value="7a9c86fe-942e-4b68-82a8-b6118070c4fd" spellcheck="false" autocomplete="off" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" style="flex: 1; border-radius: 8px;">
+                              <button type="button" class="icon-btn-form" title="{{ _('Copy') }}" onclick="copyInputValue(&#39;createUuidInput&#39;)" style="width: 40px; border-radius: 8px;"><i class="fa-regular fa-copy"></i></button>
+                              <button type="button" class="icon-btn-form" title="{{ _('Regenerate') }}" onclick="var e=document.getElementById(&#39;createUuidInput&#39;); if(window.crypto&amp;&amp;crypto.randomUUID) e.value=crypto.randomUUID();" style="width: 40px; border-radius: 8px;"><i class="fa-solid fa-rotate"></i></button>
+                          </div>
+                      </div>
+                      <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-green);"><span class="toggle-label" style="color: var(--primary-green); font-weight: 600;">{{ _('Enable User') }}</span><label class="toggle-switch"><input type="checkbox" name="enable" checked><span class="toggle-slider"></span></label></div>
+                  </div>
+              </div>
+              <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="closeModal('createUserModal')">{{ _('Cancel') }}</button><button type="submit" class="btn btn-green">{{ _('Save User') }}</button></div></form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editUserModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-user-pen" style="color: var(--primary-purple);"></i> {{ _('Edit User') }}</div>
+                <button class="modal-close" onclick="closeModal('editUserModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form id="editUserForm" method="POST" action="{{ get_url('.edit_user') }}" style="display: contents;"><input type="hidden" name="ws_return" class="ws-return"><input type="hidden" name="user_id" id="editUserId"><div class="modal-body" style="overflow-x: hidden;">
+                  <div class="form-grid">
+                      <div class="form-group"><label class="form-label">{{ _('Name') }}</label><input type="text" name="name" class="form-input" placeholder="{{ _('e.g. John Doe') }}"></div>
+                      <div class="form-group"><label class="form-label"><i class="fa-solid fa-pen-to-square"></i> {{ _('Note') }}</label><input type="text" name="comment" class="form-input" placeholder="{{ _('Optional note...') }}"></div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-database"></i> {{ _('Data Limit (GB)') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="usage_limit_GB" value="0" min="0" step="0.01" inputmode="decimal">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-users"></i> {{ _('Connection Limit') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="hwid_limit" value="0" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;"><i class="fa-solid fa-mobile-screen"></i> {{ _('Enforce device limit') }}</span><label class="toggle-switch"><input type="checkbox" name="hwid_enforce"><span class="toggle-slider"></span></label></div>  {# watashi v12.2.71 #}
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-regular fa-calendar"></i> {{ _('Expire Days') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="package_days" value="30" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-rotate"></i> {{ _('Reset Policy') }}</label>
+                          <div class="dropdown-container form-dropdown" id="editModeDropdown">
+<input type="hidden" name="mode" value="no_reset">
+                              <div class="dropdown-trigger">
+                                  <span>{{ _('No Reset ★') }}</span>
+                                  <i class="fa-solid fa-chevron-down"></i>
+                              </div>
+                              <div class="dropdown-menu">
+                                  <div class="dropdown-option selected" data-value="no_reset">{{ _('No Reset ★') }}</div>
+                                  <div class="dropdown-option" data-value="daily">{{ _('Daily') }}</div>
+                                  <div class="dropdown-option" data-value="weekly">{{ _('Weekly') }}</div>
+                                  <div class="dropdown-option" data-value="monthly">{{ _('Monthly') }}</div>
+                              </div>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group full-width toggles-container">
+                          <div class="toggle-wrapper" style="flex: 1; border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;">{{ _('Reset Data Usage') }}</span><label class="toggle-switch"><input type="checkbox" name="reset_usage"><span class="toggle-slider"></span></label></div>
+                          <div class="toggle-wrapper" style="flex: 1; border-color: var(--primary-purple);"><span class="toggle-label" style="font-weight: 600;">{{ _('Reset Expiration Date') }}</span><label class="toggle-switch"><input type="checkbox" name="reset_days"><span class="toggle-slider"></span></label></div>
+                      </div>
+                      
+                      <div class="form-group full-width">
+                          <label class="form-label">{{ _('UUID') }}</label>
+                          <div class="uuid-group" style="display: flex; gap: 8px;">
+                              <input type="text" id="editUuidInput" name="uuid" class="form-input uuid-input" value="" spellcheck="false" autocomplete="off" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" style="flex: 1; border-radius: 8px;">
+                              <button type="button" class="icon-btn-form" title="{{ _('Copy') }}" onclick="copyInputValue('editUuidInput')" style="width: 40px; border-radius: 8px;"><i class="fa-regular fa-copy"></i></button>
+                              <button type="button" class="icon-btn-form" title="{{ _('Regenerate') }}" onclick="if(window.crypto&amp;&amp;crypto.randomUUID) document.getElementById('editUuidInput').value=crypto.randomUUID();" style="width: 40px; border-radius: 8px;"><i class="fa-solid fa-rotate"></i></button>
+                          </div>
+                      </div>
+                      <div class="form-group full-width toggle-wrapper" style="border-color: var(--primary-green);"><span class="toggle-label" style="color: var(--primary-green); font-weight: 600;">{{ _('Enable User') }}</span><label class="toggle-switch"><input type="checkbox" name="enable" checked><span class="toggle-slider"></span></label></div>
+                  </div>
+              </div>
+              <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="closeModal('editUserModal')">{{ _('Cancel') }}</button><button type="submit" class="btn btn-green">{{ _('Save Changes') }}</button></div></form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="bulkCreateModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-layer-group" style="color: var(--primary-purple);"></i> {{ _('Bulk Create Users') }}</div>
+                <button class="modal-close" onclick="closeModal('bulkCreateModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form id="bulkCreateForm" method="POST" action="{{ get_url('.bulk_create') }}" style="display: contents;"><input type="hidden" name="ws_return" class="ws-return"><div class="modal-body" style="overflow-x: hidden;">
+                  <div class="form-grid">
+                      <div class="form-group">
+                          <label class="form-label">{{ _('Count') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="count" value="1" min="1">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group"><label class="form-label">{{ _('Prefix Name') }}</label><input type="text" name="name_prefix" class="form-input" value="User"></div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-database"></i> {{ _('Data Limit (GB)') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="usage_limit_GB" value="100" min="0" step="0.01" inputmode="decimal">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-users"></i> {{ _('Connection Limit') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" value="0" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-regular fa-calendar"></i> {{ _('Expire Days') }}</label>
+                          <div class="number-input-group">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepDown()"><i class="fa-solid fa-minus"></i></button>
+                              <input type="number" name="package_days" value="30" min="0">
+                              <button type="button" class="num-btn" onclick="this.parentNode.querySelector('input').stepUp()"><i class="fa-solid fa-plus"></i></button>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group">
+                          <label class="form-label"><i class="fa-solid fa-rotate"></i> {{ _('Reset Policy') }}</label>
+                          <div class="dropdown-container form-dropdown">
+<input type="hidden" name="mode" value="no_reset">
+                              <div class="dropdown-trigger">
+                                  <span>{{ _('No Reset ★') }}</span>
+                                  <i class="fa-solid fa-chevron-down"></i>
+                              </div>
+                              <div class="dropdown-menu">
+                                  <div class="dropdown-option selected" data-value="no_reset">{{ _('No Reset ★') }}</div>
+                                  <div class="dropdown-option" data-value="daily">{{ _('Daily') }}</div>
+                                  <div class="dropdown-option" data-value="weekly">{{ _('Weekly') }}</div>
+                                  <div class="dropdown-option" data-value="monthly">{{ _('Monthly') }}</div>
+                              </div>
+                          </div>
+                      </div>
+                      
+                      <div class="form-group full-width">
+                          <label class="form-label"><i class="fa-solid fa-pen-to-square"></i> {{ _('Note') }}</label>
+                          <input type="text" name="comment" class="form-input" placeholder="{{ _('Optional note for all users...') }}">
+                      </div>
+                  </div>
+              </div>
+              <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="closeModal('bulkCreateModal')">{{ _('Close') }}</button><button type="submit" class="btn btn-green">{{ _('Create') }}</button></div></form>
+        </div>
+    </div>
+
+    
+{% endblock %}
+
+{% block body %}
+<style>
+/* 💡 Custom Text Selection Color */
+        ::selection { background-color: rgb(var(--ws-a-600) / 0.4); color: #fff; }{# watashi v12.3.44dev: palette colour #}
+
+        /* 💡 Remove Default Browser Autofill Background */
+        input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
+            -webkit-text-fill-color: var(--text-main);
+            -webkit-box-shadow: 0 0 0px 1000px var(--bg-body) inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        @keyframes blink-dot { 0% { box-shadow: 0 0 0 0 rgba(var(--dot-color), 0.7); transform: scale(1); } 70% { box-shadow: 0 0 0 6px rgba(var(--dot-color), 0); transform: scale(1); } 100% { box-shadow: 0 0 0 0 rgba(var(--dot-color), 0); transform: scale(1); } }
+        .btn { padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; border: 1px solid transparent; }
+        .btn-primary { background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-muted); box-shadow: var(--card-shadow); }
+        .btn-primary:hover { background-color: var(--border-color); color: var(--text-main); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border-color: var(--primary-purple); color: var(--primary-purple); }
+        .btn-outline:hover { background: rgb(var(--ws-a-600) / 0.1); transform: translateY(-2px); }{# watashi v12.3.44dev: palette colour #}
+        .btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+        .btn-green:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4); }
+
+        /* 💡 حل مشکل مخفی شدن منو زیر جدول با z-index: 100 */
+        .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; position: relative; z-index: 100; }
+        .search-box { display: flex; align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); padding: 10px 15px; border-radius: 10px; width: 300px; transition: all 0.3s ease; box-shadow: var(--card-shadow); }
+        .search-box:focus-within { border-color: var(--primary-purple); }
+        {# watashi v12.2.130ci: the magnifier used to be a bare icon. It is a real
+           submit button now, for people who would rather click than press Enter.
+           It keeps the size and the colour it had, so the box looks the same. #}
+        .search-box i { color: var(--text-muted); } .search-box:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) i { margin-right: 10px; } .search-box:where(:root[dir="rtl"], :root[dir="rtl"] *) i { margin-left: 10px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .search-go { background: transparent; border: 1px solid transparent; border-radius: 8px;
+            color: var(--text-muted); cursor: pointer; padding: 0;{# watashi v12.3.44dev: right-to-left twin #}
+            width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+            flex: 0 0 auto; font-size: 14px; transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease; }
+        .search-go:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-right: 10px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .search-go:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-left: 10px; }
+        .search-go:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) i { margin-right: 0; } .search-go:where(:root[dir="rtl"], :root[dir="rtl"] *) i { margin-left: 0; }
+        .search-go:hover { color: var(--primary-purple); background: var(--bg-body); border-color: var(--border-color); }
+        .search-go:focus-visible { outline: none; color: var(--primary-purple); border-color: var(--primary-purple); }
+        .search-go:active { transform: scale(0.94); }
+        .search-box input { background: transparent; border: none; color: var(--text-main); width: 100%; outline: none; font-size: 14px; }
+        .filter-group { display: flex; gap: 10px; align-items: center; }
+        
+        .dropdown-container { position: relative; user-select: none; }
+        .dropdown-trigger { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 10px; font-size: 13px; cursor: pointer; transition: all 0.3s; min-width: 130px; box-shadow: var(--card-shadow); }
+        .dropdown-trigger:hover, .dropdown-container.open .dropdown-trigger { border-color: var(--primary-purple); }
+        .dropdown-trigger i { font-size: 10px; color: var(--text-muted); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .dropdown-container.open .dropdown-trigger i { transform: rotate(180deg); color: var(--primary-purple); }
+        .dropdown-menu { position: absolute; top: calc(100% + 8px); min-width: 100%; background: var(--bg-card); border: 1px solid var(--primary-purple); border-radius: 12px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.95); transform-origin: top center; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 1000; } .dropdown-menu:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { left: 0; } .dropdown-menu:where(:root[dir="rtl"], :root[dir="rtl"] *) { right: 0; }{# watashi v12.3.44dev: right-to-left twin #}
+        .dropdown-container.open .dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .dropdown-option { padding: 12px 15px; font-size: 13px; color: var(--text-main); cursor: pointer; transition: background 0.2s, color 0.2s, padding 0.2s; white-space: nowrap; }
+        .dropdown-option:not(:last-child) { border-bottom: 1px solid var(--border-color); }
+        .dropdown-option:hover { background: rgb(var(--ws-a-600) / 0.08); color: var(--primary-purple); } .dropdown-option:hover:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { padding-left: 20px; } .dropdown-option:hover:where(:root[dir="rtl"], :root[dir="rtl"] *) { padding-right: 20px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .dropdown-option.selected { color: var(--primary-purple); font-weight: 600; background: rgb(var(--ws-a-600) / 0.05); }
+        .form-dropdown .dropdown-trigger { background: var(--bg-body); padding: 10px 12px; border-radius: 8px; box-shadow: none; width: 100%; }
+        .form-dropdown .dropdown-menu { border-color: var(--border-color); }
+        .dropdown-container.open.form-dropdown .dropdown-trigger { border-color: var(--primary-purple); box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.1); }{# watashi v12.3.44dev: palette colour #}
+
+        .icon-btn { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); width: 42px; height: 42px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; box-shadow: var(--card-shadow); }
+        .icon-btn:hover { background: var(--border-color); color: var(--text-main); transform: translateY(-2px); }
+
+        .dropup .dropdown-menu { top: auto; bottom: calc(100% + 5px); transform-origin: bottom center; }
+        .dropup.open .dropdown-menu { transform: translateY(0); opacity: 1; visibility: visible; }
+
+          /* --- Modern Table --- */
+        .table-container { overflow-x: auto; padding-bottom: 20px; }
+        .custom-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0 8px; }
+        .custom-table th { padding: 15px 20px; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; white-space: nowrap; } .custom-table:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) th { text-align: left; } .custom-table:where(:root[dir="rtl"], :root[dir="rtl"] *) th { text-align: right; }{# watashi v12.3.44dev: right-to-left twin #}
+        
+        .user-row { background-color: var(--bg-card); box-shadow: var(--card-shadow); transition: all 0.3s ease; cursor: pointer; position: relative; z-index: 2; }
+        .user-row:hover { transform: translateY(-2px); border-color: var(--primary-purple); }
+        .user-row.active-row { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); } .user-row.active-row:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { border-left: 3px solid var(--primary-purple); } .user-row.active-row:where(:root[dir="rtl"], :root[dir="rtl"] *) { border-right: 3px solid var(--primary-purple); }{# watashi v12.3.44dev: right-to-left twin #}
+        .custom-table td { padding: 15px 20px; vertical-align: middle; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .custom-table:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; border-left: 1px solid var(--border-color); } .custom-table:where(:root[dir="rtl"], :root[dir="rtl"] *) td:first-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-right: 1px solid var(--border-color); }{# watashi v12.3.44dev: right-to-left twin #}
+        .custom-table:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-right: 1px solid var(--border-color); } .custom-table:where(:root[dir="rtl"], :root[dir="rtl"] *) td:last-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; border-left: 1px solid var(--border-color); }
+
+        /* --- SMOOTH ACCORDION --- */
+        .detail-row { display: none; }
+        .detail-cell { padding: 0 !important; border: none !important; white-space: normal !important; }
+        .detail-wrapper { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.35s ease-in-out, opacity 0.35s ease-in-out; }
+        .detail-wrapper.open { grid-template-rows: 1fr; opacity: 1; }
+        .detail-inner { overflow: hidden; }
+        .detail-container { background-color: var(--bg-detail); margin: 0 10px 10px 10px; border-radius: 0 0 12px 12px; padding: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; border: 1px solid var(--border-color); border-top: none; align-items: start; }
+        .detail-item { display: flex; flex-direction: column; gap: 8px; height: 100%; } .detail-item:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { border-right: 1px solid var(--border-color); padding-right: 15px; } .detail-item:where(:root[dir="rtl"], :root[dir="rtl"] *) { border-left: 1px solid var(--border-color); padding-left: 15px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .detail-item:last-child:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { border-right: none; } .detail-item:last-child:where(:root[dir="rtl"], :root[dir="rtl"] *) { border-left: none; }
+        .detail-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .detail-value { font-size: 13px; color: var(--text-main); font-weight: 500; display: flex; flex-direction: column; gap: 4px; }
+        
+        .protocol-tag { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border-color); width: fit-content; margin-bottom: 4px; }
+        .note-input { width: 100%; height: 100%; min-height: 72px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-muted); padding: 8px; border-radius: 6px; resize: none; font-size: 12px; font-family: inherit; transition: all 0.3s; outline: none; }
+        .note-input:hover { border-color: var(--primary-purple); color: var(--text-main); }
+        .note-input:focus { border-color: var(--primary-purple); color: var(--text-main); background: var(--bg-card); box-shadow: 0 0 0 3px rgb(var(--ws-a-500) / 0.12); }{# watashi v12.3.44dev: palette colour #}
+        .note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .note-status { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); opacity: 0; transition: opacity 0.25s ease, color 0.25s ease; white-space: nowrap; }
+        .note-status.on { opacity: 1; }
+        .note-status.saved { color: var(--primary-green); }
+        .note-status.failed { color: #ef4444; }
+        .last-seen-rel { font-size: 11px; color: var(--text-muted); }
+        .last-seen-rel.is-online { color: var(--primary-green); font-weight: 600; }
+        .last-seen-never { color: var(--text-muted); }
+        .sub-links-user { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+        .sub-links-user span { color: var(--text-main); font-weight: 600; }
+        .sub-links-list { display: flex; flex-direction: column; gap: 10px; }
+        .sub-link-row { display: flex; align-items: center; gap: 8px; }
+        .sub-link-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.2s; } .sub-link-btn:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { text-align: left; } .sub-link-btn:where(:root[dir="rtl"], :root[dir="rtl"] *) { text-align: right; }{# watashi v12.3.44dev: right-to-left twin #}
+        .sub-link-btn:hover { border-color: var(--primary-purple); background: rgb(var(--ws-a-500) / 0.08); transform: translateY(-1px); }
+        .sub-link-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sub-link-badge { flex-shrink: 0; font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; padding: 3px 6px; border-radius: 5px; }
+        .sub-link-badge.cdn { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .sub-link-badge.direct { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .sub-link-badge.current { background: rgb(var(--ws-a-500) / 0.15); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .sub-link-qr { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s; }
+        .sub-link-qr:hover { color: var(--primary-purple); border-color: var(--primary-purple); }
+        .sub-link-qr.active { color: #fff; background: var(--primary-purple); border-color: var(--primary-purple); }
+        .sub-qr-panel { display: none; flex-direction: column; align-items: center; gap: 9px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+        .sub-qr-panel.open { display: flex; }
+        .sub-qr-box { padding: 12px; background: #fff; border-radius: 12px; line-height: 0; cursor: pointer; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); transition: transform 0.2s; }
+        .sub-qr-box:hover { transform: scale(1.03); }
+        .sub-qr-label { font-size: 11px; font-weight: 600; color: var(--text-main); text-align: center; }
+        .sub-qr-hint { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); }
+        /* watashi v12.2.130ab: the arrow that opens a subscription link in a new tab,
+           copied from the admin links modal so both pages look the same. */
+        .sub-link-open { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-muted); cursor: pointer; transition: all 0.2s; text-decoration: none; }
+        .sub-link-open:hover { color: var(--primary-purple); border-color: var(--primary-purple); }
+        .sub-links-empty { font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px 0; }
+        .proto-box { border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-body); padding: 8px 9px; }
+        .proto-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+        .proto-count { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); }
+        .proto-status { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); opacity: 0; transition: opacity 0.2s; }
+        .proto-status.on { opacity: 1; }
+        .proto-status.saved { color: var(--primary-green); opacity: 1; }
+        .proto-status.failed { color: var(--primary-red); opacity: 1; }
+        .proto-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 96px; overflow-y: auto; }
+        .proto-tag { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; font-family: inherit; text-transform: uppercase; cursor: pointer; border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.05); color: var(--text-muted); transition: all 0.15s; }
+        .proto-tag:hover { border-color: var(--primary-purple); color: var(--text-main); }
+        .proto-tag.on { background: rgb(var(--ws-a-500) / 0.16); border-color: rgb(var(--ws-a-500) / 0.5); color: var(--text-main); }{# watashi v12.3.44dev: palette colour #}
+        .proto-tag.off { text-decoration: line-through; opacity: 0.55; }
+        .proto-tag.proto-all { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.45); color: #3b82f6; }
+        .proto-tag.proto-all.off { background: rgba(255, 255, 255, 0.05); border-color: var(--border-color); color: var(--text-muted); text-decoration: none; opacity: 1; }
+        .proto-empty { font-size: 11px; color: var(--text-muted); }
+        .uuid-copy-btn { cursor: pointer; color: var(--text-muted); transition: color 0.2s, transform 0.15s; }
+        .uuid-copy-btn:hover { color: var(--primary-purple); }
+        .uuid-copy-btn.copied { color: var(--primary-green); transform: scale(1.15); }
+
+        .user-info-cell { display: flex; align-items: center; gap: 12px; }
+        .user-avatar-sm { width: 36px; height: 36px; border-radius: 10px; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; text-transform: uppercase; font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .u-name { font-weight: 600; font-size: 14px; color: var(--text-main); }
+        .u-email { font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+        .reset-badge { font-size: 11px; padding: 4px 10px; border-radius: 6px; background: var(--bg-body); border: 1px solid var(--border-color); color: var(--text-muted); display: inline-block; font-weight: 600; white-space: nowrap; }
+        .reset-badge.daily { color: var(--primary-blue); border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); }
+        .reset-badge.weekly { color: var(--primary-purple); border-color: rgb(var(--ws-a-600) / 0.3); background: rgb(var(--ws-a-600) / 0.05); }{# watashi v12.3.44dev: palette colour #}
+        .reset-badge.monthly { color: var(--primary-green); border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; animation: blink-dot 2s infinite; } .status-dot:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-right: 5px; } .status-dot:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-left: 5px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .status-active { background-color: var(--primary-green); --dot-color: 16, 185, 129; }
+        .status-warning { background-color: var(--primary-orange); --dot-color: 245, 158, 11; }
+        .status-banned { background-color: var(--primary-red); --dot-color: 239, 68, 68; }
+
+        .status-text { font-weight: 400; color: var(--text-muted); font-size: 13px; }
+
+        .date-col { display: flex; flex-direction: column; }
+        .date-main { color: var(--text-main); font-size: 13px; font-weight: 500; }
+        .date-sub { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+        .date-sub.exp-over { color: var(--primary-red); }
+        .date-sub.exp-soon { color: #f59e0b; }
+        .date-sub.exp-idle { font-style: italic; }
+
+        .usage-bar-wrapper { min-width: 130px; }
+        .usage-text { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; color: var(--text-main); font-weight: 500; }
+        .text-muted { color: var(--text-muted); }
+        .progress-track { width: 100%; height: 6px; background: var(--bg-body); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+        .progress-fill { height: 100%; border-radius: 10px; }
+
+        {# watashi v12.2.130ci: the row now carries the online chip, so the icons sit
+           a little tighter to keep the column the width it always was. #}
+        .action-buttons { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+        .row-seen { display: inline-flex; align-items: center; gap: 5px;{# watashi v12.3.44dev: right-to-left twin #}
+            padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color);
+            background: var(--bg-body); white-space: nowrap; cursor: default; }
+        .row-seen:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 6px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .row-seen:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 6px; }
+        .row-seen .last-seen-rel { font-size: 10px; line-height: 1; }
+        .row-seen-ts { display: none; }
+        .row-seen-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);
+            flex: 0 0 auto; transition: background 0.25s ease, box-shadow 0.25s ease; }
+        .row-seen.is-online { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
+        .row-seen.is-online .row-seen-dot { background: var(--primary-green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+        .row-seen.is-today { border-color: rgba(245, 158, 11, 0.32); background: rgba(245, 158, 11, 0.07); }
+        .row-seen.is-today .row-seen-dot { background: var(--primary-orange, #f59e0b); }
+        .row-seen.is-never { opacity: 0.75; }
+        .row-seen.is-never .row-seen-dot { background: transparent; border: 1px solid var(--text-muted); }
+        .row-seen.is-never .last-seen-rel { color: var(--text-muted); }
+        .table-container:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) .custom-table thead th:last-child { text-align: right; } .table-container:where(:root[dir="rtl"], :root[dir="rtl"] *) .custom-table thead th:last-child { text-align: left; }{# watashi v12.3.44dev: right-to-left twin #}
+        .act-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+        .act-btn:hover { background: var(--bg-body); color: var(--text-main); border-color: var(--border-color); transform: translateY(-2px); }
+        .act-btn.edit:hover { color: var(--primary-blue); border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); }
+        .act-btn.delete:hover { color: var(--primary-red); background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); }
+        .toggle-icon { transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .user-row.active-row .toggle-icon { transform: rotate(180deg); color: var(--primary-purple); }
+
+        .info-banner { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; margin-bottom: 20px; backdrop-filter: blur(5px); color: var(--text-main); font-size: 13px; line-height: 1.6; }
+        .info-banner i.fa-circle-info { color: var(--primary-blue); font-size: 20px; }
+        .info-banner .sync-btn { background: var(--primary-blue); color: #fff; border: none; padding: 4px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin: 0 5px; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+        .info-banner .sync-btn:hover { background: #2563eb; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); }
+
+        .pagination { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-muted); font-size: 13px; }
+        .page-controls { display: flex; gap: 5px; }
+        .page-btn { width: 32px; height: 32px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: var(--card-shadow); }
+        .page-btn:hover:not(.disabled) { border-color: var(--primary-purple); color: var(--primary-purple); transform: translateY(-2px); }
+        .page-btn.active { background: var(--primary-purple); color: #fff; border-color: var(--primary-purple); }
+        .page-btn.disabled { opacity: 0.5; cursor: default; }
+
+        /* UUID Setup */
+        .uuid-container { display: flex; align-items: center; gap: 8px; font-family: monospace; font-size: 11px; margin-top: 2px; flex-wrap: wrap; }
+        .uuid-display-text { word-break: break-all; line-height: 1.4; white-space: normal; }
+        .uuid-group { display: flex; gap: 8px; align-items: center; }
+        .icon-btn-form { width: 42px; height: 42px; border: 1px solid var(--border-color); background: var(--bg-body); border-radius: 8px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .icon-btn-form:hover { color: var(--primary-purple); border-color: var(--primary-purple); transform: translateY(-2px); }
+
+        /* --- SMOOTH MODALS --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(5px); z-index: 6000; display: flex; align-items: center; justify-content: center; visibility: hidden; opacity: 0; transition: opacity 0.3s ease, visibility 0.3s ease; }
+        .modal-overlay.show { visibility: visible; opacity: 1; }
+        .modal-box { background-color: var(--bg-modal); width: 90%; max-width: 600px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); transform: scale(0.95) translateY(20px); opacity: 0; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease; max-height: 90vh; display: flex; flex-direction: column; }
+        .modal-overlay.show .modal-box { transform: scale(1) translateY(0); opacity: 1; }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 18px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; transition: color 0.2s; }
+        .modal-close:hover { color: var(--primary-red); }
+        .modal-body { overflow-y: auto; flex: 1; } .modal-body:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { padding: 24px 30px 24px 18px; } .modal-body:where(:root[dir="rtl"], :root[dir="rtl"] *) { padding: 24px 18px 24px 30px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .modal-body::-webkit-scrollbar { width: 6px; }
+        .modal-body::-webkit-scrollbar-track { background: transparent; }
+        .modal-body::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 10px; }
+        #bulkCreateModal .modal-body { overflow: visible !important; } #bulkCreateModal:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) .modal-body { padding: 24px 30px 24px 18px !important; } #bulkCreateModal:where(:root[dir="rtl"], :root[dir="rtl"] *) .modal-body { padding: 24px 18px 24px 30px !important; }{# watashi v12.3.44dev: right-to-left twin #}
+        /* watashi v12.2.130bm: on a phone the form is taller than the screen, so a
+           body that cannot scroll pushes Create and Close out of sight. Here the
+           body scrolls again, the window is measured against the height the
+           browser really leaves us, and the footer stays parked at the bottom.
+           Desktop is untouched, the menu inside the form still opens freely. */
+        @media (max-width: 768px) {
+            .modal-box { max-height: 90vh; max-height: 88dvh; }
+            .modal-body { min-height: 0; }
+            #bulkCreateModal .modal-body {
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+            }
+            .modal-footer {
+                position: sticky;
+                bottom: 0;
+                background: var(--bg-modal);
+                padding: 14px 18px;
+                flex-shrink: 0;
+            }
+            .modal-header { flex-shrink: 0; }
+        }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .full-width { grid-column: span 2; }
+        .form-label { font-size: 12px; color: var(--text-muted); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .form-input { background-color: var(--bg-body); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 12px; border-radius: 8px; font-size: 13px; outline: none; transition: all 0.3s; width: 100%; }
+        .form-input:focus { border-color: var(--primary-purple); box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.1); }{# watashi v12.3.44dev: palette colour #}
+        
+        /* 💡 Custom Number Input (Stepper) */
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        .number-input-group { display: flex; align-items: center; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; transition: all 0.3s; }
+        .number-input-group:focus-within { border-color: var(--primary-purple); box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.1); }{# watashi v12.3.44dev: palette colour #}
+        .number-input-group input { border: none; background: transparent; text-align: center; border-radius: 0; box-shadow: none; outline: none; flex: 1; padding: 10px; color: var(--text-main); font-size: 13px; }
+        .num-btn { background: transparent; border: none; color: var(--text-muted); padding: 10px 15px; cursor: pointer; transition: all 0.2s; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+        .num-btn:hover { color: var(--primary-purple); background: rgb(var(--ws-a-600) / 0.08); }{# watashi v12.3.44dev: palette colour #}
+
+        .toggles-container { display: flex; flex-direction: row; gap: 20px; }
+        .toggle-wrapper { flex: 1; display: flex; justify-content: space-between; align-items: center; background: var(--bg-body); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); }
+        .toggle-label { font-size: 13px; color: var(--text-main); font-weight: 500; }
+        .toggle-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--switch-bg); transition: .4s; border-radius: 34px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; } .toggle-slider:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *):before { left: 3px; } .toggle-slider:where(:root[dir="rtl"], :root[dir="rtl"] *):before { right: 3px; }{# watashi v12.3.44dev: right-to-left twin #}
+        input:checked + .toggle-slider { background-color: var(--primary-green); }
+        input:checked + .toggle-slider:before { transform: translateX(20px); }
+        .modal-footer { padding: 20px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px; }
+
+        @media (max-width: 768px) {
+
+            .table-toolbar { flex-direction: column; align-items: stretch; }
+            .search-box { width: 100%; }
+            {# watashi v12.2.130ci: on a phone the chip keeps its dot and loses the words
+               watashi v12.2.130co: so the dot has to carry the answer by itself. It is
+               bigger, it is coloured by how long ago the user was seen, it beats while
+               they are really connected, and a tap says the sentence out loud. #}
+            .row-seen { padding: 4px 6px; cursor: pointer; } .row-seen:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 3px; } .row-seen:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 3px; }{# watashi v12.3.44dev: right-to-left twin #}
+            .row-seen .last-seen-rel { display: none; }
+            .row-seen-dot { width: 9px; height: 9px; }
+            .row-seen.is-online .row-seen-dot { animation: rowSeenBeat 1.6s ease-in-out infinite; }
+            @keyframes rowSeenBeat {
+                0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+                50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.05); }
+            }
+            .custom-table td, .custom-table th { padding: 12px 10px; }
+            .detail-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 15px; }
+            .detail-item:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { border-right: none !important; padding-right: 0 !important; } .detail-item:where(:root[dir="rtl"], :root[dir="rtl"] *) { border-left: none !important; padding-left: 0 !important; }{# watashi v12.3.44dev: right-to-left twin #}
+            .detail-container > .detail-item:nth-child(1) { grid-column: 1 / 2; grid-row: 1; } .detail-container:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) > .detail-item:nth-child(1) { border-right: 1px dashed var(--border-color) !important; padding-right: 15px !important; } .detail-container:where(:root[dir="rtl"], :root[dir="rtl"] *) > .detail-item:nth-child(1) { border-left: 1px dashed var(--border-color) !important; padding-left: 15px !important; }
+            .detail-container > .detail-item:nth-child(3) { grid-column: 2 / 3; grid-row: 1; } .detail-container:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) > .detail-item:nth-child(3) { padding-left: 5px; } .detail-container:where(:root[dir="rtl"], :root[dir="rtl"] *) > .detail-item:nth-child(3) { padding-right: 5px; }
+            .detail-container > .detail-item:nth-child(2) { grid-column: 1 / -1; grid-row: 2; border-top: 1px dashed var(--border-color); padding-top: 15px; }
+            .detail-container > .detail-item:nth-child(4) { grid-column: 1 / -1; grid-row: 3; border-top: 1px dashed var(--border-color); padding-top: 15px;}
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .toggles-container { flex-direction: column; gap: 10px; }
+            .info-banner { flex-direction: column; align-items: flex-start; gap: 15px; }
+}
+    
+        /* --- Premium Custom Scrollbar --- */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); } :where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *)::-webkit-scrollbar-track { border-left: 1px solid var(--border-color); } :where(:root[dir="rtl"], :root[dir="rtl"] *)::-webkit-scrollbar-track { border-right: 1px solid var(--border-color); }{# watashi v12.3.44dev: right-to-left twin #}
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--primary-purple) 0%, rgb(var(--ws-g)) 100%); border-radius: 10px; border: 2px solid var(--bg-body); }
+        ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgb(var(--ws-g)) 0%, var(--primary-purple) 100%); }
+
+        /* --- Premium Custom Cursor --- */
+
+        /* --- Enhanced Modals --- */
+        .modal-box {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgb(var(--ws-a-600) / 0.3) !important;{# watashi v12.3.44dev: palette colour #}
+            background: linear-gradient(145deg, var(--bg-modal), var(--bg-card)) !important;
+        }
+        
+        .upgrade-icon { font-size: 16px; color: var(--primary-green); width: 24px; text-align: center; flex-shrink: 0; transition: font-size 0.4s; }
+        
+        .upgrade-content { opacity: 0; white-space: nowrap; line-height: 1.4; transition: opacity 0.25s ease; } .upgrade-content:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 12px; } .upgrade-content:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 12px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .upgrade-content h4 { font-size: 12px; color: var(--primary-green); margin: 0 0 2px 0; font-weight: 600; white-space: nowrap; }
+        .upgrade-content p { font-size: 10px; color: var(--text-muted); margin: 0; }
+
+        /* --- Bulk Actions & Custom Checkbox --- */
+        .custom-checkbox { display: inline-flex; align-items: center; cursor: pointer; position: relative; margin: 0; }
+        .custom-checkbox input { position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0; }
+        /* watashi v12.2.130cd: the box used to be white on white, which the light theme
+           turned into nothing at all. One token per theme instead. */
+        .checkmark { display: flex; align-items: center; justify-content: center; height: 20px; width: 20px; background-color: var(--check-bg); border: 2px solid var(--check-border); border-radius: 6px; transition: all 0.3s ease; }
+        .custom-checkbox:hover input ~ .checkmark { border-color: var(--primary-purple); }
+        .custom-checkbox input:checked ~ .checkmark { background-color: var(--primary-purple); border-color: var(--primary-purple); }
+        .checkmark i { color: white; font-size: 11px; opacity: 0; transform: scale(0); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .custom-checkbox input:checked ~ .checkmark i { opacity: 1; transform: scale(1); }
+        /* watashi v12.2.130cd: what the box is drawn with, on each theme. */
+        :root , [data-theme="dark"] { --check-bg: rgba(255, 255, 255, 0.04); --check-border: rgba(255, 255, 255, 0.35); }
+        [data-theme="light"] { --check-bg: #ffffff; --check-border: rgba(15, 23, 42, 0.52); }
+        [data-theme="light"] .protocol-tag , [data-theme="light"] .proto-tag.proto-all.off { background: rgba(15, 23, 42, 0.05); }
+        .custom-checkbox input:focus-visible ~ .checkmark { outline: 2px solid var(--primary-purple); outline-offset: 2px; }
+
+        .bulk-actions { position: relative; display: inline-block; } .bulk-actions:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { margin-left: 15px; } .bulk-actions:where(:root[dir="rtl"], :root[dir="rtl"] *) { margin-right: 15px; }{# watashi v12.3.44dev: right-to-left twin #}
+        .bulk-btn { display: flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); padding: 8px 15px; border-radius: 10px; cursor: not-allowed; transition: all 0.3s ease; font-weight: 500; font-size: 14px; opacity: 0.6; height: 100%; box-shadow: var(--card-shadow); }
+        .bulk-btn.active { cursor: pointer; opacity: 1; color: var(--text-main); border-color: var(--primary-purple); box-shadow: 0 0 10px rgb(var(--ws-a-500) / 0.2); }{# watashi v12.3.44dev: palette colour #}
+        .bulk-btn.active i:first-child { color: var(--primary-purple); }
+        .bulk-menu { position: absolute; top: calc(100% + 10px); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); min-width: 180px; z-index: 1000; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.3s ease; overflow: hidden; } .bulk-menu:where(:root:not([dir="rtl"]), :root:not([dir="rtl"]) *) { left: 0; } .bulk-menu:where(:root[dir="rtl"], :root[dir="rtl"] *) { right: 0; }{# watashi v12.3.44dev: right-to-left twin #}
+        .bulk-menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
+        .bulk-menu-item { padding: 12px 15px; display: flex; align-items: center; gap: 10px; color: var(--text-main); cursor: pointer; transition: background 0.2s; font-size: 13px; }
+        .bulk-menu-item:hover { background: var(--bg-body); }
+        .bulk-menu-item.danger { color: #ef4444; }
+        .bulk-menu-item.danger:hover { background: rgba(239, 68, 68, 0.1); }
+
+        /* Force 2 columns for modal forms on desktop */
+        .modal-body .form-grid { grid-template-columns: 1fr 1fr !important; }
+        .modal-body .form-grid .full-width { grid-column: span 2 !important; }
+        
+        @media (max-width: 768px) {
+
+            .modal-body .form-grid { grid-template-columns: 1fr !important; }
+            .modal-body .form-grid .full-width { grid-column: span 1 !important; }
+}
+
+        /* --- toolbar filters and ordering --- */
+        .ws-tool { position: relative; display: inline-flex; }
+        .ws-tool-btn.has-filter { color: var(--primary-purple); border-color: var(--primary-purple); box-shadow: 0 0 10px rgb(var(--ws-a-500) / 0.2); }{# watashi v12.3.44dev: palette colour #}
+        .ws-filter-badge { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary-purple); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; }
+        .ws-filter-badge.is-hidden { display: none; }
+        .ws-pop { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; width: 300px; background: var(--bg-card); border: 1px solid var(--primary-purple); border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); z-index: 1200; opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.97); transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.25s; overflow: hidden; }
+        .ws-tool.open .ws-pop { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .ws-pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border-color); font-size: 13px; font-weight: 600; color: var(--text-main); }
+        .ws-pop-head i { color: var(--primary-purple); font-size: 12px; }
+        .ws-pop-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; }
+        .ws-pop-label { font-size: 11px; color: var(--text-muted); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+        .ws-pop-hint { font-size: 10px; opacity: 0.75; }
+        .ws-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ws-pill { background: var(--bg-body); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .ws-pill:hover { color: var(--text-main); border-color: var(--primary-purple); }
+        .ws-pill.active { background: rgb(var(--ws-a-500) / 0.12); border-color: var(--primary-purple); color: var(--primary-purple); font-weight: 600; }{# watashi v12.3.44dev: palette colour #}
+        .ws-range { display: flex; align-items: center; gap: 8px; }
+        .ws-range-input { flex: 1; min-width: 0; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); padding: 8px 10px; font-size: 12px; font-family: inherit; text-align: center; -moz-appearance: textfield; }
+        .ws-range-input:focus { outline: none; border-color: var(--primary-purple); box-shadow: 0 0 0 3px rgb(var(--ws-a-600) / 0.12); }{# watashi v12.3.44dev: palette colour #}
+        .ws-range-input::-webkit-outer-spin-button, .ws-range-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .ws-range-sep, .ws-range-unit { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+        .ws-pop-foot { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-color); background: var(--bg-body); }
+        .ws-pop-foot .btn, .ws-pop-foot .ws-btn-ghost { flex: 1; justify-content: center; font-size: 12px; padding: 8px 10px; }
+        .ws-btn-ghost { background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 10px; cursor: pointer; font-family: inherit; transition: all 0.2s; display: flex; align-items: center; }
+        .ws-btn-ghost:hover { color: var(--primary-red); border-color: var(--primary-red); }
+        .ws-sort-pop { width: 250px; }
+        .ws-sort-dir { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+        .ws-dir-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--bg-body); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 7px 8px; font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+        .ws-dir-btn:hover { color: var(--text-main); border-color: var(--primary-purple); }
+        .ws-dir-btn.active { background: rgb(var(--ws-a-500) / 0.12); border-color: var(--primary-purple); color: var(--primary-purple); font-weight: 600; }{# watashi v12.3.44dev: palette colour #}
+        .ws-sort-list { display: flex; flex-direction: column; padding: 6px 0; max-height: 50vh; overflow-y: auto; }
+        .ws-sort-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: transparent; border: 0; color: var(--text-main); font-size: 13px; padding: 10px 14px; cursor: pointer; font-family: inherit; text-align: start; transition: background 0.2s, color 0.2s; }
+        .ws-sort-item:hover { background: rgb(var(--ws-a-600) / 0.08); color: var(--primary-purple); }{# watashi v12.3.44dev: palette colour #}
+        .ws-sort-item.active { color: var(--primary-purple); font-weight: 600; background: rgb(var(--ws-a-600) / 0.05); }
+        .ws-sort-mark { font-size: 10px; opacity: 0; }
+        .ws-sort-item.active .ws-sort-mark { opacity: 1; }
+        .ws-sort-none { border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+        .ws-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+        .ws-chips[hidden] { display: none; }
+        .ws-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; font-size: 12px; color: var(--text-main); box-shadow: var(--card-shadow); }
+        .ws-chip-icon { font-size: 10px; color: var(--primary-purple); }
+        .ws-chip-x { background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 0; display: flex; align-items: center; transition: color 0.2s; font-family: inherit; }
+        .ws-chip-x:hover { color: var(--primary-red); }
+        .ws-chips-clear { background: transparent; border: 0; color: var(--primary-purple); font-size: 12px; cursor: pointer; font-family: inherit; text-decoration: underline; padding: 6px 2px; }
+        .ws-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 20px; text-align: center; }
+        .ws-empty-icon { font-size: 26px; color: var(--text-muted); opacity: 0.55; }
+        .ws-empty-title { font-size: 14px; font-weight: 600; color: var(--text-main); }
+        .ws-empty-text { font-size: 12px; color: var(--text-muted); }
+        .ws-empty .btn { margin-top: 6px; }
+        @media (max-width: 768px) {
+            .ws-pop { width: min(300px, calc(100vw - 40px)); }
+        }
+
+        /* --- the creator of a user, name instead of a database id --- */
+        .creator-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .creator-name {
+            font-weight: 600;
+        }
+        .creator-unknown {
+            font-weight: 400;
+            font-style: italic;
+            color: var(--text-muted);
+        }
+        .creator-you,
+        .creator-role {
+            font-size: 10px;
+            line-height: 1.6;
+            padding: 1px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+        .creator-you {
+            background: rgb(var(--ws-a-500) / 0.14);{# watashi v12.3.44dev: palette colour #}
+            color: var(--primary-purple);
+            border: 1px solid rgb(var(--ws-a-500) / 0.28);{# watashi v12.3.44dev: palette colour #}
+        }
+        .creator-role {
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+</style>
+
+            
+            <div class="table-toolbar animated-item delay-1">
+                <div style="display: flex; align-items: center;">
+                <form method="GET" action="{{ return_url }}" class="search-box">
+                    <button type="submit" class="search-go" title="{{ _('Search') }}" aria-label="{{ _('Search') }}"><i class="fa-solid fa-search"></i></button>
+                    <input type="text" name="search" value="{{ search or '' }}" placeholder="{{ _('Search user by UUID or Name...') }}">
+                </form>
+
+                <div class="bulk-actions" id="bulkActionsContainer">
+                    <button class="bulk-btn" id="bulkBtn" onclick="toggleBulkMenu()">
+                        <i class="fa-solid fa-layer-group"></i> {{ _('With Selected') }} <span dir="ltr">(<span id="selectedCount">0</span>)</span> <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="bulk-menu" id="bulkMenu">
+                        <div class="bulk-menu-item" onclick="handleBulkAction('enable')"><i class="fa-solid fa-check" style="color: #10b981;"></i> {{ _('Enable') }}</div>
+                        <div class="bulk-menu-item" onclick="handleBulkAction('disable')"><i class="fa-solid fa-ban" style="color: #f59e0b;"></i> {{ _('Disable') }}</div>
+                        <div class="bulk-menu-item" onclick="handleBulkAction('reset_usage')"><i class="fa-solid fa-rotate-right" style="color: #3b82f6;"></i> {{ _('Reset Usage') }}</div>
+                        <div class="bulk-menu-item" onclick="handleBulkAction('reset_day')"><i class="fa-solid fa-clock-rotate-left" style="color: rgb(var(--ws-p));"></i>{# watashi v12.2.130cg: fa-calendar-rotate is a Pro icon, it never rendered #} {{ _('Reset Day') }}</div>{# watashi v12.3.44dev: palette colour #}
+                        <div style="border-top: 1px solid var(--border-color); margin: 5px 0;"></div>
+                        <div class="bulk-menu-item danger" onclick="handleBulkAction('delete')"><i class="fa-regular fa-trash-can"></i> {{ _('Delete') }}</div>
+                    </div>
+                </div>
+</div>
+{% set _wsf = ws_list_filters if ws_list_filters else {} %}
+                {% set _wsc = (_wsf['count'] | default(0, true)) | int %}
+                {% set _wst = _wsf['status'] | default('all', true) %}
+                {% set _wsk = _wsf['sort'] | default('', true) %}
+                {% set _wsd = _wsf['dir'] | default('asc', true) %}
+                <div class="filter-group">
+                    <div class="dropdown-container status-filter">
+                        <div class="dropdown-trigger">
+                            <span>{{ {'all': _('All Status'), 'active': _('Active'), 'expired': _('Expired'), 'banned': _('Banned')}.get(_wst, _('All Status')) }}</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                        <div class="dropdown-menu">
+                            <div class="dropdown-option{% if _wst == 'all' %} selected{% endif %}" data-value="all">{{ _('All Status') }}</div>
+                            <div class="dropdown-option{% if _wst == 'active' %} selected{% endif %}" data-value="active">{{ _('Active') }}</div>
+                            <div class="dropdown-option{% if _wst == 'expired' %} selected{% endif %}" data-value="expired">{{ _('Expired') }}</div>
+                            <div class="dropdown-option{% if _wst == 'banned' %} selected{% endif %}" data-value="banned">{{ _('Banned') }}</div>
+                        </div>
+                    </div>
+
+                    <div class="ws-tool" id="wsFilterTool">
+                        <button type="button" class="icon-btn ws-tool-btn{% if _wsc %} has-filter{% endif %}" id="wsFilterBtn" title="{{ _('Filters') }}" aria-haspopup="true" aria-expanded="false">
+                            <i class="fa-solid fa-filter"></i>
+                            <span class="ws-filter-badge{% if not _wsc %} is-hidden{% endif %}" data-filter-badge>{{ _wsc }}</span>
+                        </button>
+                        <div class="ws-pop" id="wsFilterPop" role="dialog" aria-label="{{ _('Filters') }}">
+                            <div class="ws-pop-head"><i class="fa-solid fa-filter"></i> <span>{{ _('Filters') }}</span></div>
+                            <div class="ws-pop-body">
+                                <div class="ws-pop-group">
+                                    <div class="ws-pop-label">{{ _('Reset Policy') }}</div>
+                                    <div class="ws-pills" data-field="ws_mode" data-default="all">
+                                        <button type="button" class="ws-pill" data-value="all">{{ _('All') }}</button>
+                                        <button type="button" class="ws-pill" data-value="no_reset">{{ _('No Reset') }}</button>
+                                        <button type="button" class="ws-pill" data-value="daily">{{ _('Daily') }}</button>
+                                        <button type="button" class="ws-pill" data-value="weekly">{{ _('Weekly') }}</button>
+                                        <button type="button" class="ws-pill" data-value="monthly">{{ _('Monthly') }}</button>
+                                    </div>
+                                </div>
+                                <div class="ws-pop-group">
+                                    <div class="ws-pop-label">{{ _('Note') }}</div>
+                                    <div class="ws-pills" data-field="ws_note" data-default="all">
+                                        <button type="button" class="ws-pill" data-value="all">{{ _('All') }}</button>
+                                        <button type="button" class="ws-pill" data-value="with">{{ _('Has a note') }}</button>
+                                        <button type="button" class="ws-pill" data-value="without">{{ _('Without a note') }}</button>
+                                    </div>
+                                </div>
+                                <div class="ws-pop-group">
+                                    <div class="ws-pop-label">{{ _('Connection') }}</div>
+                                    <div class="ws-pills" data-field="ws_online" data-default="">
+                                        <button type="button" class="ws-pill" data-value="">{{ _('All') }}</button>
+                                        <button type="button" class="ws-pill" data-value="1">{{ _('Online now') }}</button>
+                                    </div>
+                                </div>
+                                <div class="ws-pop-group">
+                                    <div class="ws-pop-label">{{ _('Usage') }} <span class="ws-pop-hint">{{ _('percent of the limit') }}</span></div>
+                                    <div class="ws-range">
+                                        <input type="number" class="ws-range-input" data-field="ws_usage_min" min="0" max="100" step="1" inputmode="numeric" placeholder="{{ _('min') }}" aria-label="{{ _('Minimum usage percent') }}">
+                                        <span class="ws-range-sep">-</span>
+                                        <input type="number" class="ws-range-input" data-field="ws_usage_max" min="0" max="100" step="1" inputmode="numeric" placeholder="{{ _('max') }}" aria-label="{{ _('Maximum usage percent') }}">
+                                        <span class="ws-range-unit">%</span>
+                                    </div>
+                                </div>
+                                <div class="ws-pop-group">
+                                    <div class="ws-pop-label">{{ _('Remaining days') }}</div>
+                                    <div class="ws-range">
+                                        <input type="number" class="ws-range-input" data-field="ws_days_min" step="1" inputmode="numeric" placeholder="{{ _('min') }}" aria-label="{{ _('Minimum remaining days') }}">
+                                        <span class="ws-range-sep">-</span>
+                                        <input type="number" class="ws-range-input" data-field="ws_days_max" step="1" inputmode="numeric" placeholder="{{ _('max') }}" aria-label="{{ _('Maximum remaining days') }}">
+                                        <span class="ws-range-unit">{{ _('day') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ws-pop-foot">
+                                <button type="button" class="ws-btn-ghost" data-filter-clear>{{ _('Clear all') }}</button>
+                                <button type="button" class="btn btn-primary" data-filter-apply>{{ _('Apply') }}</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ws-tool" id="wsSortTool">
+                        <button type="button" class="icon-btn ws-tool-btn{% if _wsk %} has-filter{% endif %}" id="wsSortBtn" title="{{ _('Sort') }}" aria-haspopup="true" aria-expanded="false">
+                            <i class="fa-solid fa-arrow-down-short-wide"></i>
+                        </button>
+                        <div class="ws-pop ws-sort-pop" id="wsSortPop" role="dialog" aria-label="{{ _('Sort') }}">
+                            <div class="ws-pop-head"><i class="fa-solid fa-arrow-down-short-wide"></i> <span>{{ _('Sort by') }}</span></div>
+                            <div class="ws-sort-dir">
+                                <button type="button" class="ws-dir-btn{% if _wsd != 'desc' %} active{% endif %}" data-dir="asc"><i class="fa-solid fa-arrow-up-short-wide"></i> {{ _('Ascending') }}</button>
+                                <button type="button" class="ws-dir-btn{% if _wsd == 'desc' %} active{% endif %}" data-dir="desc"><i class="fa-solid fa-arrow-down-short-wide"></i> {{ _('Descending') }}</button>
+                            </div>
+                            <div class="ws-sort-list">
+                                <button type="button" class="ws-sort-item{% if _wsk == 'name' %} active{% endif %}" data-key="name"><span>{{ _('User') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'status' %} active{% endif %}" data-key="status"><span>{{ _('Status') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'mode' %} active{% endif %}" data-key="mode"><span>{{ _('Reset Policy') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'usage' %} active{% endif %}" data-key="usage"><span>{{ _('Usage') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'usage_pct' %} active{% endif %}" data-key="usage_pct"><span>{{ _('Usage percent') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'days' %} active{% endif %}" data-key="days"><span>{{ _('Remaining days') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'expire' %} active{% endif %}" data-key="expire"><span>{{ _('Expire Date') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item{% if _wsk == 'online' %} active{% endif %}" data-key="online"><span>{{ _('Last Connection') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                                <button type="button" class="ws-sort-item ws-sort-none{% if not _wsk %} active{% endif %}" data-key=""><span>{{ _('Default order') }}</span><i class="fa-solid fa-check ws-sort-mark"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ws-chips" id="wsChips" hidden></div>
+            <div class="table-container animated-item delay-2">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">
+                                  <label class="custom-checkbox" onclick="event.stopPropagation()">
+                                      <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)">
+                                      <span class="checkmark"><i class="fa-solid fa-check"></i></span>
+                                  </label>
+                              </th>
+                              <th>{{ _('User') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th>{{ _('Reset Policy') }}</th>
+                            <th>{{ _('Usage') }}</th>
+                            <th>{{ _('Expire Date') }}</th>
+                            <th>{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                            {% for row in data %}
+                            <tr class="user-row" data-row="{{ loop.index }}" data-status="{{ 'banned' if not row.enable else ('active' if row.is_active else 'expired') }}" onclick="toggleDetails(this)">
+                                <td style="text-align: center; width: 40px; padding-right: 0;">
+                                    <label class="custom-checkbox" onclick="event.stopPropagation()">
+                                        <input type="checkbox" name="rowid" value="{{ get_pk_value(row) }}" class="user-checkbox action-checkbox" onchange="updateBulkCounter()">
+                                        <span class="checkmark"><i class="fa-solid fa-check"></i></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <div class="user-info-cell">
+                                        {% set _av = ((row.uuid|string)[-2:] | int(0, 16)) % 12 %}<div class="user-avatar-sm av-{{ _av }}">{{ row.name[0] | upper }}</div>
+                                        <div>
+                                            <div class="u-name">{{ row.name }}</div>
+                                            <div class="u-email">{{ row.comment if row.comment else _('No comment') }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if not row.enable %}
+                                        <span class="status-dot status-banned"></span> <span class="status-text">{{ _('Banned') }}</span>
+                                    {% elif row.is_active %}
+                                        <span class="status-dot status-active"></span> <span class="status-text">{{ _('Active') }}</span>
+                                    {% else %}
+                                        <span class="status-dot status-warning"></span> <span class="status-text">{{ _('Expired') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="reset-badge {{ row.mode|string if row.mode|string in ['daily', 'weekly', 'monthly'] else '' }}">{{ {'no_reset': _('No Reset'), 'daily': _('Daily'), 'weekly': _('Weekly'), 'monthly': _('Monthly')}.get(row.mode|string, row.mode|string) }}</span></td>
+                                <td>
+                                    <div class="usage-bar-wrapper">
+                                        <div class="usage-text">
+                                            <span>{{ ((row.current_usage | default(0, true)) / (1024**3)) | round(2) }} GB</span>{# watashi v12.2.130bv #}
+                                            <span class="text-muted">{{ (row.usage_limit_GB | default(0, true)) | round(2) }} GB</span>
+                                        </div>
+                                        <div class="progress-track">
+                                            <div class="progress-fill" style="width: {{ [((row.current_usage | default(0, true)) / ((row.usage_limit_GB | default(1, true)) * 1024**3)) * 100, 100] | min if (row.usage_limit_GB | default(0, true)) > 0 else 0 }}%; background: var(--primary-purple);"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-col">
+                                        {% set _exp = ws_user_expire(row) %}
+                                        <span class="date-main">{{ _exp.main }}</span>
+                                        {% if _exp.sub %}<span class="date-sub exp-{{ _exp.state }}">{{ _exp.sub }}</span>{% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="action-buttons" onclick="if (event.target === this) return; event.stopPropagation();">
+                                        {# watashi v12.2.130ci: the same answer the drawer gives, on the row itself,
+                                           so nobody has to open a user just to see whether they are connected.
+                                           The hidden span holds the timestamp the shared script reads. #}
+                                        {% if row.last_online and row.last_online.year > 1 %}
+                                        <span class="row-seen" title="{{ _('Last Connection') }}: {{ row.last_online.strftime('%Y-%m-%d %H:%M:%S') }}">
+                                            <span class="row-seen-dot"></span>
+                                            <span class="row-seen-ts" data-lastseen="{{ row.last_online.timestamp()|int }}"></span>
+                                            <span class="last-seen-rel"></span>
+                                        </span>
+                                        {% else %}
+                                        <span class="row-seen is-never" role="button" tabindex="0" aria-label="{{ _('No connection recorded yet') }}" data-say="{{ _('No connection recorded yet') }}" title="{{ _('No connection recorded yet') }}">
+                                            <span class="row-seen-dot"></span>
+                                            <span class="last-seen-rel">{{ _('Never') }}</span>
+                                        </span>
+                                        {% endif %}
+                                        <button type="button" class="act-btn" title="{{ _('Subscription Links') }}" onclick="openSubLinks(this)" data-name="{{ row.name }}" data-links='{{ ws_user_links(row) | tojson }}'><i class="fa-regular fa-copy"></i></button>
+                                        <button type="button" class="act-btn edit" title="{{ _('Edit') }}" onclick="openEditModal(this)" data-id="{{ get_pk_value(row) }}" data-name="{{ row.name }}" data-comment="{{ row.comment or '' }}" data-usage="{{ row.usage_limit_GB | default(0, true) }}" data-hwid="{{ row.hwid_limit }}" data-days="{{ row.package_days }}" data-mode="{{ row.mode }}" data-uuid="{{ row.uuid }}" data-enable="{{ '1' if row.enable else '0' }}" data-enforce="{{ '1' if row.hwid_enforce else '0' }}"><i class="fa-solid fa-pen"></i></button>
+                                        <form method="POST" action="{{ get_url('.delete_view') }}" style="display:inline; margin:0; padding:0;">
+                                            <input type="hidden" name="id" value="{{ get_pk_value(row) }}"><input type="hidden" name="ws_return" class="ws-return">
+                                            {% if delete_form and delete_form.csrf_token %}{{ delete_form.csrf_token }}{% elif csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                                            <button type="submit" class="act-btn delete" title="{{ _('Delete') }}" data-name='{{ row.name | tojson }}' data-confirm-kind="user" data-confirm-title="{{ _('Delete user') }}" data-confirm-message='{{ _("Are you sure you want to permanently delete the user “%(name)s”? This action cannot be undone.", name=row.name) | tojson }}' onclick="return wsConfirmDelete(this);"><i class="fa-regular fa-trash-can"></i></button>
+                                        </form>
+                                        <button type="button" class="act-btn details" title="{{ _('Details') }}" aria-expanded="false" onclick="toggleDetails(this.closest('tr.user-row'))"><i class="fa-solid fa-chevron-down toggle-icon"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="detail-row" id="detail-{{ loop.index }}">
+                                <td colspan="7" class="detail-cell">
+                                    <div class="detail-wrapper">
+                                        <div class="detail-inner">
+                                            <div class="detail-container">
+                                                <div class="detail-item">
+                                                    <span class="detail-label">{{ _('Protocols') }}</span>
+                                                    <div class="detail-value">
+                                                        {% set protos = ws_user_protocols(row) %}
+                                                        <div class="proto-box" data-proto-box data-uid="{{ row.id }}" onclick="event.stopPropagation()">
+                                                            <div class="proto-head">
+                                                                <span class="proto-count" data-proto-count></span>
+                                                                <span class="proto-status" data-proto-status></span>
+                                                            </div>
+                                                            <div class="proto-list">
+                                                                {% if protos %}
+                                                                <button type="button" class="proto-tag proto-all" data-proto-all title="{{ _('Turn every protocol on or off') }}">{{ _('All') }}</button>
+                                                                {% for p in protos %}
+                                                                <button type="button" class="proto-tag {{ 'on' if p.enabled else 'off' }}" data-proto="{{ p.name }}" title="{{ p.name }}">{{ p.name }}</button>
+                                                                {% endfor %}
+                                                                {% else %}
+                                                                <span class="proto-empty">{{ _('No protocols are enabled in the panel.') }}</span>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="detail-item" style="grid-column: span 1;">
+                                                    <div class="note-head">
+                                                        <span class="detail-label">{{ _('Note') }}</span>
+                                                        <span class="note-status" data-note-status></span>
+                                                    </div>
+                                                    <textarea class="note-input" placeholder="{{ _('Click and type to add a note...') }}" maxlength="512" data-note-input data-uid="{{ get_pk_value(row) }}" data-saved="{{ row.comment or '' }}" onclick="event.stopPropagation()">{{ row.comment or '' }}</textarea>
+                                                </div>
+                                                <div class="detail-item">
+                                                    <span class="detail-label">{{ _('Last Connection') }}</span>
+                                                    <div class="detail-value">
+                                                        {% if row.last_online and row.last_online.year > 1 %}
+                                                        <span data-lastseen="{{ row.last_online.timestamp()|int }}">{{ row.last_online.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                                                        <span class="last-seen-rel"></span>
+                                                        {% else %}
+                                                        <span class="last-seen-never">{{ _('Never') }}</span>
+                                                        <span class="text-muted" style="font-size: 11px;">{{ _('No connection recorded yet') }}</span>
+                                                        {% endif %}
+                                                    </div>
+                                                    <span class="detail-label" style="margin-top: 15px;">{{ _('Device Limit') }}</span>
+                                                    <div class="detail-value">{{ (row.hwid_limit|string + ' ' + _('Devices')) if row.hwid_limit else _('Unlimited') }}</div>
+                                                </div>
+                                                <div class="detail-item">
+                                                    <span class="detail-label">{{ _('Added By') }}</span>
+                                                    {# creator start #}
+                                                    {% set _cr = ws_user_creator(row) if ws_user_creator is defined else {} %}
+                                                    {% set _crname = _cr['name'] | default((row.admin.name if row.admin else none) or row.added_by, true) %}
+                                                    {% set _crknown = _cr['known'] | default(ws_user_creator is not defined, true) %}
+                                                    <div class="detail-value">
+                                                        <span class="creator-line">
+                                                            <span class="creator-name{% if not _crknown %} creator-unknown{% endif %}">{{ _crname }}</span>
+                                                            {% if _cr['is_you'] | default(false, true) %}<span class="creator-you">{{ _('you') }}</span>{% endif %}
+                                                            {% if _cr['role'] | default('', true) %}<span class="creator-role">{{ _cr['role'] }}</span>{% endif %}
+                                                        </span>
+                                                    </div>
+                                                    {# creator end #}
+                                                    <span class="detail-label" style="margin-top: 15px;">{{ _('Subscription') }}</span>
+                                                    <div class="detail-value" style="color: {{ 'var(--primary-green)' if row.enable else 'var(--text-muted)' }};">{{ _('Enabled') if row.enable else _('Disabled') }}</div>
+                                                    <div style="margin-top: 12px;">
+                                                        <span class="detail-label">{{ _('UUID') }}</span>
+                                                        <div class="uuid-container">
+                                                            <span class="uuid-display-text" style="color: var(--text-muted);">{{ row.uuid }}</span>
+                                                            <i class="fa-regular fa-copy icon-small uuid-copy-btn" data-uuid="{{ row.uuid }}" onclick="copyUuidValue(this, event)" title="{{ _('Copy UUID') }}"></i>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr class="ws-empty-row">
+                                <td colspan="7">
+                                    <div class="ws-empty">
+                                        {% if _wsc or search %}
+                                        <i class="fa-solid fa-filter-circle-xmark ws-empty-icon"></i>
+                                        <div class="ws-empty-title">{{ _('No users match these filters') }}</div>
+                                        <div class="ws-empty-text">{{ _('Try widening the range or clearing the filters.') }}</div>
+                                        <button type="button" class="btn btn-primary" data-filter-clear>{{ _('Clear all') }}</button>
+                                        {% else %}
+                                        <i class="fa-regular fa-user ws-empty-icon"></i>
+                                        <div class="ws-empty-title">{{ _('No users yet') }}</div>
+                                        <div class="ws-empty-text">{{ _('Create your first user to get started.') }}</div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+</tbody>
+                </table>
+            </div>
+
+            <div class="info-banner animated-item delay-3">
+                <i class="fa-solid fa-circle-info"></i>
+                <div style="flex: 1;">
+                    {{ _('User usage is updated every 6 minutes. Click') }} 
+                    <button type="button" class="sync-btn" onclick="location.reload()"><i class="fa-solid fa-rotate"></i> {{ _('here') }}</button> 
+                    {{ _('for an immediate update.') }}
+                </div>
+            </div>
+
+            
+            <div class="pagination animated-item delay-4" id="paginationContainer">
+                {# pager start #}
+                {% set _cur = page or 0 %}
+                {% set _total = count or 0 %}
+                {% set _pages = num_pages or 1 %}
+                {% set _from = (_cur * page_size) + 1 if _total else 0 %}
+                {% set _to = [(_cur + 1) * page_size, _total] | min %}
+                <div class="pg-left">
+                    <span class="page-info">{{ _('Showing %(first)s - %(last)s of %(total)s users', first=_from, last=_to, total=_total) }}</span>
+                    {% if can_set_page_size and page_size_url %}
+                    <div class="pg-size">
+                        <span class="pg-size-label">{{ _('Rows') }}</span>
+                        {% for _s in [10, 20, 50, 100] %}
+                        <a class="pg-size-btn{% if _s == page_size %} active{% endif %}" href="{{ page_size_url(_s) }}">{{ _s }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="page-controls">
+                    {% if _pages > 1 %}
+                    <div class="pg-jump" data-pages="{{ _pages }}" data-current="{{ _cur + 1 }}" data-error="{{ _('Enter a page number between 1 and %(max)s', max=_pages) }}">
+                        <span class="pg-jump-label">{{ _('Go to') }}</span>
+                        <input type="number" class="pg-jump-input" value="{{ _cur + 1 }}" min="1" max="{{ _pages }}" inputmode="numeric" aria-label="{{ _('Page number') }}">
+                        <button type="button" class="pg-btn pg-jump-go" title="{{ _('Go to page') }}"><i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <div class="pg-nav">
+                        {% if _cur > 0 %}
+                        <a class="pg-btn" href="{{ pager_url(0) }}" title="{{ _('First page') }}"><i class="fa-solid fa-angles-left"></i></a>
+                        <a class="pg-btn" href="{{ pager_url(_cur - 1) }}" title="{{ _('Previous page') }}"><i class="fa-solid fa-angle-left"></i></a>
+                        {% else %}
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angles-left"></i></span>
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angle-left"></i></span>
+                        {% endif %}
+                        {% set _start = [0, _cur - 2] | max %}
+                        {% set _end = [_pages - 1, _cur + 2] | min %}
+                        {% if _start > 0 %}<span class="pg-gap">...</span>{% endif %}
+                        {% for _p in range(_start, _end + 1) %}
+                        <a class="pg-btn{% if _p == _cur %} active{% endif %}" href="{{ pager_url(_p) }}">{{ _p + 1 }}</a>
+                        {% endfor %}
+                        {% if _end < _pages - 1 %}<span class="pg-gap">...</span>{% endif %}
+                        {% if _cur + 1 < _pages %}
+                        <a class="pg-btn" href="{{ pager_url(_cur + 1) }}" title="{{ _('Next page') }}"><i class="fa-solid fa-angle-right"></i></a>
+                        <a class="pg-btn" href="{{ pager_url(_pages - 1) }}" title="{{ _('Last page') }}"><i class="fa-solid fa-angles-right"></i></a>
+                        {% else %}
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angle-right"></i></span>
+                        <span class="pg-btn disabled"><i class="fa-solid fa-angles-right"></i></span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {# pager end #}
+            </div>
+
+        
+<script>
+    /* watashi v12.2.130ac: the page number, the search and the sorting of the list
+       ride along with every save so the panel can send the admin back to
+       the same view instead of to page one. A form submitted by script's
+       own submit() call fires no submit event, so the fields are filled on
+       load as well. */
+    (function wsKeepListPlace() {
+        function fill(root) {
+            var here = window.location.search || '';
+            var boxes = (root || document).querySelectorAll('input.ws-return');
+            Array.prototype.forEach.call(boxes, function (box) { box.value = here; });
+        }
+        fill(document);
+        document.addEventListener('submit', function () { fill(document); }, true);
+        document.addEventListener('click', function () { fill(document); }, true);
+    })();
+</script>
+<form id="bulkActionForm" method="POST" action="{{ get_url('.bulk_action') }}" style="display:none;"><input type="hidden" name="action" id="bulkActionInput"><input type="hidden" name="ws_return" class="ws-return"></form>
+    <script src="{{ static_url_for(filename='js/qrcode.js') }}"></script>
+
+    <div class="modal-overlay" id="subLinksModal">
+        <div class="modal-box" style="max-width: 470px;">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-link" style="color: var(--primary-purple);"></i> {{ _('Subscription Links') }}</div>
+                <button class="modal-close" onclick="closeModal('subLinksModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="sub-links-user"><i class="fa-solid fa-user"></i> <span id="subLinksUser"></span></div>
+                <div class="sub-links-list" id="subLinksList"></div>
+                <div class="sub-qr-panel" id="subQrPanel">
+                    <div class="sub-qr-box" id="subQrBox" title="{{ _('Click to copy this QR code as an image') }}"></div>
+                    <div class="sub-qr-label" id="subQrLabel"></div>
+                    <div class="sub-qr-hint">{{ _('Click the QR code to copy it as an image') }}</div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="closeModal('subLinksModal')">{{ _('Close') }}</button></div>
+        </div>
+    </div>
+
+<script>
+        // Edit modal populate + open
+        function openEditModal(btn) {
+            var gv = function(k){ return btn.getAttribute('data-' + k) || ''; };
+            var f = document.getElementById('editUserForm');
+            document.getElementById('editUserId').value = gv('id');
+            f.querySelector('[name=name]').value = gv('name');
+            f.querySelector('[name=comment]').value = gv('comment');
+            f.querySelector('[name=usage_limit_GB]').value = gv('usage');
+            f.querySelector('[name=hwid_limit]').value = gv('hwid');
+            var wsEnf = f.querySelector('[name=hwid_enforce]');  // watashi v12.2.71
+            if (wsEnf) wsEnf.checked = gv('enforce') === '1';
+            f.querySelector('[name=package_days]').value = gv('days');
+            document.getElementById('editUuidInput').value = gv('uuid');
+            var en = f.querySelector('[name=enable]');
+            if (en) en.checked = (gv('enable') === '1');
+            var ru = f.querySelector('[name=reset_usage]');
+            if (ru) ru.checked = false;
+            var rd = f.querySelector('[name=reset_days]');
+            if (rd) rd.checked = false;
+            var mode = gv('mode') || 'no_reset';
+            var cont = document.getElementById('editModeDropdown');
+            if (cont) {
+                var hidden = cont.querySelector('input[name=mode]');
+                if (hidden) hidden.value = mode;
+                var trig = cont.querySelector('.dropdown-trigger span');
+                cont.querySelectorAll('.dropdown-option').forEach(function(o){
+                    if (o.getAttribute('data-value') === mode) {
+                        o.classList.add('selected');
+                        if (trig) trig.textContent = o.textContent;
+                    } else {
+                        o.classList.remove('selected');
+                    }
+                });
+            }
+            openModal('editUserModal');
+        }
+
+        // ===== Inline note editing with auto-save =====
+        (function noteAutoSave() {
+            var SAVE_URL = {{ get_url('.save_note') | tojson }};
+            var DEBOUNCE = 700;
+            var timers = new WeakMap();
+
+            function isNote(el) {
+                return !!(el && el.matches && el.matches('[data-note-input]'));
+            }
+
+            function setStatus(box, text, cls) {
+                var item = box.closest('.detail-item');
+                var el = item ? item.querySelector('[data-note-status]') : null;
+                if (!el) return;
+                el.textContent = text || '';
+                el.className = 'note-status' + (text ? ' on' : '') + (cls ? ' ' + cls : '');
+            }
+
+            // Keep the collapsed row summary and the edit modal in sync.
+            function syncRow(box, value) {
+                var detailRow = box.closest('tr');
+                var userRow = detailRow ? detailRow.previousElementSibling : null;
+                if (!userRow) return;
+                var summary = userRow.querySelector('.u-email');
+                if (summary) summary.textContent = value || {{ _('No comment')|tojson }};
+                var editBtn = userRow.querySelector('.act-btn.edit');
+                if (editBtn) editBtn.setAttribute('data-comment', value || '');
+            }
+
+            function save(box) {
+                var value = box.value;
+                if (value === (box.getAttribute('data-saved') || '')) {
+                    setStatus(box, '', '');
+                    return;
+                }
+                setStatus(box, {{ _('Saving')|tojson }}, '');
+                var body = new URLSearchParams();
+                body.append('user_id', box.getAttribute('data-uid') || '');
+                body.append('comment', value);
+                fetch(SAVE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString(),
+                    credentials: 'same-origin'
+                }).then(function (r) {
+                    return r.json().catch(function () {
+                        return { ok: r.ok };
+                    });
+                }).then(function (d) {
+                    if (!d || !d.ok) throw new Error((d && d.error) || {{ _('Save failed')|tojson }});
+                    box.setAttribute('data-saved', value);
+                    syncRow(box, value);
+                    setStatus(box, {{ _('Saved')|tojson }}, 'saved');
+                    if (window.wsToast) window.wsToast({{ _('Note saved')|tojson }}, 'success');
+                    setTimeout(function () {
+                        setStatus(box, '', '');
+                    }, 1800);
+                }).catch(function (err) {
+                    setStatus(box, {{ _('Not saved')|tojson }}, 'failed');
+                    if (window.wsToast) window.wsToast({{ _('Could not save the note:')|tojson }} + ' ' + err.message, 'error');
+                });
+            }
+
+            document.addEventListener('input', function (e) {
+                if (!isNote(e.target)) return;
+                var box = e.target;
+                setStatus(box, 'Editing', '');
+                clearTimeout(timers.get(box));
+                timers.set(box, setTimeout(function () {
+                    save(box);
+                }, DEBOUNCE));
+            }, true);
+
+            // Save right away when focus leaves the box or the row is collapsed.
+            document.addEventListener('blur', function (e) {
+                if (!isNote(e.target)) return;
+                var box = e.target;
+                clearTimeout(timers.get(box));
+                save(box);
+            }, true);
+
+            document.addEventListener('keydown', function (e) {
+                if (!isNote(e.target)) return;
+                var box = e.target;
+                if (e.key === 'Escape') {
+                    box.value = box.getAttribute('data-saved') || '';
+                    setStatus(box, '', '');
+                    clearTimeout(timers.get(box));
+                    box.blur();
+                } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    clearTimeout(timers.get(box));
+                    save(box);
+                    e.preventDefault();
+                }
+            }, true);
+        })();
+
+        // ===== Human friendly "Last Connection" labels =====
+        // The timestamp is an absolute epoch produced on the server, so the
+        // relative label is correct no matter which timezone the browser is in.
+        (function lastSeenLabels() {
+            var ONLINE_WINDOW = 120; // seconds - matches the panel's own Online badge
+
+            function humanize(sec) {
+                if (sec < 60) return {{ _('a few seconds ago')|tojson }};
+                var m = Math.floor(sec / 60);
+                if (m < 60) return m + (m === 1 ? {{ _(' minute ago')|tojson }} : {{ _(' minute ago')|tojson }});
+                var h = Math.floor(m / 60);
+                if (h < 24) return h + (h === 1 ? {{ _(' hour ago')|tojson }} : {{ _(' hour ago')|tojson }});
+                var d = Math.floor(h / 24);
+                if (d < 30) return d + (d === 1 ? {{ _(' day ago')|tojson }} : {{ _(' day ago')|tojson }});
+                var mo = Math.floor(d / 30);
+                if (mo < 12) return mo + (mo === 1 ? {{ _(' month ago')|tojson }} : {{ _(' month ago')|tojson }});
+                var y = Math.floor(d / 365);
+                return y + (y === 1 ? {{ _(' year ago')|tojson }} : {{ _(' year ago')|tojson }});
+            }
+
+            function refresh() {
+                document.querySelectorAll('[data-lastseen]').forEach(function (el) {
+                    var ts = parseInt(el.getAttribute('data-lastseen'), 10);
+                    if (!ts) return;
+                    var holder = el.parentElement;
+                    var rel = holder ? holder.querySelector('.last-seen-rel') : null;
+                    if (!rel) return;
+                    var diff = Math.floor(Date.now() / 1000) - ts;
+                    if (diff < 0) diff = 0;
+                    var live = diff <= ONLINE_WINDOW;
+                    rel.textContent = live ? {{ _('Online now')|tojson }} : humanize(diff);
+                    rel.className = live ? 'last-seen-rel is-online' : 'last-seen-rel';
+                    /* watashi v12.2.130ci: the row chip is painted from the same clock,
+                       so the drawer and the row can never disagree. */
+                    var chip = holder.classList && holder.classList.contains('row-seen') ? holder : null;
+                    if (chip) {
+                        chip.classList.toggle('is-online', live);
+                        /* watashi v12.2.130co: amber for seen today, plain for older, so
+                           the dot alone answers the question on a phone. */
+                        chip.classList.toggle('is-today', !live && diff <= 86400);
+                        /* the sentence a tap should say, kept next to the dot that says it */
+                        var seen = chip.getAttribute('title') || '';
+                        chip.setAttribute('data-say', live ? {{ _('Online now')|tojson }} : rel.textContent + (seen ? ' \u2014 ' + seen : ''));
+                        chip.setAttribute('aria-label', chip.getAttribute('data-say'));
+                    }
+                });
+            }
+
+            /* watashi v12.2.130co: a phone cannot hover, so the chip is tapped
+               instead. The listener has to sit on the chip itself: the action
+               column stops every click from travelling any further, so a
+               listener on the document would never hear this one. */
+            function seenSay(ev) {
+                var chip = ev.currentTarget;
+                var text = chip.getAttribute('data-say') || chip.getAttribute('title') || '';
+                if (!text) return;
+                ev.stopPropagation();
+                if (window.wsToast) window.wsToast(text, 'info', 3200);
+            }
+
+            function seenWire() {
+                var all = document.querySelectorAll('.row-seen');
+                for (var i = 0; i < all.length; i++) {
+                    var chip = all[i];
+                    if (chip.getAttribute('data-wired')) continue;
+                    chip.setAttribute('data-wired', '1');
+                    chip.setAttribute('role', 'button');
+                    chip.setAttribute('tabindex', '0');
+                    chip.addEventListener('click', seenSay);
+                    chip.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); seenSay(ev); }
+                    });
+                }
+            }
+
+            refresh();
+            seenWire();
+            setInterval(function () { refresh(); seenWire(); }, 30000);
+        })();
+
+        // Smooth Expandable Rows Logic
+        function setExpanded(row, open) {
+            const btn = row.querySelector('.act-btn.details');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function toggleDetails(row) {
+            if (!row) return;
+            const detailRow = row.nextElementSibling;
+            const wrapper = detailRow ? detailRow.querySelector('.detail-wrapper') : null;
+            if (!wrapper) return;
+            
+            if (row.classList.contains('active-row')) {
+                row.classList.remove('active-row');
+                wrapper.classList.remove('open');
+                setExpanded(row, false);
+                setTimeout(() => {
+                    if (!row.classList.contains('active-row')) {
+                        detailRow.style.display = 'none';
+                    }
+                }, 350); 
+            } else {
+                document.querySelectorAll('.user-row.active-row').forEach(el => {
+                    el.classList.remove('active-row');
+                    setExpanded(el, false);
+                    const otherDetail = el.nextElementSibling;
+                    const otherWrapper = otherDetail ? otherDetail.querySelector('.detail-wrapper') : null;
+                    if (!otherWrapper) return;
+                    otherWrapper.classList.remove('open');
+                    setTimeout(() => {
+                        if (!el.classList.contains('active-row')) {
+                            otherDetail.style.display = 'none';
+                        }
+                    }, 350);
+                });
+                
+                detailRow.style.display = 'table-row';
+                void detailRow.offsetWidth; 
+                
+                row.classList.add('active-row');
+                wrapper.classList.add('open');
+                setExpanded(row, true);
+            }
+        }
+
+        // ===== Subscription links + QR codes =====
+        (function subLinks() {
+            var QR_SIZE = 190; // big enough to scan, small enough to fit the modal
+
+            function toast(msg, type) {
+                if (window.wsToast) window.wsToast(msg, type);
+            }
+
+            // Clipboard with a fallback for non secure contexts (plain http / IP)
+            function copyText(text) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(text);
+                }
+                return new Promise(function (resolve, reject) {
+                    try {
+                        var ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.setAttribute('readonly', '');
+                        ta.style.position = 'fixed';
+                        ta.style.top = '-1000px';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        var ok = document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        if (ok) resolve();
+                        else reject(new Error('copy rejected'));
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+            window.wsCopyText = copyText;
+
+            function canvasToClipboard(canvas) {
+                if (!navigator.clipboard || !window.ClipboardItem || !canvas.toBlob) {
+                    toast({{ _('This browser cannot copy images')|tojson }}, 'warning');
+                    return;
+                }
+                canvas.toBlob(function (blob) {
+                    if (!blob) {
+                        toast({{ _('Could not build the QR image')|tojson }}, 'error');
+                        return;
+                    }
+                    var item = new ClipboardItem({ 'image/png': blob });
+                    navigator.clipboard.write([item]).then(function () {
+                        toast({{ _('QR code image copied')|tojson }}, 'success');
+                    }).catch(function () {
+                        toast({{ _('Could not copy the QR image')|tojson }}, 'error');
+                    });
+                }, 'image/png');
+            }
+
+            function copyQrImage() {
+                var box = document.getElementById('subQrBox');
+                var canvas = box.querySelector('canvas');
+                if (canvas) {
+                    canvasToClipboard(canvas);
+                    return;
+                }
+                var img = box.querySelector('img');
+                if (!img) {
+                    toast({{ _('No QR code to copy')|tojson }}, 'warning');
+                    return;
+                }
+                var c = document.createElement('canvas');
+                c.width = img.naturalWidth || QR_SIZE;
+                c.height = img.naturalHeight || QR_SIZE;
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                canvasToClipboard(c);
+            }
+
+            function showQr(item, btn) {
+                var panel = document.getElementById('subQrPanel');
+                var box = document.getElementById('subQrBox');
+                var wasActive = btn.classList.contains('active');
+
+                document.querySelectorAll('.sub-link-qr.active').forEach(function (el) {
+                    el.classList.remove('active');
+                });
+
+                if (wasActive) {
+                    panel.classList.remove('open');
+                    box.innerHTML = '';
+                    return;
+                }
+
+                if (typeof QRCode === 'undefined') {
+                    toast({{ _('QR generator failed to load')|tojson }}, 'error');
+                    return;
+                }
+
+                btn.classList.add('active');
+                document.getElementById('subQrLabel').textContent = item.label || '';
+                box.innerHTML = '';
+                new QRCode(box, {
+                    text: item.link,
+                    width: QR_SIZE,
+                    height: QR_SIZE,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                panel.classList.add('open');
+            }
+
+            function render(name, links) {
+                var list = document.getElementById('subLinksList');
+                var panel = document.getElementById('subQrPanel');
+
+                document.getElementById('subLinksUser').textContent = name || '';
+                panel.classList.remove('open');
+                document.getElementById('subQrBox').innerHTML = '';
+                list.innerHTML = '';
+
+                if (!links || !links.length) {
+                    var empty = document.createElement('div');
+                    empty.className = 'sub-links-empty';
+                    empty.textContent = {{ _('No domains are configured in the panel yet.')|tojson }};
+                    list.appendChild(empty);
+                    return;
+                }
+
+                links.forEach(function (item) {
+                    var row = document.createElement('div');
+                    row.className = 'sub-link-row';
+
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'sub-link-btn';
+                    btn.title = item.link;
+
+                    var icon = document.createElement('i');
+                    icon.className = item.kind === 'cdn' ? 'fa-solid fa-bolt' : 'fa-solid fa-share-nodes';
+
+                    var label = document.createElement('span');
+                    label.className = 'sub-link-name';
+                    label.textContent = item.label || item.domain || '';
+
+                    var badge = document.createElement('span');
+                    badge.className = 'sub-link-badge ' + (item.current ? 'current' : item.kind);
+                    badge.textContent = item.current ? {{ _('Current')|tojson }} : (item.kind === 'cdn' ? 'CDN' : {{ _('Direct')|tojson }});
+
+                    btn.appendChild(icon);
+                    btn.appendChild(label);
+                    btn.appendChild(badge);
+                    btn.addEventListener('click', function () {
+                        copyText(item.link).then(function () {
+                            toast({{ _('Subscription link copied')|tojson }}, 'success');
+                        }).catch(function () {
+                            toast({{ _('Could not copy the link')|tojson }}, 'error');
+                        });
+                    });
+
+                    // watashi v12.2.130ab: the admin links modal has always had this
+                    // arrow and the user one did not, so a subscription link
+                    // could only be copied and pasted by hand.
+                    var open = document.createElement('a');
+                    open.className = 'sub-link-open';
+                    open.href = item.link;
+                    open.target = '_blank';
+                    open.rel = 'noopener';
+                    open.title = {{ _('Open in a new tab')|tojson }};
+                    open.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i>';
+
+                    var qrBtn = document.createElement('button');
+                    qrBtn.type = 'button';
+                    qrBtn.className = 'sub-link-qr';
+                    qrBtn.title = {{ _('Show QR code')|tojson }};
+                    qrBtn.innerHTML = '<i class="fa-solid fa-qrcode"></i>';
+                    qrBtn.addEventListener('click', function () {
+                        showQr(item, qrBtn);
+                    });
+
+                    row.appendChild(btn);
+                    row.appendChild(open);
+                    row.appendChild(qrBtn);
+                    list.appendChild(row);
+                });
+            }
+
+            window.openSubLinks = function (trigger) {
+                var links = [];
+                try {
+                    links = JSON.parse(trigger.getAttribute('data-links') || '[]');
+                } catch (err) {
+                    links = [];
+                }
+                render(trigger.getAttribute('data-name') || '', links);
+                openModal('subLinksModal');
+            };
+
+            var qrBox = document.getElementById('subQrBox');
+            if (qrBox) qrBox.addEventListener('click', copyQrImage);
+        })();
+
+        // ===== Per-user protocol switches =====
+        (function protoSwitches() {
+            var SAVE_URL = {{ get_url('.save_protocols') | tojson }};
+            var DEBOUNCE = 700;
+            var timers = new WeakMap();
+
+            function tagsOf(box) {
+                return Array.prototype.slice.call(box.querySelectorAll('[data-proto]'));
+            }
+
+            function setStatus(box, text, cls) {
+                var el = box.querySelector('[data-proto-status]');
+                if (!el) return;
+                el.textContent = text || '';
+                el.className = 'proto-status' + (cls ? ' ' + cls : '');
+            }
+
+            function refresh(box) {
+                var tags = tagsOf(box);
+                var on = tags.filter(function (t) {
+                    return t.classList.contains('on');
+                });
+                var countEl = box.querySelector('[data-proto-count]');
+                if (countEl) countEl.textContent = on.length + ' / ' + tags.length + ' active';
+                var all = box.querySelector('[data-proto-all]');
+                if (all) {
+                    var everyOn = tags.length > 0 && on.length === tags.length;
+                    all.classList.toggle('off', !everyOn);
+                }
+            }
+
+            function save(box) {
+                var off = tagsOf(box).filter(function (t) {
+                    return !t.classList.contains('on');
+                }).map(function (t) {
+                    return t.getAttribute('data-proto');
+                });
+                var body = new URLSearchParams();
+                body.append('user_id', box.getAttribute('data-uid') || '');
+                body.append('disabled', off.join(','));
+                setStatus(box, {{ _('Saving')|tojson }}, 'on');
+                fetch(SAVE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString(),
+                    credentials: 'same-origin'
+                }).then(function (r) {
+                    return r.json();
+                }).then(function (data) {
+                    if (data && data.ok) {
+                        setStatus(box, {{ _('Saved')|tojson }}, 'saved');
+                        setTimeout(function () {
+                            setStatus(box, '', '');
+                        }, 1800);
+                    } else {
+                        setStatus(box, {{ _('Failed')|tojson }}, 'failed');
+                        if (window.wsToast) window.wsToast((data && data.error) || {{ _('Could not save the protocols')|tojson }}, 'error');
+                    }
+                }).catch(function () {
+                    setStatus(box, {{ _('Failed')|tojson }}, 'failed');
+                    if (window.wsToast) window.wsToast({{ _('Could not save the protocols')|tojson }}, 'error');
+                });
+            }
+
+            function queueSave(box) {
+                var pending = timers.get(box);
+                if (pending) clearTimeout(pending);
+                timers.set(box, setTimeout(function () {
+                    save(box);
+                }, DEBOUNCE));
+            }
+
+            // The protocol box deliberately stops click propagation so that
+            // clicking inside it can never collapse the details row. A
+            // delegated listener on document would therefore never receive the
+            // event at all, which is why the buttons appeared dead. The handler
+            // is bound to each box directly instead: several listeners on the
+            // same element all run, because stopPropagation only blocks the
+            // journey to ancestors, not siblings on the same node.
+            function onProtoClick(e) {
+                if (!e.target || !e.target.closest) return;
+                var tag = e.target.closest('[data-proto], [data-proto-all]');
+                if (!tag) return;
+                var box = tag.closest('[data-proto-box]');
+                if (!box) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (tag.hasAttribute('data-proto-all')) {
+                    var tags = tagsOf(box);
+                    var everyOn = tags.length > 0 && tags.every(function (t) {
+                        return t.classList.contains('on');
+                    });
+                    tags.forEach(function (t) {
+                        t.classList.toggle('on', !everyOn);
+                        t.classList.toggle('off', everyOn);
+                    });
+                } else {
+                    var isOn = tag.classList.contains('on');
+                    tag.classList.toggle('on', !isOn);
+                    tag.classList.toggle('off', isOn);
+                }
+                refresh(box);
+                queueSave(box);
+            }
+
+            document.querySelectorAll('[data-proto-box]').forEach(function (box) {
+                box.addEventListener('click', onProtoClick);
+                refresh(box);
+            });
+        })();
+
+        // ===== UUID copy buttons =====
+        (function uuidCopy() {
+            var RESET = 1400;
+
+            // Prefers the resilient helper from the subscription links feature,
+            // which falls back to execCommand when clipboard API is blocked.
+            function copyValue(text) {
+                if (window.wsCopyText) return window.wsCopyText(text);
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(text);
+                }
+                return Promise.reject(new Error('clipboard unavailable'));
+            }
+
+            function flash(el) {
+                if (!el) return;
+                el.classList.add('copied');
+                el.classList.remove('fa-regular', 'fa-copy');
+                el.classList.add('fa-solid', 'fa-check');
+                setTimeout(function () {
+                    el.classList.remove('copied', 'fa-solid', 'fa-check');
+                    el.classList.add('fa-regular', 'fa-copy');
+                }, RESET);
+            }
+
+            function ok(label) {
+                if (window.wsToast) window.wsToast(label + ' ' + {{ _('copied')|tojson }}, 'success');
+            }
+
+            function failed(label) {
+                if (window.wsToast) window.wsToast(label + ' ' + {{ _('could not be copied')|tojson }}, 'error');
+            }
+
+            window.copyUuidValue = function (el, ev) {
+                if (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                }
+                var value = (el && el.getAttribute('data-uuid')) || '';
+                if (!value) {
+                    failed('UUID');
+                    return;
+                }
+                copyValue(value).then(function () {
+                    flash(el);
+                    ok('UUID');
+                }).catch(function () {
+                    failed('UUID');
+                });
+            };
+
+            window.copyInputValue = function (id, label) {
+                var name = label || 'UUID';
+                var input = document.getElementById(id);
+                var value = input ? (input.value || '') : '';
+                if (!value) {
+                    failed(name);
+                    return;
+                }
+                copyValue(value).then(function () {
+                    ok(name);
+                }).catch(function () {
+                    failed(name);
+                });
+            };
+        })();
+
+        // Modal Logic
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+            if (modalId === 'createUserModal') {
+                const u = document.getElementById('createUuidInput');
+                if (u && window.crypto && crypto.randomUUID) u.value = crypto.randomUUID();
+            }
+        }
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-overlay')) {
+                e.target.classList.remove('show');
+            }
+        });
+
+        // Custom Dropdown Logic
+        document.querySelectorAll('.dropdown-container').forEach(container => {
+            const trigger = container.querySelector('.dropdown-trigger');
+            const triggerText = trigger.querySelector('span');
+            const options = container.querySelectorAll('.dropdown-option');
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.dropdown-container.open').forEach(other => {
+                    if (other !== container) other.classList.remove('open');
+                });
+                if (!container.classList.contains('open')) {
+                    const menu = container.querySelector('.dropdown-menu');
+                    const clip = container.closest('.modal-body') || document.documentElement;
+                    const tRect = trigger.getBoundingClientRect();
+                    const cRect = clip.getBoundingClientRect();
+                    const menuH = menu.scrollHeight || menu.offsetHeight || 200;
+                    const spaceBelow = cRect.bottom - tRect.bottom;
+                    const spaceAbove = tRect.top - cRect.top;
+                    if (spaceBelow < menuH + 16 && spaceAbove > spaceBelow) {
+                        container.classList.add('dropup');
+                    } else {
+                        container.classList.remove('dropup');
+                    }
+                }
+                container.classList.toggle('open');
+            });
+
+            options.forEach(option => {
+                option.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    options.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    triggerText.textContent = option.textContent;
+                    container.classList.remove('open');
+                    const _val = option.getAttribute('data-value');
+                    if (_val !== null) {
+                        const _h = container.querySelector('input[type="hidden"]');
+                        if (_h) _h.value = _val;
+                        if (container.classList.contains('status-filter')) applyStatusFilter(_val);
+                    }
+                });
+            });
+        });
+
+        window.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-container.open').forEach(container => {
+                container.classList.remove('open');
+            });
+        });
+    
+        // --- Bulk Actions Logic ---
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const bulkBtn = document.getElementById('bulkBtn');
+        const selectedCountSpan = document.getElementById('selectedCount');
+        const bulkMenu = document.getElementById('bulkMenu');
+
+        function updateBulkCounter() {
+            const checkedCount = document.querySelectorAll('.user-checkbox:checked').length;
+            selectedCountSpan.textContent = checkedCount;
+            
+            if (checkedCount > 0) {
+                bulkBtn.classList.add('active');
+            } else {
+                bulkBtn.classList.remove('active');
+                bulkMenu.classList.remove('show');
+            }
+            
+            // Handle master checkbox state
+            const visibleRows = Array.from(document.querySelectorAll('.user-row')).filter(r => r.style.display !== 'none');
+            const checkedVisibleRows = visibleRows.filter(r => r.querySelector('.user-checkbox').checked).length;
+            if(selectAllCheckbox) {
+                selectAllCheckbox.checked = (checkedVisibleRows === visibleRows.length && visibleRows.length > 0);
+            }
+        }
+
+        function toggleSelectAll(master) {
+            const visibleRows = Array.from(document.querySelectorAll('.user-row')).filter(r => r.style.display !== 'none');
+            visibleRows.forEach(row => {
+                const cb = row.querySelector('.user-checkbox');
+                if (cb) cb.checked = master.checked;
+            });
+            updateBulkCounter();
+        }
+
+        function toggleBulkMenu() {
+            if (bulkBtn.classList.contains('active')) {
+                bulkMenu.classList.toggle('show');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('bulkActionsContainer');
+            if (container && !container.contains(e.target)) {
+                if(bulkMenu) bulkMenu.classList.remove('show');
+            }
+        });
+
+        // The list is paged on the server, so hiding rows in the browser would
+        // only filter the current page and leave the counter and the pager
+        // lying. The status choice is sent to the server instead.
+        function applyStatusFilter(val) {
+            if (typeof window.wsListNavigate === 'function') {
+                window.wsListNavigate({ ws_status: val });
+            }
+        }
+
+        function handleBulkAction(action) {
+            const selected = document.querySelectorAll('.user-checkbox:checked').length;
+            if (selected === 0) return;
+            
+            
+            // Themed dialog instead of the browser one: the native dialog cannot
+            // be styled and it freezes and hides the custom cursor.
+            const titles = {
+                'enable': {{ _('Enable users')|tojson }},
+                'disable': {{ _('Disable users')|tojson }},
+                'reset_usage': {{ _('Reset usage')|tojson }},
+                'reset_day': {{ _('Reset day counter')|tojson }},
+                'delete': {{ _('Delete users')|tojson }}
+            };
+            const messages = {
+                'enable': {{ _('%(count)s selected users will be enabled.', count='%(count)s')|tojson }},
+                'disable': {{ _('%(count)s selected users will be disabled.', count='%(count)s')|tojson }},
+                'reset_usage': {{ _('Usage will be reset for %(count)s selected users.', count='%(count)s')|tojson }},
+                'reset_day': {{ _('The day counter will be reset for %(count)s selected users.', count='%(count)s')|tojson }},
+                'delete': {{ _('%(count)s selected users will be permanently deleted.', count='%(count)s')|tojson }}
+            };
+            wsConfirm({
+                title: titles[action] || {{ _('Please confirm')|tojson }},
+                message: (messages[action] || '').replace('%(count)s', selected),
+                confirmText: action === 'delete' ? {{ _('Delete')|tojson }} : {{ _('Continue')|tojson }},
+                cancelText: {{ _('Cancel')|tojson }},
+                danger: action === 'delete'
+            }).then(function (agreed) {
+                if (!agreed) return;
+                const _f = document.getElementById('bulkActionForm');
+                _f.querySelectorAll('input[name="rowid"]').forEach(el => el.remove());
+                document.getElementById('bulkActionInput').value = action;
+                document.querySelectorAll('.user-checkbox:checked').forEach(cb => {
+                    const _i = document.createElement('input');
+                    _i.type = 'hidden'; _i.name = 'rowid'; _i.value = cb.value;
+                    _f.appendChild(_i);
+                });
+                _f.submit();
+            });
+        }
+
+        /* --- toolbar filters and ordering ---------------------------------
+           The funnel and the sort button used to be decoration. They now drive
+           real query arguments (ws_*) that the server understands, so the
+           result is filtered and ordered across every page, not just this one. */
+        (function wsListTools() {
+            var tool = document.getElementById('wsFilterTool');
+            var pop = document.getElementById('wsFilterPop');
+            var sortTool = document.getElementById('wsSortTool');
+            var sortPop = document.getElementById('wsSortPop');
+            if (!tool || !pop || !sortTool || !sortPop) { return; }
+
+            var FIELDS = ['ws_status', 'ws_mode', 'ws_note', 'ws_online',
+                'ws_usage_min', 'ws_usage_max', 'ws_days_min', 'ws_days_max'];
+            var GROUPS = {
+                ws_status: {{ _('Status')|tojson }},
+                ws_mode: {{ _('Reset Policy')|tojson }},
+                ws_note: {{ _('Note')|tojson }},
+                ws_online: {{ _('Connection')|tojson }},
+                usage: {{ _('Usage')|tojson }},
+                days: {{ _('Remaining days')|tojson }},
+                sort: {{ _('Sort')|tojson }}
+            };
+            var VALUES = {
+                ws_status: {
+                    active: {{ _('Active')|tojson }},
+                    expired: {{ _('Expired')|tojson }},
+                    banned: {{ _('Banned')|tojson }}
+                },
+                ws_mode: {
+                    no_reset: {{ _('No Reset')|tojson }},
+                    daily: {{ _('Daily')|tojson }},
+                    weekly: {{ _('Weekly')|tojson }},
+                    monthly: {{ _('Monthly')|tojson }}
+                },
+                ws_note: {
+                    'with': {{ _('Has a note')|tojson }},
+                    without: {{ _('Without a note')|tojson }}
+                },
+                ws_online: { '1': {{ _('Online now')|tojson }} }
+            };
+            var SORTS = {
+                name: {{ _('User')|tojson }},
+                status: {{ _('Status')|tojson }},
+                mode: {{ _('Reset Policy')|tojson }},
+                usage: {{ _('Usage')|tojson }},
+                usage_pct: {{ _('Usage percent')|tojson }},
+                days: {{ _('Remaining days')|tojson }},
+                expire: {{ _('Expire Date')|tojson }},
+                online: {{ _('Last Connection')|tojson }},
+                uuid: 'UUID'
+            };
+            var DAY_UNIT = {{ _('day')|tojson }};
+            var CLEAR_ALL = {{ _('Clear all filters')|tojson }};
+            var REMOVE_ONE = {{ _('Remove this filter')|tojson }};
+
+            function params() {
+                return new URL(window.location.href).searchParams;
+            }
+
+            function get(key) {
+                var v = params().get(key);
+                return (v === null || v === 'all') ? '' : v;
+            }
+
+            // Changing a filter always sends the reader back to the first page:
+            // page 5 of a narrower result set would otherwise be empty.
+            function navigate(patch, keepPage) {
+                var u = new URL(window.location.href);
+                Object.keys(patch).forEach(function (key) {
+                    var v = patch[key];
+                    if (v === null || v === undefined || v === '' || v === 'all') {
+                        u.searchParams.delete(key);
+                    } else {
+                        u.searchParams.set(key, String(v));
+                    }
+                });
+                if (!keepPage) { u.searchParams.delete('page'); }
+                window.location.href = u.toString();
+            }
+            window.wsListNavigate = navigate;
+
+            function num(raw, lo, hi) {
+                var t = String(raw === null || raw === undefined ? '' : raw).trim();
+                if (!t) { return ''; }
+                var v = parseFloat(t.replace(',', '.'));
+                if (isNaN(v)) { return ''; }
+                v = Math.round(v);
+                if (v < lo) { v = lo; }
+                if (v > hi) { v = hi; }
+                return String(v);
+            }
+
+            /* ---- the filter panel ---- */
+            var draft = {};
+            FIELDS.forEach(function (f) { draft[f] = get(f); });
+
+            function paint() {
+                pop.querySelectorAll('.ws-pills').forEach(function (group) {
+                    var field = group.getAttribute('data-field');
+                    var fallback = group.getAttribute('data-default') || '';
+                    var cur = draft[field] || '';
+                    group.querySelectorAll('.ws-pill').forEach(function (pill) {
+                        var v = pill.getAttribute('data-value');
+                        var on = (v === cur) || (!cur && v === fallback);
+                        pill.classList.toggle('active', !!on);
+                    });
+                });
+                pop.querySelectorAll('.ws-range-input').forEach(function (input) {
+                    input.value = draft[input.getAttribute('data-field')] || '';
+                });
+            }
+
+            pop.querySelectorAll('.ws-pills').forEach(function (group) {
+                group.querySelectorAll('.ws-pill').forEach(function (pill) {
+                    pill.addEventListener('click', function () {
+                        draft[group.getAttribute('data-field')] = pill.getAttribute('data-value');
+                        paint();
+                    });
+                });
+            });
+
+            function readRanges() {
+                pop.querySelectorAll('.ws-range-input').forEach(function (input) {
+                    draft[input.getAttribute('data-field')] = input.value;
+                });
+                draft.ws_usage_min = num(draft.ws_usage_min, 0, 100);
+                draft.ws_usage_max = num(draft.ws_usage_max, 0, 100);
+                draft.ws_days_min = num(draft.ws_days_min, -99999, 99999);
+                draft.ws_days_max = num(draft.ws_days_max, -99999, 99999);
+                // A reversed pair is a slip of the hand, not an empty result.
+                if (draft.ws_usage_min && draft.ws_usage_max
+                    && parseInt(draft.ws_usage_min, 10) > parseInt(draft.ws_usage_max, 10)) {
+                    var u = draft.ws_usage_min;
+                    draft.ws_usage_min = draft.ws_usage_max;
+                    draft.ws_usage_max = u;
+                }
+                if (draft.ws_days_min && draft.ws_days_max
+                    && parseInt(draft.ws_days_min, 10) > parseInt(draft.ws_days_max, 10)) {
+                    var d = draft.ws_days_min;
+                    draft.ws_days_min = draft.ws_days_max;
+                    draft.ws_days_max = d;
+                }
+            }
+
+            function applyFilters() {
+                readRanges();
+                var patch = {};
+                FIELDS.forEach(function (f) { patch[f] = draft[f]; });
+                navigate(patch);
+            }
+
+            function clearFilters() {
+                var patch = {};
+                FIELDS.forEach(function (f) { patch[f] = ''; });
+                navigate(patch);
+            }
+
+            pop.querySelectorAll('.ws-range-input').forEach(function (input) {
+                input.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        applyFilters();
+                    }
+                });
+            });
+            document.querySelectorAll('[data-filter-apply]').forEach(function (el) {
+                el.addEventListener('click', applyFilters);
+            });
+            document.querySelectorAll('[data-filter-clear]').forEach(function (el) {
+                el.addEventListener('click', clearFilters);
+            });
+
+            /* ---- the sort menu ---- */
+            var dir = params().get('ws_dir') === 'desc' ? 'desc' : 'asc';
+            var activeKey = params().get('ws_sort') || '';
+
+            sortPop.querySelectorAll('.ws-dir-btn').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    dir = button.getAttribute('data-dir') === 'desc' ? 'desc' : 'asc';
+                    sortPop.querySelectorAll('.ws-dir-btn').forEach(function (other) {
+                        other.classList.toggle('active', other === button);
+                    });
+                    // Only reload when there is something to reorder.
+                    if (activeKey) { navigate({ ws_sort: activeKey, ws_dir: dir }); }
+                });
+            });
+            sortPop.querySelectorAll('.ws-sort-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    var key = item.getAttribute('data-key') || '';
+                    navigate({ ws_sort: key, ws_dir: key ? dir : '' });
+                });
+            });
+
+            /* ---- opening and closing ---- */
+            function close(host) {
+                if (!host) { return; }
+                host.classList.remove('open');
+                var button = host.querySelector('.ws-tool-btn');
+                if (button) { button.setAttribute('aria-expanded', 'false'); }
+            }
+
+            function open(host) {
+                close(host === tool ? sortTool : tool);
+                host.classList.add('open');
+                var button = host.querySelector('.ws-tool-btn');
+                if (button) { button.setAttribute('aria-expanded', 'true'); }
+            }
+
+            [tool, sortTool].forEach(function (host) {
+                var button = host.querySelector('.ws-tool-btn');
+                if (!button) { return; }
+                button.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (host.classList.contains('open')) { close(host); } else { open(host); }
+                });
+            });
+            [pop, sortPop].forEach(function (panel) {
+                panel.addEventListener('click', function (event) { event.stopPropagation(); });
+            });
+            document.addEventListener('click', function () {
+                close(tool);
+                close(sortTool);
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    close(tool);
+                    close(sortTool);
+                }
+            });
+
+            /* ---- the chips: what is filtered right now, and how to undo it ---- */
+            function chip(text, remove, icon) {
+                var box = document.createElement('span');
+                box.className = 'ws-chip';
+                var mark = document.createElement('i');
+                mark.className = 'fa-solid ' + icon + ' ws-chip-icon';
+                box.appendChild(mark);
+                var label = document.createElement('span');
+                label.textContent = text;
+                box.appendChild(label);
+                var kill = document.createElement('button');
+                kill.type = 'button';
+                kill.className = 'ws-chip-x';
+                kill.title = REMOVE_ONE;
+                kill.setAttribute('aria-label', REMOVE_ONE);
+                kill.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                kill.addEventListener('click', function () {
+                    var patch = {};
+                    remove.forEach(function (key) { patch[key] = ''; });
+                    navigate(patch);
+                });
+                box.appendChild(kill);
+                return box;
+            }
+
+            function renderChips() {
+                var host = document.getElementById('wsChips');
+                if (!host) { return; }
+                host.innerHTML = '';
+                var chips = [];
+                ['ws_status', 'ws_mode', 'ws_note', 'ws_online'].forEach(function (field) {
+                    var v = get(field);
+                    if (!v) { return; }
+                    var names = VALUES[field] || {};
+                    var text = names[v] || v;
+                    if (field === 'ws_online') {
+                        chips.push(chip(text, [field], 'fa-wifi'));
+                    } else {
+                        chips.push(chip(GROUPS[field] + ': ' + text, [field], 'fa-filter'));
+                    }
+                });
+                var uMin = get('ws_usage_min');
+                var uMax = get('ws_usage_max');
+                if (uMin || uMax) {
+                    var usage = GROUPS.usage + ': ' + (uMin || '0') + '% - ' + (uMax || '100') + '%';
+                    chips.push(chip(usage, ['ws_usage_min', 'ws_usage_max'], 'fa-chart-simple'));
+                }
+                var dMin = get('ws_days_min');
+                var dMax = get('ws_days_max');
+                if (dMin || dMax) {
+                    var days = GROUPS.days + ': ' + (dMin || '…') + ' - ' + (dMax || '…') + ' ' + DAY_UNIT;
+                    chips.push(chip(days, ['ws_days_min', 'ws_days_max'], 'fa-calendar-day'));
+                }
+                var key = params().get('ws_sort') || '';
+                if (key && SORTS[key]) {
+                    var arrow = dir === 'desc' ? '↓' : '↑';
+                    chips.push(chip(GROUPS.sort + ': ' + SORTS[key] + ' ' + arrow,
+                        ['ws_sort', 'ws_dir'], 'fa-arrow-down-short-wide'));
+                }
+                chips.forEach(function (node) { host.appendChild(node); });
+                if (chips.length > 1) {
+                    var all = document.createElement('button');
+                    all.type = 'button';
+                    all.className = 'ws-chips-clear';
+                    all.textContent = CLEAR_ALL;
+                    all.addEventListener('click', function () {
+                        var patch = {};
+                        FIELDS.forEach(function (f) { patch[f] = ''; });
+                        patch.ws_sort = '';
+                        patch.ws_dir = '';
+                        navigate(patch);
+                    });
+                    host.appendChild(all);
+                }
+                host.hidden = chips.length === 0;
+            }
+
+            /* ---- keep the filters while paging and searching ---- */
+            function carried() {
+                var out = [];
+                params().forEach(function (value, key) {
+                    if (key.indexOf('ws_') === 0) { out.push([key, value]); }
+                });
+                return out;
+            }
+
+            function keepOnLinks() {
+                var keep = carried();
+                if (!keep.length) { return; }
+                document.querySelectorAll('.pg-btn[href], .pg-size-btn[href]').forEach(function (link) {
+                    var href = link.getAttribute('href');
+                    if (!href || href.charAt(0) === '#') { return; }
+                    var target = new URL(href, window.location.href);
+                    keep.forEach(function (pair) {
+                        if (!target.searchParams.has(pair[0])) {
+                            target.searchParams.set(pair[0], pair[1]);
+                        }
+                    });
+                    link.setAttribute('href', target.pathname + target.search);
+                });
+            }
+
+            function keepOnSearch() {
+                var form = document.querySelector('form.search-box');
+                if (!form) { return; }
+                params().forEach(function (value, key) {
+                    if (key === 'search' || key === 'page') { return; }
+                    if (form.querySelector('[name="' + key + '"]')) { return; }
+                    var hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = key;
+                    hidden.value = value;
+                    form.appendChild(hidden);
+                });
+            }
+
+            paint();
+            renderChips();
+            keepOnLinks();
+            keepOnSearch();
+        })();
+
+    </script>
+
+    {% endblock %}

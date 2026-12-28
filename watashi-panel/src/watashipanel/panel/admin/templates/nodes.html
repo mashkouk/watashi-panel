@@ -1,0 +1,950 @@
+{% extends 'theme_layout.html' %}
+{% set active_page = 'nodes' %}
+{# watashi v12.2.129: the nodes page. A node is an exit this server can send
+   traffic through. WARP is the first one and the card is built so the next
+   ones - Psiphon, Tor, a WireGuard peer of your own - drop in beside it
+   without touching anything here. The look is the one the domains page uses:
+   its own card, its own top stripe, the panel's own toggle and modal
+   components, and the nd- prefix, which nothing else in the panel uses. #}
+{% block header_actions %}
+<button type="button" class="btn btn-primary" id="ndRefreshBtn" onclick="ndRefresh(true)"><i class="fa-solid fa-rotate"></i> {{ _('Refresh') }}</button>
+{% endblock %}
+
+{% block body %}
+{% set nd = node or {} %}
+{% set nd_set = nd.settings or {} %}
+{% set nd_names = {
+    'ir': _('Local sites'),
+    'google': _('Google'),
+    'ai': _('AI services'),
+    'streaming': _('Streaming and anime'),
+    'social': _('Social'),
+    'dev': _('Developers and ROMs'),
+    'tools': _('Tools and design')
+} %}
+{% set nd_notes = {
+    'ir': _('Iranian sites go through the node on purpose, so the real address of this server never touches them and never gets blocked. Switched off they are refused instead, never sent out directly.'),
+    'google': _('Search, Play, YouTube and the rest of the Google services.'),
+    'ai': _('OpenAI and the sites that sit next to it.'),
+    'streaming': _('Netflix, Spotify, TikTok and the anime sites.'),
+    'social': _('Reddit, Snapchat and the small social sites.'),
+    'dev': _('Developer sites, custom ROMs and game modding.'),
+    'tools': _('Design, fonts, speed tests and the small tools.')
+} %}
+{% set nd_icons = {
+    'ir': 'fa-solid fa-house-flag',
+    'google': 'fa-brands fa-google',
+    'ai': 'fa-solid fa-robot',
+    'streaming': 'fa-solid fa-film',
+    'social': 'fa-solid fa-comments',
+    'dev': 'fa-solid fa-code',
+    'tools': 'fa-solid fa-screwdriver-wrench'
+} %}
+<style>
+    /* watashi v12.2.129.3: the page was a list of rows in a roomy card. It is a
+       console now: one lit panel per node, the readings sitting in tiles, and
+       the traffic path drawn instead of described. Every label and its value
+       are stacked, never in one line, which is also what finally settled the
+       right-to-left ordering. */
+    .nd-wrap { display: flex; flex-direction: column; gap: 13px; padding-bottom: 16px;
+        --nd-cyan: rgb(var(--ws-b-400)); --nd-violet: rgb(var(--ws-a-600)); --nd-green: #10b981; --nd-amber: #f59e0b; }{# watashi v12.3.44dev: palette colour #}
+
+    .nd-banner { position: relative; overflow: hidden; background:
+            radial-gradient(120% 180% at 100% 0%, rgb(var(--ws-b-400) / 0.12), transparent 60%), var(--bg-card);{# watashi v12.3.44dev: palette colour #}
+        border: 1px solid var(--border-color); border-radius: 14px; padding: 12px 15px; display: flex;
+        align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; line-height: 1.85; }
+    .nd-banner i.nd-banner-icon { color: var(--nd-cyan); font-size: 15px; flex-shrink: 0; }
+
+    /* the hairline of light along the top of a lit panel */
+    .nd-beam { position: absolute; inset-inline: 0; top: 0; height: 2px;
+        background: linear-gradient(90deg, transparent, var(--nd-cyan), var(--nd-violet), var(--nd-green), transparent);
+        background-size: 250% 100%; opacity: 0.25; }
+    .nd-card.nd-up .nd-beam { opacity: 1; animation: ndBeam 7s linear infinite; }
+    .nd-card.nd-warn .nd-beam { opacity: 1; background: linear-gradient(90deg, transparent, var(--nd-amber), #ef4444, transparent); }
+    @keyframes ndBeam { from { background-position: 0% 50%; } to { background-position: 250% 50%; } }
+
+    .nd-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 13px; align-items: start; }
+    @media (max-width: 1150px) { .nd-grid { grid-template-columns: 1fr; } }
+
+    .nd-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--border-color);
+        background: radial-gradient(120% 130% at 100% 0%, rgb(var(--ws-a-600) / 0.10), transparent 55%),{# watashi v12.3.44dev: palette colour #}
+            radial-gradient(90% 120% at 0% 100%, rgb(var(--ws-b-400) / 0.08), transparent 60%), var(--bg-card);
+        transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.45s ease, border-color 0.45s ease; }
+    .nd-card.nd-up { border-color: rgb(var(--ws-b-400) / 0.28); box-shadow: 0 16px 38px -26px rgb(var(--ws-b-400) / 0.55); }{# watashi v12.3.44dev: palette colour #}
+    .nd-card.nd-warn { border-color: rgba(245, 158, 11, 0.30); }
+    .nd-card:hover { transform: translateY(-2px); box-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.55); }
+    .nd-card.nd-soon { border-style: dashed; background: var(--bg-card); opacity: 0.85; }
+    .nd-card.nd-soon:hover { transform: none; }
+    .nd-card-body { padding: 15px; }
+
+    .nd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .nd-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .nd-mark { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center;
+        font-size: 16px; color: #e8fbff; background: linear-gradient(140deg, rgb(var(--ws-b-400) / 0.85), rgb(var(--ws-a-600) / 0.85));{# watashi v12.3.44dev: palette colour #}
+        box-shadow: 0 8px 20px -10px rgb(var(--ws-b-400) / 0.8); }
+    .nd-card.nd-soon .nd-mark { background: rgba(127, 127, 127, 0.14); color: var(--text-muted); box-shadow: none; }
+    .nd-name-group { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .nd-name { font-size: 15px; font-weight: 700; color: var(--text-main); letter-spacing: 0.2px; }
+    .nd-sub { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+
+    .nd-head-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nd-badge { padding: 5px 11px; border-radius: 20px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px;
+        white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; }
+    .nd-badge.up { background: rgba(16, 185, 129, 0.12); color: var(--nd-green); border-color: rgba(16, 185, 129, 0.3); }
+    .nd-badge.plus { background: rgb(var(--ws-a-600) / 0.14); color: rgb(var(--ws-a-400)); border-color: rgb(var(--ws-a-600) / 0.35); }{# watashi v12.3.44dev: palette colour #}
+    .nd-badge.warn { background: rgba(245, 158, 11, 0.12); color: var(--nd-amber); border-color: rgba(245, 158, 11, 0.3); }
+    .nd-badge.down { background: rgba(107, 114, 128, 0.12); color: #9ca3af; border-color: rgba(107, 114, 128, 0.28); }
+    .nd-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .nd-badge.up .nd-dot, .nd-badge.plus .nd-dot { animation: ndPulse 1.9s ease-in-out infinite; }
+    @keyframes ndPulse { 0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; } 50% { box-shadow: 0 0 0 5px rgba(127, 127, 127, 0); opacity: 0.5; } }
+
+    /* the path the traffic takes, drawn */
+    .nd-path { display: flex; align-items: stretch; gap: 0; margin-bottom: 11px; border: 1px solid var(--border-color);
+        border-radius: 12px; overflow: hidden; background: var(--bg-detail, rgba(127, 127, 127, 0.06)); }
+    .nd-hop { flex: 1; min-width: 0; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; }
+    .nd-hop-k { font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-muted); opacity: 0.85; }
+    .nd-hop-v { font-size: 12px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nd-hop.nd-hop-node { flex: 0 0 auto; align-items: center; justify-content: center; gap: 2px;
+        background: linear-gradient(180deg, rgb(var(--ws-b-400) / 0.10), rgb(var(--ws-a-600) / 0.10)); }{# watashi v12.3.44dev: palette colour #}
+    .nd-hop.nd-hop-node .nd-hop-v { color: var(--nd-cyan); }
+    .nd-arrow { display: grid; place-items: center; padding: 0 9px; color: var(--text-muted); font-size: 10px; opacity: 0.6; }
+    .nd-card.nd-up .nd-arrow { color: var(--nd-cyan); opacity: 1; animation: ndSlide 2.4s ease-in-out infinite; }
+    @keyframes ndSlide { 0%, 100% { transform: translateX(0); opacity: 0.45; } 50% { transform: translateX(-3px); opacity: 1; } }
+    /* watashi v12.3.44dev: right to left the arrows are mirrored, so they nudge the other way */
+    html[dir="rtl"] .nd-card.nd-up .nd-arrow { animation-name: ndSlideRtl; }
+    @keyframes ndSlideRtl { 0%, 100% { transform: translateX(0); opacity: 0.45; } 50% { transform: translateX(3px); opacity: 1; } }
+
+    /* every reading is a tile: the key above, the value below, never in one line */
+    .nd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .nd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .nd-tile { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-color);
+        background: var(--bg-detail, rgba(127, 127, 127, 0.06)); display: flex; flex-direction: column; gap: 4px;
+        min-width: 0; transition: border-color 0.25s ease, background 0.25s ease; }
+    .nd-tile:hover { border-color: rgb(var(--ws-b-400) / 0.3); }{# watashi v12.3.44dev: palette colour #}
+    .nd-tile-k { font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-muted); opacity: 0.85;
+        display: flex; align-items: center; gap: 6px; }
+    .nd-tile-k i { font-size: 10px; opacity: 0.9; }
+    .nd-tile-v { font-size: 12.5px; font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nd-tile.nd-wide { grid-column: 1 / -1; }
+    .nd-tile-v.nd-quiet, .nd-hop-v.nd-quiet { color: var(--text-muted); font-weight: 600; }
+
+    .nd-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; max-width: 100%;
+        font-family: ui-monospace, "Liberation Mono", Menlo, Consolas, monospace; }
+    .nd-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 3px 9px;
+        border-radius: 7px; background: rgb(var(--ws-b-400) / 0.12); color: var(--nd-cyan); border: 1px solid rgb(var(--ws-b-400) / 0.28); }{# watashi v12.3.44dev: palette colour #}
+    .nd-pill.quiet { background: rgba(127, 127, 127, 0.1); color: var(--text-muted); border-color: var(--border-color); }
+
+    .nd-power { display: inline-flex; align-items: center; gap: 8px; }
+    .nd-power-word { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .nd-power.on .nd-power-word { color: var(--nd-green); }
+    .nd-power .toggle-switch { transform: scale(0.78); transform-origin: center; }
+
+    .nd-job { display: none; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+        background: rgb(var(--ws-a-600) / 0.09); border: 1px solid rgb(var(--ws-a-600) / 0.24); font-size: 11.5px; color: var(--text-main); }{# watashi v12.3.44dev: palette colour #}
+    .nd-job.nd-busy { display: flex; }
+    .nd-job i.nd-spin { color: rgb(var(--ws-a-400)); animation: ndSpin 0.9s linear infinite; }{# watashi v12.3.44dev: palette colour #}
+    .nd-job-say { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+    @keyframes ndSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .nd-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 11px; }
+    .nd-act { padding: 8px 0; border-radius: 10px; border: 1px solid var(--border-color); cursor: pointer;
+        background: var(--bg-detail, rgba(127, 127, 127, 0.06)); color: var(--text-muted); font-size: 11.5px;
+        font-weight: 700; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px;
+        transition: all 0.25s ease; }
+    .nd-act:hover:not(:disabled) { color: #fff; border-color: transparent; transform: translateY(-2px); }
+    .nd-act.ip:hover:not(:disabled) { background: linear-gradient(135deg, rgb(var(--ws-b-400)), rgb(var(--ws-b-600))); box-shadow: 0 10px 22px -12px rgb(var(--ws-b-400) / 0.9); }{# watashi v12.3.44dev: palette colour #}
+    .nd-act.route:hover:not(:disabled) { background: linear-gradient(135deg, rgb(var(--ws-a-600)), rgb(var(--ws-a-700))); box-shadow: 0 10px 22px -12px rgb(var(--ws-a-600) / 0.9); }
+    .nd-act.conf:hover:not(:disabled) { background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 10px 22px -12px rgba(59, 130, 246, 0.9); }
+    .nd-act:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nd-act i.nd-spin { animation: ndSpin 0.9s linear infinite; }
+
+    {# watashi v12.2.129.3: a node action takes seconds, so the click has to
+       answer for itself long before the node does. A running control keeps its
+       full colour, says what it is doing, and has a light sweeping across it;
+       dimming alone read as "this button is dead", which is what made people
+       press twice. #}
+    .nd-run { position: relative; overflow: hidden; cursor: progress; opacity: 1 !important; }
+    .nd-run::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(90deg, transparent 20%, rgb(var(--ws-b-400) / 0.22) 50%, transparent 80%);{# watashi v12.3.44dev: palette colour #}
+        background-size: 250% 100%; animation: ndSweep 1.15s linear infinite; }
+    @keyframes ndSweep { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+    .nd-done { border-color: var(--nd-green) !important; color: var(--nd-green) !important; }
+    .nd-card.nd-working { cursor: progress; }
+    .nd-card.nd-working .nd-beam { opacity: 1; animation: ndBeam 1.3s linear infinite;
+        background: linear-gradient(90deg, transparent, var(--nd-cyan), #e2f9ff, var(--nd-cyan), transparent);
+        background-size: 250% 100%; }
+    .nd-job-note { display: none; margin-top: 6px; font-size: 10.5px; line-height: 1.9; color: var(--text-muted); }
+    .nd-job-note.nd-show { display: block; }
+
+    .nd-soon-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+    .nd-soon-item { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 5px 11px; border-radius: 20px;
+        border: 1px dashed var(--border-color); }
+
+    .nd-apply { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+        background: radial-gradient(120% 200% at 100% 0%, rgba(245, 158, 11, 0.14), transparent 60%), var(--bg-card);
+        border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 11px 15px; font-size: 12.5px; color: var(--text-main); }
+    .nd-apply.nd-show { display: flex; }
+    .nd-apply i { color: var(--nd-amber); }
+    .nd-apply form { margin: 0; }
+    .nd-apply-say { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+    .nd-mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 12px; }
+    @media (max-width: 700px) { .nd-mode-grid { grid-template-columns: 1fr; } }
+    .nd-pick { display: flex; flex-direction: column; gap: 5px; text-align: start; padding: 10px 12px;
+        border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-detail, rgba(127, 127, 127, 0.06));
+        cursor: pointer; font-family: inherit; transition: all 0.25s ease; }
+    .nd-pick:hover { border-color: var(--nd-violet); transform: translateY(-2px); }
+    .nd-pick.on { border-color: var(--nd-violet); background: rgb(var(--ws-a-600) / 0.12); }{# watashi v12.3.44dev: palette colour #}
+    .nd-pick-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .nd-pick-desc { font-size: 11px; color: var(--text-muted); line-height: 1.85; }
+
+    .nd-groups { display: flex; flex-direction: column; gap: 7px; }
+    .nd-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px;
+        border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-detail, rgba(127, 127, 127, 0.06));
+        transition: all 0.3s ease; }
+    .nd-group.on { border-color: rgb(var(--ws-b-400) / 0.4); background: rgb(var(--ws-b-400) / 0.08); }{# watashi v12.3.44dev: palette colour #}
+    .nd-group-in { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .nd-group-name { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .nd-group-name i { color: var(--nd-cyan); width: 16px; text-align: center; }
+    .nd-group-desc { font-size: 11px; color: var(--text-muted); line-height: 1.8; }
+    .nd-group .toggle-switch { transform: scale(0.85); flex-shrink: 0; }
+    .nd-groups.nd-dim { opacity: 0.45; pointer-events: none; }
+
+    .nd-field { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .nd-field > label { font-size: 12px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .nd-field .nd-hint { font-size: 11px; color: var(--text-muted); line-height: 1.85; }
+    .nd-field textarea { width: 100%; min-height: 110px; resize: vertical; direction: ltr; }
+    .nd-field input { width: 100%; direction: ltr; }
+
+    .nd-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nd-seg button { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border-color);
+        background: var(--bg-detail, rgba(127, 127, 127, 0.06)); color: var(--text-muted); font-size: 12px;
+        font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.25s ease; }
+    .nd-seg button:hover { border-color: #3b82f6; }
+    .nd-seg button.on { border-color: #3b82f6; background: rgba(59, 130, 246, 0.14); color: #60a5fa; }
+    .nd-seg.nd-lands button { min-width: 56px; text-align: center; }
+    .nd-lands-box { max-height: 168px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-color); border-radius: 10px; }
+    .nd-hidden { display: none !important; }
+
+    .nd-log { direction: ltr; text-align: left; max-height: 260px; overflow: auto; font-size: 11.5px; line-height: 1.8;
+        white-space: pre-wrap; word-break: break-word; background: var(--bg-body); border: 1px solid var(--border-color);
+        border-radius: 10px; padding: 14px; color: var(--text-main); margin: 0; }
+</style>
+
+<div class="nd-wrap">
+    <div class="nd-banner animated-item">
+        <i class="fa-solid fa-circle-nodes nd-banner-icon"></i>
+        <span>{{ _('A node is an exit this server can send traffic through. Nothing goes through a node unless you say so here, and the local sites keep going through it so the real address of this server stays out of sight.') }}</span>
+    </div>
+
+    {% if node_error %}
+    <div class="nd-banner animated-item delay-1" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25);">
+        <i class="fa-solid fa-triangle-exclamation nd-banner-icon" style="color: #ef4444;"></i>
+        <span class="nd-ltr">{{ node_error }}</span>
+    </div>
+    {% endif %}
+
+    <div class="nd-apply" id="ndApply">
+        <span class="nd-apply-say"><i class="fa-solid fa-triangle-exclamation"></i> <span>{{ _('Apply the settings so this change reaches the running configs.') }}</span></span>
+        <form method="post" action="{{ hurl_for('admin.Actions:apply_configs') }}" id="ndApplyForm">
+            <input type="hidden" name="csrf_token" value="{{ nd_csrf }}">
+            <button type="submit" class="btn btn-green" id="ndApplyBtn"><i class="fa-solid fa-play"></i> {{ _('Apply now') }}</button>
+        </form>
+    </div>
+
+    <div class="nd-grid">
+        <div class="nd-card animated-item delay-2{% if nd.working %} nd-up{% elif nd.on %} nd-warn{% endif %}" id="ndCard">
+            <div class="nd-beam"></div>
+            <div class="nd-card-body">
+                <div class="nd-card-head">
+                    <div class="nd-id">
+                        <span class="nd-mark"><i class="fa-solid fa-cloud-bolt"></i></span>
+                        <div class="nd-name-group">
+                            <div class="nd-name">WARP</div>
+                            {# watashi v12.2.129.2: naming cloudflare here is wrong in psiphon mode #}
+                            <div class="nd-sub" id="ndSub">
+                                {%- if nd_set.MODE == 'cfon' %}{{ _('Psiphon, through the warp-plus engine') }}
+                                {%- elif nd_set.MODE == 'gool' %}{{ _('Cloudflare twice over, through the warp-plus engine') }}
+                                {%- else %}{{ _('Cloudflare, through the warp-plus engine') }}{% endif -%}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="nd-head-side">
+                        <span class="nd-badge {% if nd.plus %}plus{% elif nd.working %}up{% elif nd.on %}warn{% else %}down{% endif %}" id="ndBadge">
+                            <span class="nd-dot"></span>
+                            <span id="ndBadgeWord">
+                                {%- if nd.plus %}{{ _('WARP+ working') }}{% elif nd.working and nd_set.MODE == 'cfon' %}{{ _('Psiphon working') }}{% elif nd.working %}{{ _('Working') }}{% elif nd.on %}{{ _('Not answering') }}{% else %}{{ _('Off') }}{% endif -%}
+                            </span>
+                        </span>
+                        <span class="nd-power{% if nd.on %} on{% endif %}" id="ndPower">
+                            <span class="nd-power-word" id="ndPowerWord">{% if nd.on %}{{ _('On') }}{% else %}{{ _('Off') }}{% endif %}</span>
+                            <label class="toggle-switch" title="{{ _('Send traffic through this node') }}">
+                                <input type="checkbox" id="ndPowerBox"{% if nd.on %} checked{% endif %} onchange="ndPower(this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </span>
+                    </div>
+                </div>
+
+                {# watashi v12.2.129.3: the path is drawn instead of described. Reading
+                   the bare address of the server beside the exit address is the only
+                   honest way to see that a node really moved the traffic. #}
+                <div class="nd-path">
+                    <div class="nd-hop">
+                        <span class="nd-hop-k">{{ _('This server, without the node') }}</span>
+                        <span class="nd-hop-v nd-ltr{% if not nd.server_ip %} nd-quiet{% endif %}" id="ndServerIp">{{ nd.server_ip or _('not known yet') }}</span>
+                    </div>
+                    <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
+                    <div class="nd-hop nd-hop-node">
+                        <span class="nd-hop-k">{{ _('Engine mode') }}</span>
+                        <span class="nd-hop-v nd-ltr" id="ndModeSay">{{ nd_set.MODE or 'warp' }}{% if nd_set.SCAN == '1' %} + scan{% endif %}</span>
+                    </div>
+                    <span class="nd-arrow"><i class="fa-solid fa-chevron-left"></i></span>
+                    <div class="nd-hop">
+                        <span class="nd-hop-k">{{ _('Exit IP') }}</span>
+                        <span class="nd-hop-v nd-ltr{% if not nd.ip %} nd-quiet{% endif %}" id="ndIp">{{ nd.ip or _('not known yet') }}</span>
+                    </div>
+                </div>
+
+                <div class="nd-tiles">
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-earth-americas"></i> {{ _('Where it comes out') }}</span>
+                        <span class="nd-tile-v nd-ltr" id="ndWhere">{{ (nd.loc or '-') ~ (' / ' ~ nd.colo if nd.colo else '') ~ (' / ' ~ nd.city if nd.city else '') }}</span>
+                    </div>
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-building"></i> {{ _('Provider') }}</span>
+                        <span class="nd-tile-v nd-ltr" id="ndOrg">{{ nd.org or '-' }}</span>
+                    </div>
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-route"></i> {{ _('Routing') }}</span>
+                        <span class="nd-tile-v" id="ndRouteSay">
+                            {%- if not nd.on %}{{ _('Off') }}{% elif nd.all %}{{ _('Everything') }}{% else %}{{ _('%(n)s groups', n=nd.presets|length) }}{% endif -%}
+                        </span>
+                    </div>
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-microchip"></i> {{ _('Engine') }}</span>
+                        <span class="nd-tile-v nd-ltr" id="ndEngine">{{ nd.engine or _('not installed') }}</span>
+                    </div>
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-server"></i> {{ _('Service') }}</span>
+                        <span class="nd-tile-v nd-ltr" id="ndUnit">{{ nd.state }}</span>
+                    </div>
+                    <div class="nd-tile">
+                        <span class="nd-tile-k"><i class="fa-solid fa-diagram-project"></i> {{ _('Behind this node') }}</span>
+                        <span class="nd-tile-v" id="ndCount">{{ nd.presets|length }}</span>
+                    </div>
+                </div>
+
+                <div class="nd-job{% if nd.busy %} nd-busy{% endif %}" id="ndJob">
+                    <i class="fa-solid fa-circle-notch nd-spin"></i>
+                    <span class="nd-job-say nd-ltr" id="ndJobSay">{{ nd.job_log or _('Working on it...') }}</span>
+                    {# watashi v12.2.129.3: the log is the one thing you want WHILE the node
+                       is busy, so this button is never locked with the others. #}
+                    <button type="button" class="nd-act" id="ndLogBtn" data-nd-keep="1" style="padding: 4px 10px;" onclick="ndLog()">{{ _('Show the log') }}</button>
+                </div>
+                {# watashi v12.2.129.3: how long this is meant to take, so waiting
+                   feels like waiting and not like a page that stopped. #}
+                <div class="nd-job-note{% if nd.busy %} nd-show{% endif %}" id="ndJobNote">{{ _('This usually takes 10 to 40 seconds.') }}</div>
+
+                <div class="nd-acts">
+                    <button type="button" class="nd-act ip" id="ndIpBtn" onclick="ndChangeIp()"><i class="fa-solid fa-arrows-rotate"></i> {{ _('Change IP') }}</button>
+                    <button type="button" class="nd-act route" onclick="ndOpenRoute()"><i class="fa-solid fa-route"></i> {{ _('What goes through') }}</button>
+                    <button type="button" class="nd-act conf" onclick="ndOpenConf()"><i class="fa-solid fa-sliders"></i> {{ _('Engine settings') }}</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="nd-card nd-soon animated-item delay-3">
+            <div class="nd-beam"></div>
+            <div class="nd-card-body">
+                <div class="nd-card-head">
+                    <div class="nd-id">
+                        <span class="nd-mark"><i class="fa-solid fa-plus"></i></span>
+                        <div class="nd-name-group">
+                            <div class="nd-name">{{ _('More nodes') }}</div>
+                            <div class="nd-sub">{{ _('The next exits land on this page, beside WARP.') }}</div>
+                        </div>
+                    </div>
+                    <div class="nd-head-side">
+                        <span class="nd-badge down"><span class="nd-dot"></span> {{ _('Coming soon') }}</span>
+                    </div>
+                </div>
+                <div class="nd-soon-list">
+                    <span class="nd-soon-item">Psiphon</span>
+                    <span class="nd-soon-item">Tor</span>
+                    <span class="nd-soon-item">{{ _('A WireGuard peer of your own') }}</span>
+                    <span class="nd-soon-item">{{ _('The official WARP client as a spare') }}</span>
+                </div>
+            </div>
+        </div>
+</div>
+
+<div class="modal-overlay" id="ndRouteModal">
+    <div class="modal-box" style="max-width: 720px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-route" style="color: var(--primary-purple, rgb(var(--ws-a-600)));"></i> {{ _('What goes through this node') }}</div>{# watashi v12.3.44dev: palette colour #}
+            <button type="button" class="modal-close" onclick="ndHide('ndRouteModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="nd-mode-grid">
+                <button type="button" class="nd-pick{% if not nd.all %} on{% endif %}" id="ndPickCustom" onclick="ndPickMode('custom')">
+                    <span class="nd-pick-name"><i class="fa-solid fa-hand-pointer"></i> {{ _('Only what I pick') }}</span>
+                    <span class="nd-pick-desc">{{ _('Everything else leaves this server directly.') }}</span>
+                </button>
+                <button type="button" class="nd-pick{% if nd.all %} on{% endif %}" id="ndPickAll" onclick="ndPickMode('all')">
+                    <span class="nd-pick-name"><i class="fa-solid fa-globe"></i> {{ _('Everything') }}</span>
+                    <span class="nd-pick-desc">{{ _('Every connection of every user leaves through this node.') }}</span>
+                </button>
+            </div>
+
+            <div class="nd-groups" id="ndGroups">
+                {% for key in nd_presets %}
+                <div class="nd-group{% if key in nd.presets %} on{% endif %}" id="ndGroup{{ key }}">
+                    <span class="nd-group-in">
+                        <span class="nd-group-name"><i class="{{ nd_icons[key] }}"></i> {{ nd_names[key] }}</span>
+                        <span class="nd-group-desc">{{ nd_notes[key] }}</span>
+                    </span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="nd-group-box" value="{{ key }}"{% if key in nd.presets %} checked{% endif %} onchange="ndGroupPaint()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="nd-field">
+                <label for="ndSites"><i class="fa-solid fa-pen-to-square"></i> {{ _('Sites you add by hand') }}</label>
+                <textarea class="form-input" id="ndSites" rows="5" spellcheck="false" placeholder="example.com">{{ nd.sites }}</textarea>
+                <span class="nd-hint">{{ _('One domain per line. Every subdomain of it follows.') }}</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="ndHide('ndRouteModal')">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-green" id="ndRouteSave" onclick="ndSaveRoute()"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="ndConfModal">
+    <div class="modal-box" style="max-width: 720px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-sliders" style="color: var(--primary-blue, #3b82f6);"></i> {{ _('Engine settings of this node') }}</div>
+            <button type="button" class="modal-close" onclick="ndHide('ndConfModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <div class="nd-field" style="margin-top: 0;">
+                <label><i class="fa-solid fa-layer-group"></i> {{ _('Mode') }}</label>
+                <div class="nd-seg" id="ndSegMode">
+                    <button type="button" data-v="warp" onclick="ndSeg('MODE', 'warp')">{{ _('Plain WARP') }}</button>
+                    <button type="button" data-v="gool" onclick="ndSeg('MODE', 'gool')">{{ _('WARP in WARP (gool)') }}</button>
+                    <button type="button" data-v="cfon" onclick="ndSeg('MODE', 'cfon')">{{ _('Psiphon (cfon)') }}</button>
+                </div>
+                <span class="nd-hint">{{ _('WARP in WARP takes one more hop and is usually the steadier of the two. Psiphon lets you pick which country the traffic comes out of.') }}</span>
+            </div>
+
+            <div class="nd-field nd-hidden" id="ndCountryField">
+                <label><i class="fa-solid fa-flag"></i> {{ _('Country it comes out of') }}</label>
+                <div class="nd-lands-box">
+                    <div class="nd-seg nd-lands" id="ndSegCountry">
+                        {% for land in nd_countries %}
+                        <button type="button" data-v="{{ land }}" onclick="ndSeg('COUNTRY', '{{ land }}')">{{ land }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="nd-field">
+                <label><i class="fa-solid fa-network-wired"></i> {{ _('IP version') }}</label>
+                <div class="nd-seg" id="ndSegIpv">
+                    <button type="button" data-v="auto" onclick="ndSeg('IPV', 'auto')">{{ _('Automatic') }}</button>
+                    <button type="button" data-v="4" onclick="ndSeg('IPV', '4')">IPv4</button>
+                    <button type="button" data-v="6" onclick="ndSeg('IPV', '6')">IPv6</button>
+                </div>
+                <span class="nd-hint">{{ _('Pick IPv4 if this server has no working IPv6.') }}</span>
+            </div>
+
+            <div class="nd-field">
+                <label><i class="fa-solid fa-magnifying-glass-location"></i> {{ _('Find the best endpoint') }}</label>
+                <div class="nd-seg" id="ndSegScan">
+                    <button type="button" data-v="1" onclick="ndSeg('SCAN', '1')">{{ _('On') }}</button>
+                    <button type="button" data-v="0" onclick="ndSeg('SCAN', '0')">{{ _('Off') }}</button>
+                </div>
+                <span class="nd-hint">{{ _('With this on, the engine looks for a reachable address by itself every time it starts, which is also what makes a new exit IP possible.') }}</span>
+            </div>
+
+            <div class="nd-field">
+                <label for="ndDns"><i class="fa-solid fa-signs-post"></i> {{ _('DNS of the engine') }}</label>
+                <input type="text" class="form-input" id="ndDns" spellcheck="false" placeholder="1.1.1.1" autocomplete="off">
+            </div>
+
+            <div class="nd-field">
+                <label for="ndTest"><i class="fa-solid fa-heart-pulse"></i> {{ _('Readiness address') }}</label>
+                <input type="text" class="form-input" id="ndTest" spellcheck="false" placeholder="http://1.1.1.1" autocomplete="off">
+                <span class="nd-hint">{{ _('It has to be a plain http address, an IP for preference. Measured on this panel: an https address here keeps the node from ever coming up.') }}</span>
+            </div>
+
+            <div class="nd-field">
+                <label for="ndKey"><i class="fa-solid fa-key"></i> {{ _('WARP+ key') }}</label>
+                <input type="text" class="form-input" id="ndKey" spellcheck="false" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX" autocomplete="off">
+                <span class="nd-hint">{{ _('Optional. With a key the node runs as WARP+, which is usually faster. Leave it empty to go back to the free account.') }}</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="ndHide('ndConfModal')">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-green" id="ndConfSave" onclick="ndSaveConf()"><i class="fa-solid fa-floppy-disk"></i> {{ _('Save and restart the node') }}</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="ndLogModal">
+    <div class="modal-box" style="max-width: 760px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fa-solid fa-file-lines" style="color: var(--primary-blue, #3b82f6);"></i> {{ _('What the node said') }}</div>
+            <button type="button" class="modal-close" onclick="ndHide('ndLogModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" style="overflow-x: hidden;">
+            <pre class="nd-log" id="ndLogText"></pre>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" onclick="ndHide('ndLogModal')">{{ _('Close') }}</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        var URLS = {
+            state: {{ hurl_for('admin.NodesAdmin:state') | tojson }},
+            change: {{ hurl_for('admin.NodesAdmin:change') | tojson }}
+        };
+        var CSRF = {{ nd_csrf | tojson }};
+        var TXT = {
+            on: {{ _('On') | tojson }},
+            off: {{ _('Off') | tojson }},
+            working: {{ _('Working') | tojson }},
+            plus: {{ _('WARP+ working') | tojson }},
+            dead: {{ _('Not answering') | tojson }},
+            busy: {{ _('Working on it...') | tojson }},
+            unknown: {{ _('not known yet') | tojson }},
+            missing: {{ _('not installed') | tojson }},
+            all: {{ _('Everything') | tojson }},
+            psiphonWorking: {{ _('Psiphon working') | tojson }},
+            subWarp: {{ _('Cloudflare, through the warp-plus engine') | tojson }},
+            subGool: {{ _('Cloudflare twice over, through the warp-plus engine') | tojson }},
+            subPsiphon: {{ _('Psiphon, through the warp-plus engine') | tojson }},
+            {# watashi v12.2.129.1: gettext interpolates the moment it is called, so
+               asking for the raw pattern threw KeyError: 'n'. We hand it a marker
+               instead and the javascript below swaps the marker for the real count. #}
+            groups: {{ _('%(n)s groups', n='@N@') | tojson }},
+            saved: {{ _('Saved.') | tojson }},
+            ipDone: {{ _('The node has a new exit IP.') | tojson }},
+            ipBusy: {{ _('Asking for a new exit IP, this takes a minute.') | tojson }},
+            upBusy: {{ _('Bringing the node up...') | tojson }},
+            downBusy: {{ _('Switching the node off...') | tojson }},
+            askOffTitle: {{ _('Switch this node off?') | tojson }},
+            askOff: {{ _('Everything that goes through it will leave this server directly, with the real address of this server.') | tojson }},
+            askAllTitle: {{ _('Send everything through this node?') | tojson }},
+            askAll: {{ _('Every connection of every user leaves through this node. It is the slowest of the choices and the easiest to notice.') | tojson }},
+            yes: {{ _('Yes') | tojson }},
+            no: {{ _('Cancel') | tojson }},
+            nothing: {{ _('Nothing to show yet.') | tojson }},
+            failed: {{ _('That did not work.') | tojson }},
+            {# watashi v12.2.129.3: the words the waiting needs #}
+            oneAtATime: {{ _('One thing at a time. This node is still working on the last one.') | tojson }},
+            takes: {{ _('This usually takes 10 to 40 seconds.') | tojson }},
+            stillGoing: {{ _('Still running. You can leave this page, the work carries on.') | tojson }}
+        };
+
+        var state = {{ node | tojson }};
+        var mode = state.all ? 'all' : 'custom';
+        var lastLog = state.job_log || '';
+        var timer = null;
+        {# watashi v12.2.129.3: every action on this card takes seconds. inFlight
+           is taken at the moment of the click, not when the answer arrives,
+           because the gap between the two was exactly where a second click used
+           to land and start the same work twice. #}
+        var inFlight = null;
+        var ticks = 0;
+        var jobSince = state.busy ? Date.now() : 0;
+
+        function byId(id) { return document.getElementById(id); }
+        function qa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+        function say(message, kind) {
+            if (typeof window.wsToast === 'function' && message) {
+                window.wsToast(message, kind || 'info');
+            }
+        }
+
+        function show(id) { var box = byId(id); if (box) { box.classList.add('show'); } }
+        function hide(id) { var box = byId(id); if (box) { box.classList.remove('show'); } }
+        window.ndHide = hide;
+
+        // ------------------------------------------------- the waiting bits
+        // A pressed control keeps its colour, swaps its label for what it is
+        // doing and gets a sweeping light. runEnd puts the label back and,
+        // when the work went through, flashes a green edge for a moment so the
+        // end of the wait is as visible as its start.
+        function runStart(btn, label) {
+            if (!btn) { return; }
+            if (btn.getAttribute('data-nd-back') === null) {
+                btn.setAttribute('data-nd-back', btn.innerHTML);
+            }
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch nd-spin"></i> ' + (label || TXT.busy);
+            btn.classList.add('nd-run');
+            btn.classList.remove('nd-done');
+            btn.setAttribute('aria-busy', 'true');
+            btn.disabled = true;
+        }
+        function runEnd(btn, good) {
+            if (!btn) { return; }
+            var back = btn.getAttribute('data-nd-back');
+            if (back !== null) { btn.innerHTML = back; btn.removeAttribute('data-nd-back'); }
+            btn.classList.remove('nd-run');
+            btn.removeAttribute('aria-busy');
+            btn.disabled = false;
+            if (good) {
+                btn.classList.add('nd-done');
+                window.setTimeout(function () { btn.classList.remove('nd-done'); }, 1400);
+            }
+        }
+        // One action at a time. A refused second click is told why instead of
+        // being queued: queueing is what would run the same thing twice.
+        function claim(what, btn, label) {
+            if (inFlight) { say(TXT.oneAtATime, 'info'); return false; }
+            inFlight = what;
+            var card = byId('ndCard');
+            if (card) { card.classList.add('nd-working'); }
+            lock(true);
+            runStart(btn, label);
+            return true;
+        }
+        function release(btn, good) {
+            inFlight = null;
+            var card = byId('ndCard');
+            if (card && !(state && state.busy)) { card.classList.remove('nd-working'); }
+            runEnd(btn, good);
+            lock(!!(state && state.busy));
+        }
+        // Everything on the card except the control that is running: while the
+        // node is busy nothing else may be pressed, and the page says so by
+        // looking pressed rather than by looking broken.
+        function lock(on) {
+            qa('.nd-act, #ndPowerBox').forEach(function (btn) {
+                if (btn.classList.contains('nd-run')) { return; }
+                if (btn.getAttribute('data-nd-keep') !== null) { return; }
+                btn.disabled = !!on;
+            });
+        }
+
+        qa('.modal-overlay').forEach(function (box) {
+            box.addEventListener('click', function (event) {
+                if (event.target === box) { box.classList.remove('show'); }
+            });
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                qa('.modal-overlay.show').forEach(function (box) { box.classList.remove('show'); });
+            }
+        });
+
+        // ------------------------------------------------------------ paint
+        function paint(node) {
+            if (!node) { return; }
+            state = node;
+            var card = byId('ndCard');
+            var badge = byId('ndBadge');
+            card.classList.toggle('nd-up', !!node.working);
+            card.classList.toggle('nd-warn', !node.working && !!node.on);
+            badge.className = 'nd-badge ' + (node.plus ? 'plus' : (node.working ? 'up' : (node.on ? 'warn' : 'down')));
+            var ndMode = (node.settings || {}).MODE || 'warp';
+            badge.innerHTML = '<span class="nd-dot"></span><span id="ndBadgeWord"></span>';
+            byId('ndBadgeWord').textContent = node.plus ? TXT.plus
+                : (node.working ? (ndMode === 'cfon' ? TXT.psiphonWorking : TXT.working) : (node.on ? TXT.dead : TXT.off));
+            var sub = byId('ndSub');
+            if (sub) { sub.textContent = ndMode === 'cfon' ? TXT.subPsiphon : (ndMode === 'gool' ? TXT.subGool : TXT.subWarp); }
+            var srv = byId('ndServerIp');
+            if (srv) {
+                srv.className = 'nd-hop-v nd-ltr' + (node.server_ip ? '' : ' nd-quiet');
+                srv.textContent = node.server_ip || TXT.unknown;
+            }
+
+            var ip = byId('ndIp');
+            ip.className = 'nd-hop-v nd-ltr' + (node.ip ? '' : ' nd-quiet');
+            ip.textContent = node.ip || TXT.unknown;
+
+            var where = [node.loc || '-'];
+            if (node.colo) { where.push(node.colo); }
+            if (node.city) { where.push(node.city); }
+            byId('ndWhere').textContent = where.join(' / ');
+            byId('ndOrg').textContent = node.org || '-';
+            byId('ndEngine').textContent = node.engine || TXT.missing;
+            byId('ndUnit').textContent = node.state || '-';
+            byId('ndCount').textContent = (node.presets || []).length;
+            byId('ndRouteSay').textContent = !node.on ? TXT.off
+                : (node.all ? TXT.all : TXT.groups.replace('@N@', (node.presets || []).length).replace('%(n)s', (node.presets || []).length));
+            var conf = node.settings || {};
+            byId('ndModeSay').textContent = (conf.MODE || 'warp') + (conf.SCAN === '1' ? ' + scan' : '');
+
+            byId('ndPower').classList.toggle('on', !!node.on);
+            byId('ndPowerWord').textContent = node.on ? TXT.on : TXT.off;
+            byId('ndPowerBox').checked = !!node.on;
+
+            var job = byId('ndJob');
+            job.classList.toggle('nd-busy', !!node.busy);
+            if (node.job_log) { lastLog = node.job_log; }
+            byId('ndJobSay').textContent = node.job_log || TXT.busy;
+            {# watashi v12.2.129.3: the card stays visibly at work for as long as
+               the node says it is working, not only until the request returns. #}
+            if (node.busy) {
+                if (!jobSince) { jobSince = Date.now(); }
+            } else {
+                jobSince = 0;
+            }
+            var note = byId('ndJobNote');
+            if (note) {
+                note.classList.toggle('nd-show', !!node.busy);
+                note.textContent = (jobSince && (Date.now() - jobSince) > 90000) ? TXT.stillGoing : TXT.takes;
+            }
+            card.classList.toggle('nd-working', !!node.busy || !!inFlight);
+            lock(!!node.busy || !!inFlight);
+
+            mode = node.all ? 'all' : 'custom';
+            byId('ndPickAll').classList.toggle('on', mode === 'all');
+            byId('ndPickCustom').classList.toggle('on', mode !== 'all');
+            byId('ndGroups').classList.toggle('nd-dim', mode === 'all');
+        }
+
+        {# watashi v12.2.129.3: the first seconds are the ones that feel long, so
+           the state is asked for every 1.2s at the start and every 4s after
+           that. The log line moving is the proof that something is happening. #}
+        function watch(on) {
+            if (timer) { window.clearInterval(timer); timer = null; }
+            ticks = 0;
+            if (!on) { return; }
+            var beat = function () {
+                ticks++;
+                refresh(false);
+                if (ticks === 5 && timer) {
+                    window.clearInterval(timer);
+                    timer = window.setInterval(beat, 4000);
+                }
+            };
+            timer = window.setInterval(beat, 1200);
+        }
+
+        function refresh(loud) {
+            var btn = byId('ndRefreshBtn');
+            if (loud) { runStart(btn, TXT.busy); }
+            return window.fetch(URLS.state, { headers: { 'X-Requested-With': 'fetch' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    paint(data.node);
+                    if (!data.node || !data.node.busy) { watch(false); }
+                    if (loud && data.error) { say(data.error, 'error'); }
+                })
+                .catch(function () { if (loud) { say(TXT.failed, 'error'); } })
+                .then(function () { if (loud) { runEnd(btn, false); } });
+        }
+        window.ndRefresh = refresh;
+
+        function ask(payload) {
+            payload.csrf_token = CSRF;
+            return window.fetch(URLS.change, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+                body: JSON.stringify(payload)
+            }).then(function (r) { return r.json().then(function (data) { data._code = r.status; return data; }); });
+        }
+
+        function after(data, good) {
+            if (data.node) { paint(data.node); }
+            if (data.needs_apply) { byId('ndApply').classList.add('nd-show'); }
+            if (data.ok) {
+                say(good || data.log || TXT.saved, 'success');
+                if (data.node && data.node.busy) { watch(true); }
+            } else {
+                say(data.log || TXT.failed, 'error');
+            }
+            return data.ok;
+        }
+
+        // ----------------------------------------------------------- power
+        window.ndPower = function (wanted) {
+            byId('ndPowerBox').checked = !wanted;
+            var go = function () {
+                {# watashi v12.2.129.3: the toggle has no label of its own to swap,
+                   so the word beside it says what is happening and the whole
+                   power box gets the sweeping light. #}
+                var pow = byId('ndPower');
+                var word = byId('ndPowerWord');
+                if (!claim('power', null)) { return; }
+                if (pow) { pow.classList.add('nd-run'); }
+                if (word) { word.textContent = wanted ? TXT.upBusy : TXT.downBusy; }
+                say(wanted ? TXT.upBusy : TXT.downBusy, 'info');
+                var done = function (good) {
+                    if (pow) { pow.classList.remove('nd-run'); }
+                    release(null, false);
+                    if (good && pow) {
+                        pow.classList.add('nd-done');
+                        window.setTimeout(function () { pow.classList.remove('nd-done'); }, 1400);
+                    }
+                    paint(state);
+                };
+                ask({ action: wanted ? 'on' : 'off' })
+                    .then(function (data) { done(after(data)); })
+                    .catch(function () { done(false); say(TXT.failed, 'error'); });
+            };
+            if (!wanted && typeof window.wsConfirm === 'function') {
+                window.wsConfirm({ title: TXT.askOffTitle, message: TXT.askOff, confirmText: TXT.yes, cancelText: TXT.no, danger: true })
+                    .then(function (yes) { if (yes) { go(); } });
+                return;
+            }
+            go();
+        };
+
+        window.ndChangeIp = function () {
+            var btn = byId('ndIpBtn');
+            if (!claim('change-ip', btn, TXT.busy)) { return; }
+            say(TXT.ipBusy, 'info');
+            ask({ action: 'change-ip' })
+                .then(function (data) { release(btn, after(data, TXT.ipBusy)); })
+                .catch(function () { release(btn, false); say(TXT.failed, 'error'); });
+        };
+
+        window.ndLog = function () {
+            byId('ndLogText').textContent = lastLog || TXT.nothing;
+            show('ndLogModal');
+        };
+
+        // --------------------------------------------------------- routing
+        window.ndOpenRoute = function () {
+            mode = state.all ? 'all' : 'custom';
+            byId('ndPickAll').classList.toggle('on', mode === 'all');
+            byId('ndPickCustom').classList.toggle('on', mode !== 'all');
+            var picked = state.presets || [];
+            qa('.nd-group-box').forEach(function (box) {
+                box.checked = picked.indexOf(box.value) >= 0;
+            });
+            byId('ndSites').value = state.sites || '';
+            ndGroupPaint();
+            show('ndRouteModal');
+        };
+
+        window.ndPickMode = function (wanted) {
+            var go = function () {
+                mode = wanted;
+                byId('ndPickAll').classList.toggle('on', mode === 'all');
+                byId('ndPickCustom').classList.toggle('on', mode !== 'all');
+                byId('ndGroups').classList.toggle('nd-dim', mode === 'all');
+            };
+            if (wanted === 'all' && typeof window.wsConfirm === 'function') {
+                window.wsConfirm({ title: TXT.askAllTitle, message: TXT.askAll, confirmText: TXT.yes, cancelText: TXT.no })
+                    .then(function (yes) { if (yes) { go(); } });
+                return;
+            }
+            go();
+        };
+
+        window.ndGroupPaint = function () {
+            qa('.nd-group-box').forEach(function (box) {
+                var row = byId('ndGroup' + box.value);
+                if (row) { row.classList.toggle('on', box.checked); }
+            });
+        };
+
+        window.ndSaveRoute = function () {
+            var picked = qa('.nd-group-box').filter(function (box) { return box.checked; })
+                .map(function (box) { return box.value; });
+            var btn = byId('ndRouteSave');
+            if (!claim('routing', btn, TXT.busy)) { return; }
+            ask({ action: 'routing', mode: mode, presets: picked, sites: byId('ndSites').value })
+                .then(function (data) {
+                    var good = after(data);
+                    release(btn, good);
+                    if (good) { hide('ndRouteModal'); }
+                })
+                .catch(function () { release(btn, false); say(TXT.failed, 'error'); });
+        };
+
+        // ---------------------------------------------------------- engine
+        var wanted = {};
+
+        window.ndSeg = function (key, value) {
+            wanted[key] = value;
+            var box = byId({ MODE: 'ndSegMode', IPV: 'ndSegIpv', SCAN: 'ndSegScan', COUNTRY: 'ndSegCountry' }[key]);
+            if (box) {
+                qa('#' + box.id + ' button').forEach(function (btn) {
+                    btn.classList.toggle('on', btn.getAttribute('data-v') === value);
+                });
+            }
+            if (key === 'MODE') {
+                byId('ndCountryField').classList.toggle('nd-hidden', value !== 'cfon');
+            }
+        };
+
+        window.ndOpenConf = function () {
+            var conf = state.settings || {};
+            wanted = {};
+            ndSeg('MODE', conf.MODE || 'warp');
+            ndSeg('IPV', conf.IPV || 'auto');
+            ndSeg('SCAN', conf.SCAN === '0' ? '0' : '1');
+            ndSeg('COUNTRY', conf.COUNTRY || 'AT');
+            byId('ndDns').value = conf.DNS || '1.1.1.1';
+            byId('ndTest').value = conf.TEST_URL || 'http://1.1.1.1';
+            byId('ndKey').value = '';
+            byId('ndKey').placeholder = state.has_key ? '********-********-********' : 'XXXXXXXX-XXXXXXXX-XXXXXXXX';
+            wanted = {};
+            show('ndConfModal');
+        };
+
+        window.ndSaveConf = function () {
+            var conf = state.settings || {};
+            var send = {};
+            var pick = function (key, value) {
+                if (value !== '' && value !== (conf[key] || '')) { send[key] = value; }
+            };
+            pick('MODE', wanted.MODE || conf.MODE || '');
+            pick('IPV', wanted.IPV || conf.IPV || '');
+            pick('SCAN', wanted.SCAN || conf.SCAN || '');
+            pick('DNS', byId('ndDns').value.trim());
+            pick('TEST_URL', byId('ndTest').value.trim());
+            if ((wanted.MODE || conf.MODE) === 'cfon') {
+                pick('COUNTRY', wanted.COUNTRY || conf.COUNTRY || '');
+            }
+            var body = { action: 'engine', settings: send };
+            var key = byId('ndKey').value.trim();
+            if (key) { body.plus_code = key; }
+            var btn = byId('ndConfSave');
+            if (!claim('engine', btn, TXT.busy)) { return; }
+            ask(body).then(function (data) {
+                var good = after(data);
+                release(btn, good);
+                if (good) { hide('ndConfModal'); }
+            }).catch(function () { release(btn, false); say(TXT.failed, 'error'); });
+        };
+
+        var form = byId('ndApplyForm');
+        if (form) {
+            {# watashi v12.2.129.3: this one really does leave the page, so the
+                button is not released - it stays at work until the reload. A
+                second submit while the first is on its way is refused. #}
+            form.addEventListener('submit', function (event) {
+                var btn = byId('ndApplyBtn');
+                if (inFlight) {
+                    event.preventDefault();
+                    say(TXT.oneAtATime, 'info');
+                    return;
+                }
+                inFlight = 'apply';
+                if (btn) { window.setTimeout(function () { runStart(btn, TXT.busy); }, 0); }
+            });
+        }
+
+        paint(state);
+        if (state.busy) { watch(true); }
+    })();
+</script>
+{% endblock %}
