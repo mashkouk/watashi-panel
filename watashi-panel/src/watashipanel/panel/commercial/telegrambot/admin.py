@@ -10,6 +10,7 @@ from watashipanel.models import *
 from watashipanel import hutils
 from . import bot
 from . import sysinfo
+from . import ssl_info
 
 
 @bot.message_handler(commands=['start'], func=lambda message: "admin" in message.text)
@@ -56,6 +57,49 @@ def admin_keyboard_main():
             types.InlineKeyboardButton(
                 text="📊 اطلاعات سیستم",
                 callback_data=f'sysinfo'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="⚙️ تنظیمات پنل",
+                callback_data=f'panel_settings'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="📊 وضعیت پنل",
+                callback_data=f'panel_status'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔐 SSL / گواهی‌ها",
+                callback_data=f'ssl_menu'
+            )
+        ]
+    ]
+    )
+
+
+def admin_keyboard_settings():
+
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(
+                text="✅ اعمال تغییرات پنل",
+                callback_data=f'panel_apply'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔄 ری‌استارت سرویس‌های پنل",
+                callback_data=f'panel_restart'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔙 بازگشت",
+                callback_data=f'back_main'
             )
         ]
     ]
@@ -193,3 +237,146 @@ def sysinfo_callback(call):
             bot.answer_callback_query(call.id, cache_time=1)
         except BaseException:
             pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'panel_settings')
+def panel_settings_menu(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        bot.edit_message_text("⚙️ تنظیمات پنل", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data in ('panel_apply', 'panel_restart', 'back_main'))
+def panel_action_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        if call.data == 'back_main':
+            bot.edit_message_text(_("bot.admin_welcome"), call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+            bot.answer_callback_query(call.id, cache_time=1)
+            return
+        action = 'apply' if call.data == 'panel_apply' else 'restart-services'
+        bot.edit_message_text("⏳ در حال انجام، لطفاً صبر کنید...", call.message.chat.id, call.message.message_id, reply_markup=None)
+        bot.answer_callback_query(call.id, cache_time=1)
+        import subprocess
+        try:
+            res = subprocess.run(
+                ['sudo', '-n', '/opt/watashi-manager/common/commander.py', action],
+                capture_output=True, text=True, timeout=90,
+            )
+            rc = res.returncode
+        except Exception:
+            rc = -1
+        try:
+            if rc == 0:
+                bot.edit_message_text(
+                    "✅ عملیات با موفقیت شروع شد (در پس‌زمینه ادامه دارد).\nچند لحظه بعد وضعیت پنل را بررسی کنید.",
+                    call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
+            else:
+                bot.edit_message_text(
+                    "❌ خطا در اجرای عملیات (کد {}).".format(rc),
+                    call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
+            bot.answer_callback_query(call.id, cache_time=1)
+        except Exception:
+            # the panel restarted and took this message with it
+            try:
+                bot.send_message(call.message.chat.id,
+                                 "✅ عملیات شروع شد؛ پنل در حال اعمال/ری‌استارت است.")
+            except BaseException:
+                pass
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'panel_status')
+def panel_status_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        import subprocess
+        import re as _re
+        res = subprocess.run(
+            ['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'status'],
+            capture_output=True, text=True, timeout=60,
+        )
+        out = (res.stdout or res.stderr or '').strip()
+        out = _re.sub(r'\x1b\[[0-9;]*m', '', out)
+        if not out:
+            out = 'وضعیتی دریافت نشد'
+        if len(out) > 3000:
+            out = out[:3000]
+        bot.edit_message_text(out, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+def ssl_keyboard():
+
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(
+                text="🔄 تمدید SSL",
+                callback_data=f'ssl_renew'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔙 بازگشت",
+                callback_data=f'back_main'
+            )
+        ]
+    ]
+    )
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'ssl_menu')
+def ssl_menu_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        bot.edit_message_text(ssl_info.ws_ssl_text(), call.message.chat.id, call.message.message_id, reply_markup=ssl_keyboard())
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'ssl_renew')
+def ssl_renew_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        bot.edit_message_text("⏳ در حال ارسال درخواست تمدید SSL...", call.message.chat.id, call.message.message_id, reply_markup=None)
+        bot.answer_callback_query(call.id, cache_time=1)
+        import subprocess
+        for name, state in ssl_info.ws_cert_rows():
+            if state == 'no_cert':
+                continue
+            try:
+                subprocess.run(
+                    ['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'get-cert', '-d', name, '--force'],
+                    capture_output=True, timeout=90,
+                )
+            except Exception:
+                pass
+        try:
+            bot.edit_message_text(
+                "✅ درخواست تمدید گواهی‌ها ارسال شد (در پس‌زمینه ادامه دارد).\nچند دقیقه بعد وضعیت SSL را دوباره چک کنید.",
+                call.message.chat.id, call.message.message_id, reply_markup=ssl_keyboard())
+            bot.answer_callback_query(call.id, cache_time=1)
+        except Exception:
+            try:
+                bot.send_message(call.message.chat.id, "✅ درخواست تمدید SSL ارسال شد؛ پنل در حال تمدید گواهی‌هاست.")
+            except BaseException:
+                pass
+    except Exception:
+        pass
