@@ -1,4 +1,5 @@
-# watashi v12.3.45b: backups and users overview for the telegram bot (Persian)
+# watashi v12.3.45b: backups (file send) and paginated users for the telegram bot (Persian)
+import math
 import os
 from datetime import datetime
 
@@ -16,7 +17,7 @@ def _human_bytes(n):
     return f"{n:.1f} {unit}"
 
 
-def ws_backup_rows(limit=15):
+def ws_backup_rows(limit=10):
     rows = []
     try:
         names = os.listdir(BACKUP_DIR)
@@ -36,15 +37,15 @@ def ws_backup_rows(limit=15):
     return rows[:limit]
 
 
-def ws_backup_text():
-    lines = ["🗂 پشتیبان‌گیری", "➖➖➖➖➖➖➖"]
-    rows = ws_backup_rows()
-    if not rows:
-        lines.append("هیچ بکاپی یافت نشد")
-    else:
-        for n, size, mtime in rows:
-            lines.append(f"📦 {n[:28]}\n   {_human_bytes(size)} · {mtime.strftime('%Y-%m-%d %H:%M')}")
-    return "\n".join(lines)
+def ws_backup_path(name):
+    name = str(name or '')
+    import re as _re
+    if not _re.match(r'^[A-Za-z0-9_.\-]+\.json$', name):
+        return None
+    p = os.path.join(BACKUP_DIR, name)
+    if not os.path.isfile(p):
+        return None
+    return p
 
 
 def ws_user_status(u):
@@ -64,31 +65,60 @@ def ws_user_status(u):
     return '🟢 فعال', remaining
 
 
-def ws_users_text(limit=50):
+def ws_users_page(page=1, per=20):
     try:
         total = User.query.count()
-        users = User.query.order_by(User.id.asc()).limit(limit + 1).all()
+        users = User.query.order_by(User.id.asc()).offset(max(0, (page - 1) * per)).limit(per).all()
     except Exception:
         total = 0
         users = []
-    lines = [f"👥 کاربران (مجموع: {total})", "➖➖➖➖➖➖➖"]
-    shown = 0
+    pages = max(1, math.ceil(total / per))
+    items = []
     for u in users:
-        if shown >= limit:
-            break
-        shown += 1
         name = (getattr(u, 'name', None) or 'unknown')
         if name == 'default':
             name = 'بدون‌نام'
-        uuid8 = (getattr(u, 'uuid', '') or '')[:8]
+        uuid = (getattr(u, 'uuid', '') or '')
         try:
             usage = float(getattr(u, 'current_usage_GB', 0) or 0)
-            lim = float(getattr(u, 'usage_limit_GB', 0) or 0)
         except Exception:
-            usage, lim = 0.0, 0.0
-        status, days = ws_user_status(u)
-        lines.append(f"🔹 {name} `{uuid8}`\n   {usage:.2f}/{lim:.0f} GB · {status} · {days} روز")
-    more = max(0, total - shown)
-    if more:
-        lines.append(f"... و {more} کاربر دیگر")
+            usage = 0.0
+        status, _days = ws_user_status(u)
+        emoji = status.split(' ')[0]
+        items.append((name, uuid, usage, emoji, status))
+    return items, total, pages
+
+
+def ws_user_info_text(uuid):
+    from watashipanel.models import ConfigEnum, hconfig
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        return 'کاربر یافت نشد'
+    name = (getattr(u, 'name', None) or 'unknown')
+    if name == 'default':
+        name = 'بدون‌نام'
+    uuid8 = (u.uuid or '')[:8]
+    try:
+        usage = float(getattr(u, 'current_usage_GB', 0) or 0)
+        lim = float(getattr(u, 'usage_limit_GB', 0) or 0)
+    except Exception:
+        usage, lim = 0.0, 0.0
+    try:
+        remaining = int(getattr(u, 'remaining_days', 0) or 0)
+    except Exception:
+        remaining = 0
+    status, days = ws_user_status(u)
+    last = getattr(u, 'last_online', None)
+    last_s = last.strftime('%Y-%m-%d %H:%M') if last and last.year > 2000 else '—'
+    cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
+    sub = f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
+    lines = [
+        f"👤 نام: {name}",
+        f"🆔 UUID: {u.uuid}",
+        f"📊 مصرف: {usage:.2f}/{lim:.0f} GB",
+        f"⏳ روز باقی‌مانده: {days}",
+        f"📈 وضعیت: {status}",
+        f"🕒 آخرین آنلاین: {last_s}",
+        f"🔗 ساب: {sub}",
+    ]
     return "\n".join(lines)

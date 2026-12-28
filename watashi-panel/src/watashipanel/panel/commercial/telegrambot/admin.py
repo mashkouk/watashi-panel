@@ -395,19 +395,103 @@ def ssl_renew_callback(call):
         pass
 
 
-@bot.callback_query_handler(func=lambda call: call.data in ('backup_list', 'users_list'))
-def tools_list_callback(call):
+@bot.callback_query_handler(func=lambda call: call.data == 'backup_list')
+def backup_menu_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
     try:
-        if call.data == 'backup_list':
-            text = tools_info.ws_backup_text()
-        else:
-            text = tools_info.ws_users_text()
-        if len(text) > 4000:
-            text = text[:4000]
-        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+        rows = tools_info.ws_backup_rows(10)
+        if not rows:
+            bot.edit_message_text("هیچ بکاپی یافت نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+            bot.answer_callback_query(call.id, cache_time=1)
+            return
+        kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text=f"📦 {name[:20]} · {tools_info._human_bytes(size)}", callback_data=f'backup_get {name}')]
+            for name, size, _t in rows
+        ])
+        kb.keyboard.append([types.InlineKeyboardButton(text="🔙 بازگشت", callback_data='back_main')])
+        bot.edit_message_text("🗂 بکاپ موردنظر را انتخاب کنید:", call.message.chat.id, call.message.message_id, reply_markup=kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('backup_get '))
+def backup_send_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        name = call.data.split(' ', 1)[1]
+        path = tools_info.ws_backup_path(name)
+        if not path:
+            bot.answer_callback_query(call.id, 'بکاپ یافت نشد', show_alert=True)
+            return
+        with open(path, 'rb') as fh:
+            bot.send_document(call.message.chat.id, fh, caption=f"🗂 {name}")
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        try:
+            bot.answer_callback_query(call.id, cache_time=1)
+        except BaseException:
+            pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'users_list' or call.data.startswith('users_page '))
+def users_list_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        page = 1
+        if call.data.startswith('users_page '):
+            try:
+                page = int(call.data.split(' ')[1])
+            except Exception:
+                page = 1
+        items, total, pages = tools_info.ws_users_page(page, 20)
+        if page < 1:
+            page = 1
+        kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text=f"{name} · {usage:.1f}GB {emoji}", callback_data=f'user_info {uuid}')]
+            for name, uuid, usage, emoji, _st in items
+        ])
+        nav = []
+        if page > 1:
+            nav.append(types.InlineKeyboardButton(text="◀️ قبلی", callback_data=f'users_page {page - 1}'))
+        nav.append(types.InlineKeyboardButton(text=f"📄 {page}/{pages}", callback_data='users_nav'))
+        if page < pages:
+            nav.append(types.InlineKeyboardButton(text="بعدی ▶️", callback_data=f'users_page {page + 1}'))
+        kb.keyboard.append(nav)
+        kb.keyboard.append([types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')])
+        bot.edit_message_text(f"👥 کاربران (صفحه {page}/{pages} · مجموع {total}):", call.message.chat.id, call.message.message_id, reply_markup=kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'users_nav')
+def users_nav_callback(call):
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('user_info '))
+def user_info_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid = call.data.split(' ', 1)[1]
+        text = tools_info.ws_user_info_text(uuid)
+        kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="👥 بازگشت به کاربران", callback_data='users_list')],
+            [types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')],
+        ])
+        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=kb)
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
