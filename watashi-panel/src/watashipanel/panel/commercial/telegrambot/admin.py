@@ -396,40 +396,37 @@ def ssl_renew_callback(call):
 
 
 @bot.callback_query_handler(func=lambda call: call.data == 'backup_list')
-def backup_menu_callback(call):
+def backup_now_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
     try:
-        rows = tools_info.ws_backup_rows(10)
-        if not rows:
-            bot.edit_message_text("هیچ بکاپی یافت نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
-            bot.answer_callback_query(call.id, cache_time=1)
-            return
-        kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text=f"📦 {name[:20]} · {tools_info._human_bytes(size)}", callback_data=f'backup_get {name}')]
-            for name, size, _t in rows
-        ])
-        kb.keyboard.append([types.InlineKeyboardButton(text="🔙 بازگشت", callback_data='back_main')])
-        bot.edit_message_text("🗂 بکاپ موردنظر را انتخاب کنید:", call.message.chat.id, call.message.message_id, reply_markup=kb)
+        bot.edit_message_text("⏳ در حال ساخت بکاپ و ارسال فایل...", call.message.chat.id, call.message.message_id, reply_markup=None)
         bot.answer_callback_query(call.id, cache_time=1)
-    except Exception:
-        pass
-
-
-@bot.callback_query_handler(func=lambda call: call.data.startswith('backup_get '))
-def backup_send_callback(call):
-    admin = get_admin_by_tgid(call.message)
-    if not admin:
-        return
-    try:
-        name = call.data.split(' ', 1)[1]
-        path = tools_info.ws_backup_path(name)
-        if not path:
-            bot.answer_callback_query(call.id, 'بکاپ یافت نشد', show_alert=True)
-            return
-        with open(path, 'rb') as fh:
-            bot.send_document(call.message.chat.id, fh, caption=f"🗂 {name}")
+        import subprocess
+        import time as _time
+        rows0 = tools_info.ws_backup_rows(1)
+        before = (rows0[0][0], rows0[0][2]) if rows0 else None
+        subprocess.run(['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'backup'], capture_output=True, timeout=30)
+        new = None
+        deadline = _time.time() + 90
+        while _time.time() < deadline:
+            _time.sleep(2)
+            rows = tools_info.ws_backup_rows(1)
+            if rows and (rows[0][0], rows[0][2]) != before:
+                new = rows[0][0]
+                break
+        if new:
+            path = tools_info.ws_backup_path(new)
+            if path:
+                with open(path, 'rb') as fh:
+                    bot.send_document(call.message.chat.id, fh, caption=f"🗂 {new}")
+            try:
+                bot.edit_message_text("✅ بکاپ ساخته و ارسال شد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+            except Exception:
+                pass
+        else:
+            bot.edit_message_text("❌ بکاپ در زمان مشخص ساخته نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         try:

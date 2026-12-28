@@ -755,5 +755,13 @@ def ssl_status():
             print(f'{d}\tBAD')
 
 
+
+
+@cli.command('backup')
+def backup():
+    """watashi v12.3.45b: take a panel backup now (writes a new file under backup/)."""
+    run_job('custom', ['/opt/watashi-manager/watashi-panel/backup.sh'])
+
+
 if __name__ == "__main__":
     cli()
