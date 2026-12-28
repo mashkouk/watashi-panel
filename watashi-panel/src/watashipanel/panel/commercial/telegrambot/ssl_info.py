@@ -1,46 +1,46 @@
 # watashi v12.3.45b: ssl certificate overview for the telegram bot (Persian)
-import os
-import re
 import subprocess
-from datetime import datetime, timezone
 
 from watashipanel.models import Domain
 
-CERT_DIR = '/opt/watashi-manager/ssl/'
+
+def _fetch():
+    try:
+        res = subprocess.run(
+            ['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'ssl-status'],
+            capture_output=True, text=True, timeout=60)
+        return res.stdout or ''
+    except Exception:
+        return ''
 
 
 def ws_cert_rows():
-    rows = []
+    info = {}
+    for line in _fetch().splitlines():
+        parts = line.split('\t')
+        if len(parts) >= 3:
+            try:
+                info[parts[0]] = ('ok', parts[2], int(parts[1]))
+            except Exception:
+                info[parts[0]] = 'bad'
+        elif len(parts) >= 2 and parts[1] == 'BAD':
+            info[parts[0]] = 'bad'
     try:
         doms = Domain.query.filter(Domain.enable == True).all()
     except Exception:
         doms = []
     seen = set()
+    rows = []
     for d in doms:
         name = str(d.domain or '').strip()
-        if not name or '*' in name:
-            continue
-        if name in seen:
+        if not name or '*' in name or name in seen:
             continue
         seen.add(name)
-        crt = os.path.join(CERT_DIR, name + '.crt')
-        state = 'no_cert'
-        if os.path.isfile(crt):
-            try:
-                out = subprocess.check_output(
-                    ['openssl', 'x509', '-enddate', '-noout', '-in', crt],
-                    text=True, stderr=subprocess.DEVNULL)
-                m = re.search(r'notAfter=([^\n]+)', out)
-                if not m:
-                    state = 'bad'
-                else:
-                    dt = datetime.strptime(m.group(1).strip(), '%b %d %H:%M:%S %Y %Z')
-                    dt = dt.replace(tzinfo=timezone.utc)
-                    days = (dt - datetime.now(timezone.utc)).days
-                    state = ('ok', dt.strftime('%Y-%m-%d'), days)
-            except Exception:
-                state = 'bad'
-        rows.append((name, state))
+        rows.append((name, info.get(name, 'no_cert')))
+    for name in info:
+        if name not in seen:
+            rows.append((name, info[name]))
+            seen.add(name)
     return rows
 
 

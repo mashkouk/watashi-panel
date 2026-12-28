@@ -728,5 +728,32 @@ def connlimit_sync():
     print(f"connlimit-sync: enforcing {len(desired_v4)} IPv4 + {len(desired_v6)} IPv6 block(s).")
 
 
+
+
+@cli.command('ssl-status')
+def ssl_status():
+    """watashi v12.3.45b: print every ssl certificate with its remaining days (read-only)."""
+    import glob
+    import os
+    import re
+    import subprocess
+    from datetime import datetime, timezone
+    for f in sorted(glob.glob('/opt/watashi-manager/ssl/*.crt')):
+        d = os.path.basename(f)[:-4]
+        try:
+            out = subprocess.check_output(
+                ['openssl', 'x509', '-enddate', '-noout', '-in', f],
+                text=True, stderr=subprocess.DEVNULL)
+            m = re.search(r'notAfter=(.+)', out)
+            if not m:
+                print(f'{d}\tBAD')
+                continue
+            dt = datetime.strptime(m.group(1).strip(), '%b %d %H:%M:%S %Y %Z').replace(tzinfo=timezone.utc)
+            days = (dt - datetime.now(timezone.utc)).days
+            print(f'{d}\t{days}\t{dt.strftime("%Y-%m-%d")}')
+        except Exception:
+            print(f'{d}\tBAD')
+
+
 if __name__ == "__main__":
     cli()
