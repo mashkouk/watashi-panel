@@ -435,17 +435,16 @@ def backup_now_callback(call):
                     new = rows[0][0]
                     break
             if new:
-                path = tools_info.ws_backup_path(new)
-                if path:
-                    with open(path, 'rb') as fh:
-                        bot.send_document(call.message.chat.id, fh, caption=f"🗂 {new}")
                 try:
-                    bot.edit_message_text("✅ بکاپ ساخته و ارسال شد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+                    bot.edit_message_text("✅ بکاپ ساخته شد؛ فایل آن از طرف پنل ارسال گردید.", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
                 except Exception:
                     pass
             else:
+                msg = "✅ بکاپ اخیراً گرفته شده؛ فایل آن از طرف پنل ارسال شده است."
+                if not tools_info.ws_backup_rows(1):
+                    msg = "❌ بکاپ ساخته نشد"
                 try:
-                    bot.edit_message_text("❌ بکاپ ساخته نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+                    bot.edit_message_text(msg, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
                 except Exception:
                     pass
         except Exception:
