@@ -7379,3 +7379,9 @@ msgstr "Keep the hand built inbounds in the simple mode"
 # watashi v12.3.41dev: the advanced mode and the Inbounds page
 msgid "config.custom_inbounds_keep.description"
 msgstr "On, the inbounds built in the advanced mode keep serving in the simple mode. Off pauses them."
+
+msgid "config.telegram_admin_chat_id.label"
+msgstr "Admin Telegram Chat ID"
+
+msgid "config.telegram_admin_chat_id.description"
+msgstr "Numeric Telegram chat id of the admin; /start from this id is treated as the admin and opens the admin menu"

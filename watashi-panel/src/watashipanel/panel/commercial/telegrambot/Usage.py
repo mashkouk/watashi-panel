@@ -19,6 +19,21 @@ def send_usage(message):
 @bot.message_handler(commands=['start'], func=lambda message: "admin" not in message.text)
 def send_welcome(message):
     text = message.text
+    # watashi: auto-detect the admin by the configured telegram chat id
+    wanted = str(hconfig(ConfigEnum.telegram_admin_chat_id) or '').strip()
+    if wanted and str(message.chat.id) == wanted:
+        from . import admin as admin_bot
+        admin_user = AdminUser.query.filter(AdminUser.telegram_id == message.chat.id).first()
+        if admin_user is None:
+            admin_user = AdminUser.query.order_by(AdminUser.id.asc()).first()
+            if admin_user is not None:
+                admin_user.telegram_id = message.chat.id
+                db.session.commit()
+        if admin_user is not None:
+            admin_bot.start_admin(message)
+        else:
+            bot.reply_to(message, _("bot.welcome"))
+        return
     uuid = text.split()[-1] if len(text.split()) > 0 else None
     if hutils.auth.is_uuid_valid(uuid):
         user = User.by_uuid(uuid)

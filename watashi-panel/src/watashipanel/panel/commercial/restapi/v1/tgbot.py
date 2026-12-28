@@ -63,6 +63,13 @@ def ws_panel_domain():
     except Exception as e:
         logger.error(f'watashi: cannot read the domains: {e}')
         rows = []
+    # the main panel address (and its SSL) is p2.panahimobile.fun; hooks prefer it
+    for row in rows:
+        if getattr(row, 'enable', True) is False:
+            continue
+        name = str(row.domain or '').rstrip('/')
+        if name == 'p2.panahimobile.fun':
+            return name
     seats = []
     for row in rows:
         if getattr(row, 'enable', True) is False:
@@ -71,7 +78,7 @@ def ws_panel_domain():
         if mode not in WS_HOOK_ORDER:
             continue
         name = str(row.domain or '')
-        if not name or ws_is_bare_ip(name):
+        if not name or name.startswith('*') or ws_is_bare_ip(name):
             continue
         # a real name first, a free sslip.io name only if nothing else is there
         seats.append((WS_HOOK_ORDER.index(mode), 1 if 'sslip.io' in name else 0, row.id, name))

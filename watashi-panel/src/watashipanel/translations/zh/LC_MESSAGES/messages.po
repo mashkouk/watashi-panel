@@ -3288,3 +3288,9 @@ msgstr "未找到日志"
 
 msgid "No data yet"
 msgstr "暂无数据"
+
+msgid "config.telegram_admin_chat_id.label"
+msgstr "管理员 Telegram Chat ID"
+
+msgid "config.telegram_admin_chat_id.description"
+msgstr "管理员的数字Telegram聊天ID；该ID发送/start时自动识别为管理员并打开管理菜单"

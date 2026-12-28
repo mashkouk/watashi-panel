@@ -9,6 +9,7 @@ from watashipanel.panel import watashi
 from watashipanel.models import *
 from watashipanel import hutils
 from . import bot
+from . import sysinfo
 
 
 @bot.message_handler(commands=['start'], func=lambda message: "admin" in message.text)
@@ -44,12 +45,19 @@ def get_admin_by_tgid(message):
 
 def admin_keyboard_main():
 
-    return types.InlineKeyboardMarkup(keyboard=[[
-        types.InlineKeyboardButton(
-            text=_("Create Package"),
-            callback_data=f'create_package'
-        )
-    ]
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(
+                text=_("Create Package"),
+                callback_data=f'create_package'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="📊 اطلاعات سیستم",
+                callback_data=f'sysinfo'
+            )
+        ]
     ]
     )
 
@@ -170,3 +178,18 @@ def create_package(call):  # <- passes a CallbackQuery type object to your funct
             # new_text=f"Error {e}"
             # bot.edit_message_text(new_text, call.message.chat.id, call.message.message_id,reply_markup=admin_keyboard_main())
             # bot.answer_callback_query(call.id,cache_time =1)
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'sysinfo')
+def sysinfo_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        bot.edit_message_text(sysinfo.ws_sysinfo_text(), call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        try:
+            bot.answer_callback_query(call.id, cache_time=1)
+        except BaseException:
+            pass

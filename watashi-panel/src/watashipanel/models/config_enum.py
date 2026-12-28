@@ -168,6 +168,7 @@ class ConfigEnum(metaclass=FastEnum):
     
     # Telegram Bot settings (in separate category)
     telegram_bot_info = _StrConfigDscr(ConfigCategory.telegram_bot, hide_in_virtual_child=True)  # Info message
+    telegram_admin_chat_id = _StrConfigDscr(ConfigCategory.telegram_bot, hide_in_virtual_child=True)  # watashi: numeric admin telegram chat id for bot admin auto-detect
     backup_interval = _StrConfigDscr(ConfigCategory.telegram_bot, hide_in_virtual_child=True)  # watashi v12.2.48: read at run time, no restart needed
     
     # User notification settings

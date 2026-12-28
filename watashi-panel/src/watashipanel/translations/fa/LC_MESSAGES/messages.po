@@ -11816,3 +11816,9 @@ msgstr "متن‌ها"
 # watashi v12.3.44dev
 msgid "the owner"
 msgstr "مالک پنل"
+
+msgid "config.telegram_admin_chat_id.label"
+msgstr "چت آیدی ادمین تلگرام"
+
+msgid "config.telegram_admin_chat_id.description"
+msgstr "آیدی عددی چت تلگرام ادمین؛ وقتی این آیدی در ربات /start بزند، به‌عنوان ادمین شناخته شده و منوی مدیریت باز می‌شود"
