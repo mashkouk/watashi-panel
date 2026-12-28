@@ -395,44 +395,68 @@ def ssl_renew_callback(call):
         pass
 
 
+_BACKUP_DONE = {}
+
+
 @bot.callback_query_handler(func=lambda call: call.data == 'backup_list')
 def backup_now_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
-    try:
-        bot.edit_message_text("⏳ در حال ساخت بکاپ و ارسال فایل...", call.message.chat.id, call.message.message_id, reply_markup=None)
-        bot.answer_callback_query(call.id, cache_time=1)
-        import subprocess
-        import time as _time
-        rows0 = tools_info.ws_backup_rows(1)
-        before = (rows0[0][0], rows0[0][2]) if rows0 else None
-        subprocess.run(['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'backup'], capture_output=True, timeout=30)
-        new = None
-        deadline = _time.time() + 90
-        while _time.time() < deadline:
-            _time.sleep(2)
-            rows = tools_info.ws_backup_rows(1)
-            if rows and (rows[0][0], rows[0][2]) != before:
-                new = rows[0][0]
-                break
-        if new:
-            path = tools_info.ws_backup_path(new)
-            if path:
-                with open(path, 'rb') as fh:
-                    bot.send_document(call.message.chat.id, fh, caption=f"🗂 {new}")
-            try:
-                bot.edit_message_text("✅ بکاپ ساخته و ارسال شد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
-            except Exception:
-                pass
-        else:
-            bot.edit_message_text("❌ بکاپ در زمان مشخص ساخته نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
-        bot.answer_callback_query(call.id, cache_time=1)
-    except Exception:
+    import threading
+    import time as _time
+    key = call.message.message_id
+    last = _BACKUP_DONE.get(key)
+    if last and _time.time() - last < 120:
         try:
-            bot.answer_callback_query(call.id, cache_time=1)
+            bot.answer_callback_query(call.id, 'در حال انجام، صبر کنید', cache_time=1)
         except BaseException:
             pass
+        return
+    _BACKUP_DONE[key] = _time.time()
+    try:
+        bot.edit_message_text("⏳ در حال ساخت بکاپ...", call.message.chat.id, call.message.message_id, reply_markup=None)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+    def _job(call=call):
+        try:
+            import subprocess
+            rows0 = tools_info.ws_backup_rows(1)
+            before = (rows0[0][0], rows0[0][2]) if rows0 else None
+            subprocess.run(['sudo', '-n', '/opt/watashi-manager/common/commander.py', 'backup'], capture_output=True, timeout=30)
+            new = None
+            deadline = _time.time() + 45
+            while _time.time() < deadline:
+                _time.sleep(2)
+                rows = tools_info.ws_backup_rows(1)
+                if rows and (rows[0][0], rows[0][2]) != before:
+                    new = rows[0][0]
+                    break
+            if new:
+                path = tools_info.ws_backup_path(new)
+                if path:
+                    with open(path, 'rb') as fh:
+                        bot.send_document(call.message.chat.id, fh, caption=f"🗂 {new}")
+                try:
+                    bot.edit_message_text("✅ بکاپ ساخته و ارسال شد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+                except Exception:
+                    pass
+            else:
+                try:
+                    bot.edit_message_text("❌ بکاپ ساخته نشد", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+                except Exception:
+                    pass
+        except Exception:
+            try:
+                bot.edit_message_text("❌ خطا در ساخت بکاپ", call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+            except BaseException:
+                pass
+        finally:
+            _BACKUP_DONE.pop(key, None)
+
+    threading.Thread(target=_job, daemon=True).start()
 
 
 @bot.callback_query_handler(func=lambda call: call.data == 'users_list' or call.data.startswith('users_page '))
