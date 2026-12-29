@@ -152,3 +152,115 @@ def ws_user_info_text(uuid):
         f"🔗 ساب: {sub}",
     ]
     return "\n".join(lines)
+
+
+def ws_names_taken(names):
+    names = [str(n).strip() for n in (names or []) if str(n).strip()]
+    if not names:
+        return []
+    try:
+        rows = User.query.filter(User.name.in_(names)).all()
+        return [getattr(r, 'name', '') for r in rows]
+    except Exception:
+        return []
+
+
+def ws_bulk_names(base, count):
+    import re as _re
+    base = str(base or '').strip()
+    try:
+        count = int(count)
+    except Exception:
+        count = 1
+    m = _re.search(r'(\d+)$', base)
+    if m:
+        n0 = int(m.group(1))
+        prefix = base[:m.start()]
+        return [f"{prefix}{n0 + i}" for i in range(count)]
+    return [base if i == 0 else f"{base}{i + 1}" for i in range(count)]
+
+
+def _ws_apply_users(users):
+    try:
+        from watashipanel.drivers import user_driver
+        for u in users:
+            try:
+                if u.is_active:
+                    user_driver.add_client(u)
+            except Exception:
+                pass
+    except Exception:
+        pass
+    try:
+        from watashipanel.panel import watashi
+        watashi.quick_apply_users()
+    except Exception:
+        pass
+
+
+def ws_create_user(name, limit_gb, days, admin_id):
+    import uuid as _uuid
+    from watashipanel.database import db
+    from watashipanel.models import UserMode
+    u = User(
+        name=str(name).strip(),
+        uuid=str(_uuid.uuid4()),
+        mode=UserMode.no_reset,
+        usage_limit_GB=float(limit_gb),
+        package_days=int(days),
+        added_by=admin_id,
+        comment='',
+        enable=True,
+        start_date=None,
+    )
+    db.session.add(u)
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_bulk_create_users(names, limit_gb, days, admin_id):
+    import uuid as _uuid
+    from watashipanel.database import db
+    from watashipanel.models import UserMode
+    created = []
+    try:
+        for name in names:
+            u = User(
+                name=str(name).strip(),
+                uuid=str(_uuid.uuid4()),
+                mode=UserMode.no_reset,
+                usage_limit_GB=float(limit_gb),
+                package_days=int(days),
+                added_by=admin_id,
+                comment='',
+                enable=True,
+                start_date=None,
+            )
+            db.session.add(u)
+            created.append(u)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    _ws_apply_users(created)
+    return created
+
+
+def ws_user_sub_url(uuid):
+    from watashipanel.models import ConfigEnum, hconfig
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        return None
+    cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
+    return f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
+
+
+def ws_qr_png(data, scale=8):
+    import io
+    import segno
+    qr = segno.make(str(data), error='m')
+    buf = io.BytesIO()
+    qr.save(buf, kind='png', scale=scale, border=4)
+    buf.seek(0)
+    return buf

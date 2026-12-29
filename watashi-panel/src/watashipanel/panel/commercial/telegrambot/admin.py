@@ -3,6 +3,8 @@ from flask_babel import force_locale
 from flask_babel import gettext as _
 from telebot import types
 import datetime
+import html as _html
+import time as _time
 
 from watashipanel.database import db
 from watashipanel.panel import watashi
@@ -35,7 +37,7 @@ def send_welcome(message):
 
 
 def start_admin(message):
-
+    _CREATE_STATE.pop(message.chat.id, None)
     bot.reply_to(message, _("bot.admin_welcome"), reply_markup=admin_keyboard_main())
 
 
@@ -55,6 +57,10 @@ def admin_keyboard_main():
         [
             types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_list'),
             types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data=f'user_search'),
+        ],
+        [
+            types.InlineKeyboardButton(text="➕ ساخت کاربر", callback_data=f'user_create'),
+            types.InlineKeyboardButton(text="➕ ساخت گروهی", callback_data=f'user_bulk_create'),
         ],
         [
             types.InlineKeyboardButton(text="🗂 پشتیبان‌گیری", callback_data=f'backup_list'),
@@ -460,10 +466,15 @@ def user_info_callback(call):
         return
     try:
         uuid = call.data.split(' ', 1)[1]
-        text = tools_info.ws_user_info_text(uuid)
-        kb = user_card_keyboard()
-        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=kb)
-        bot.answer_callback_query(call.id, cache_time=1)
+        try:
+            bot.answer_callback_query(call.id, cache_time=1)
+        except BaseException:
+            pass
+        try:
+            bot.delete_message(call.message.chat.id, call.message.message_id)
+        except Exception:
+            pass
+        send_user_card(call.message.chat.id, uuid)
     except Exception:
         pass
 
@@ -480,11 +491,35 @@ def user_card_keyboard():
     ])
 
 
+def send_user_card(chat_id, uuid):
+    text = tools_info.ws_user_info_text(uuid)
+    if text == 'کاربر یافت نشد':
+        bot.send_message(chat_id, text, reply_markup=admin_keyboard_main())
+        return False
+    kb = user_card_keyboard()
+    photo = None
+    try:
+        sub = tools_info.ws_user_sub_url(uuid)
+        if sub:
+            photo = tools_info.ws_qr_png(sub)
+    except Exception:
+        photo = None
+    if photo is not None:
+        try:
+            bot.send_photo(chat_id, photo, caption=text, reply_markup=kb)
+            return True
+        except Exception:
+            pass
+    bot.send_message(chat_id, text, reply_markup=kb)
+    return True
+
+
 @bot.callback_query_handler(func=lambda call: call.data == 'user_search')
 def user_search_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
+    _CREATE_STATE.pop(call.message.chat.id, None)
     try:
         kb = types.InlineKeyboardMarkup(keyboard=[
             [types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')],
@@ -505,6 +540,233 @@ def _search_results_keyboard(items):
     return types.InlineKeyboardMarkup(keyboard=rows)
 
 
+_CREATE_STATE = {}
+
+
+def _cancel_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+    ])
+
+
+def _confirm_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="✅ تایید و ساخت", callback_data='uc_confirm'),
+            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
+        ],
+    ])
+
+
+def _edit_prompt(chat_id, mid, text, kb=None):
+    try:
+        bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
+    except Exception:
+        try:
+            bot.send_message(chat_id, text, reply_markup=kb)
+        except BaseException:
+            pass
+
+
+def _create_prompt_text(state):
+    d = state.get('data', {})
+    mode = state.get('mode')
+    step = state.get('step')
+    if step == 'name':
+        if mode == 'bulk':
+            return "➕ ساخت گروهی کاربر\n👤 نام/پیشوند کاربر را وارد کنید (مثلاً user):"
+        return "➕ ساخت کاربر\n👤 نام کاربر را وارد کنید:"
+    if step == 'count':
+        return "🔢 تعداد کاربران را وارد کنید (۱ تا ۵۰):"
+    if step == 'limit':
+        if mode == 'bulk':
+            return "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30):"
+        return "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30):"
+    if step == 'days':
+        return "📅 مدت اعتبار (روز) را وارد کنید (مثلاً 30):"
+    if step == 'confirm':
+        if mode == 'bulk':
+            names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
+            preview = ", ".join(_html.escape(n) for n in names[:5]) + (" ..." if len(names) > 5 else "")
+            return (f"📋 خلاصه ساخت گروهی:\n"
+                    f"👤 نام‌ها: {preview}\n"
+                    f"🔢 تعداد: {d.get('count')}\n"
+                    f"📊 حجم هر کاربر: {d.get('limit'):g} GB\n"
+                    f"📅 مدت: {d.get('days')} روز")
+        return (f"📋 خلاصه ساخت کاربر:\n"
+                f"👤 نام: {_html.escape(str(d.get('name', '')))}\n"
+                f"📊 حجم: {d.get('limit'):g} GB\n"
+                f"📅 مدت: {d.get('days')} روز")
+    return "..."
+
+
+def _handle_create_step(message, admin, state):
+    chat_id = message.chat.id
+    mid = state.get('message_id')
+    text = (message.text or '').strip()
+    step = state.get('step')
+    mode = state.get('mode')
+    if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
+        _CREATE_STATE.pop(chat_id, None)
+        _edit_prompt(chat_id, mid, "❌ عملیات لغو شد.", admin_keyboard_main())
+        return
+    d = state.setdefault('data', {})
+    state['ts'] = _time.time()
+    if step == 'name':
+        if len(text) > 64:
+            _edit_prompt(chat_id, mid, "❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            return
+        if mode == 'single':
+            if tools_info.ws_names_taken([text]):
+                _edit_prompt(chat_id, mid, "❌ این نام قبلاً وجود دارد. نام دیگری بفرستید:\n" + _create_prompt_text(state), _cancel_kb())
+                return
+            d['name'] = text
+            state['step'] = 'limit'
+        else:
+            if len(text) > 50:
+                _edit_prompt(chat_id, mid, "❌ پیشوند حداکثر ۵۰ کاراکتر باشد.\n" + _create_prompt_text(state), _cancel_kb())
+                return
+            d['name'] = text
+            state['step'] = 'count'
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        return
+    if step == 'count':
+        try:
+            count = int(text)
+        except Exception:
+            count = 0
+        if count < 1 or count > 50:
+            _edit_prompt(chat_id, mid, "❌ تعداد باید عددی بین ۱ تا ۵۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            return
+        d['count'] = count
+        names = tools_info.ws_bulk_names(d.get('name', ''), count)
+        taken = tools_info.ws_names_taken(names)
+        if taken:
+            _edit_prompt(chat_id, mid, "❌ این نام‌ها قبلاً وجود دارند: " + _html.escape(', '.join(taken[:5])) + "\nپیشوند دیگری بفرستید:", _cancel_kb())
+            state['step'] = 'name'
+            return
+        state['step'] = 'limit'
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        return
+    if step == 'limit':
+        try:
+            lim = float(text.replace(',', ''))
+        except Exception:
+            lim = -1
+        if lim <= 0 or lim > 100000:
+            _edit_prompt(chat_id, mid, "❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            return
+        d['limit'] = lim
+        state['step'] = 'days'
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        return
+    if step == 'days':
+        try:
+            days = int(text)
+        except Exception:
+            days = 0
+        if days < 1 or days > 10000:
+            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید عددی بین ۱ تا ۱۰۰۰۰ روز باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            return
+        d['days'] = days
+        state['step'] = 'confirm'
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _confirm_kb())
+        return
+
+
+@bot.callback_query_handler(func=lambda call: call.data in ('user_create', 'user_bulk_create'))
+def user_create_start_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    _CREATE_STATE[call.message.chat.id] = {
+        'mode': 'single' if call.data == 'user_create' else 'bulk',
+        'step': 'name',
+        'data': {},
+        'message_id': call.message.message_id,
+        'ts': _time.time(),
+    }
+    state = _CREATE_STATE[call.message.chat.id]
+    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _cancel_kb())
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'uc_cancel')
+def user_create_cancel_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    _CREATE_STATE.pop(call.message.chat.id, None)
+    _edit_prompt(call.message.chat.id, call.message.message_id, "🏠 منوی اصلی", admin_keyboard_main())
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'uc_confirm')
+def user_create_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    state = _CREATE_STATE.get(call.message.chat.id)
+    if not state or state.get('step') != 'confirm':
+        try:
+            bot.answer_callback_query(call.id, "منقضی شده؛ دوباره شروع کنید", show_alert=True)
+        except BaseException:
+            pass
+        return
+    mode = state.get('mode')
+    d = state.get('data', {})
+    _CREATE_STATE.pop(call.message.chat.id, None)
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+    chat_id = call.message.chat.id
+    mid = call.message.message_id
+    if mode == 'single':
+        try:
+            u = tools_info.ws_create_user(d['name'], d['limit'], d['days'], admin.id)
+            _edit_prompt(chat_id, mid, "✅ کاربر ساخته شد.", admin_keyboard_main())
+            send_user_card(chat_id, u.uuid)
+        except Exception as e:
+            _edit_prompt(chat_id, mid, "❌ خطا در ساخت کاربر: " + _html.escape(str(e)[:200]), admin_keyboard_main())
+        return
+
+    import threading
+    names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
+    _edit_prompt(chat_id, mid, f"⏳ در حال ساخت {len(names)} کاربر...", None)
+
+    def _job():
+        try:
+            created = tools_info.ws_bulk_create_users(names, d['limit'], d['days'], admin.id)
+            try:
+                bot.edit_message_text(f"✅ {len(created)} کاربر ساخته شد.", chat_id, mid, reply_markup=admin_keyboard_main())
+            except Exception:
+                pass
+            rows = [[types.InlineKeyboardButton(
+                text=f"{getattr(u, 'name', '')[:30]} · {float(getattr(u, 'current_usage_GB', 0) or 0):.1f}GB",
+                callback_data=f'user_info {u.uuid}')] for u in created]
+            rows.append([
+                types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
+                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            ])
+            bot.send_message(chat_id, f"👥 کاربران ساخته‌شده ({len(created)}):",
+                             reply_markup=types.InlineKeyboardMarkup(keyboard=rows))
+        except Exception as e:
+            try:
+                bot.edit_message_text("❌ خطا در ساخت گروهی: " + _html.escape(str(e)[:200]),
+                                      chat_id, mid, reply_markup=admin_keyboard_main())
+            except Exception:
+                pass
+
+    threading.Thread(target=_job, daemon=True).start()
+
+
 @bot.message_handler(func=lambda message: True)
 def admin_search_text_handler(message):
     admin = get_admin_by_tgid(message)
@@ -514,14 +776,20 @@ def admin_search_text_handler(message):
         text = (message.text or '').strip()
         if not text or text.startswith('/'):
             return
+        state = _CREATE_STATE.get(message.chat.id)
+        if state:
+            if _time.time() - float(state.get('ts', 0) or 0) > 1800:
+                _CREATE_STATE.pop(message.chat.id, None)
+            else:
+                _handle_create_step(message, admin, state)
+                return
         items = tools_info.ws_search_users(text)
         if not items:
             bot.reply_to(message, "❌ کاربری با این نام یا UUID پیدا نشد.", reply_markup=admin_keyboard_main())
             return
         if len(items) == 1:
-            bot.reply_to(message, tools_info.ws_user_info_text(items[0][1]), reply_markup=user_card_keyboard())
+            send_user_card(message.chat.id, items[0][1])
             return
-        import html as _html
         bot.reply_to(
             message,
             f"🔍 نتایج جستجو برای «{_html.escape(text)}» ({len(items)}):",
