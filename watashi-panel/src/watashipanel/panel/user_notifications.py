@@ -343,6 +343,13 @@ def _ws_user_status_key(user) -> str:
         pass
     if (getattr(user, 'current_usage', 0) or 0) >= (getattr(user, 'usage_limit', 0) or 0):
         return 'limited'
+    # On-hold users (start_date is None) also report is_active, so without
+    # this key the on_hold -> active transition never diffs and the
+    # activation notification is lost. 'on_hold' has no header on purpose:
+    # entering hold stays silent (and existing holds seeded as 'active'
+    # convert silently), while activation to 'active' fires.
+    if getattr(user, 'start_date', None) is None:
+        return 'on_hold'
     return 'active' if getattr(user, 'is_active', False) else 'inactive'
 
 
