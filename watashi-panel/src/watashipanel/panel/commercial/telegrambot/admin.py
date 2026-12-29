@@ -266,7 +266,7 @@ def panel_action_callback(call):
         return
     try:
         if call.data == 'back_main':
-            bot.edit_message_text(_("bot.admin_welcome"), call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+            _replace_with_text(call, _("bot.admin_welcome"), admin_keyboard_main())
             bot.answer_callback_query(call.id, cache_time=1)
             return
         action = 'apply' if call.data == 'panel_apply' else 'restart-services'
@@ -484,7 +484,7 @@ def users_list_callback(call):
         kb = types.InlineKeyboardMarkup(keyboard=rows)
         header = (f"👥 کاربران (صفحه {page}/{pages} · مجموع {total})\n"
                   f"🟢 فعال · ⚫ غیرفعال · 🔴 منقضی · 🟣 معلق")
-        bot.edit_message_text(header, call.message.chat.id, call.message.message_id, reply_markup=kb)
+        _replace_with_text(call, header, kb)
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
@@ -560,11 +560,23 @@ def send_user_card(chat_id, uuid, page=1):
     except Exception:
         photo = None
     if photo is not None:
-        try:
-            bot.send_photo(chat_id, photo, caption=text, reply_markup=kb)
-            return True
-        except Exception:
-            pass
+        for attempt in range(2):
+            try:
+                bot.send_photo(chat_id, photo, caption=text, reply_markup=kb)
+                return True
+            except Exception as exc:
+                if "Too Many Requests" in str(exc) and attempt == 0:
+                    try:
+                        retry_after = int(exc.result_json["parameters"]["retry_after"])
+                    except Exception:
+                        retry_after = 1
+                    _time.sleep(min(retry_after, 5) + 0.1)
+                    try:
+                        photo.seek(0)
+                    except Exception:
+                        pass
+                    continue
+                break
     bot.send_message(chat_id, text, reply_markup=kb)
     return True
 
@@ -615,6 +627,37 @@ def _edit_photo_text(chat_id, mid, text, kb=None):
     try:
         bot.send_message(chat_id, text, reply_markup=kb)
     except BaseException:
+        pass
+
+
+def _replace_with_text(call, text, kb=None):
+    chat_id = call.message.chat.id
+    mid = call.message.message_id
+    msg = call.message
+    is_media = any(getattr(msg, attr, None) for attr in (
+        'photo', 'document', 'video', 'animation', 'audio', 'voice', 'sticker'))
+    if is_media:
+        try:
+            bot.delete_message(chat_id, mid)
+        except Exception:
+            pass
+        try:
+            bot.send_message(chat_id, text, reply_markup=kb)
+        except Exception:
+            pass
+        return
+    try:
+        bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
+        return
+    except Exception:
+        pass
+    try:
+        bot.delete_message(chat_id, mid)
+    except Exception:
+        pass
+    try:
+        bot.send_message(chat_id, text, reply_markup=kb)
+    except Exception:
         pass
 
 
@@ -1523,35 +1566,40 @@ def user_create_confirm_callback(call):
     import threading
     names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
     _edit_prompt(chat_id, mid, f"⏳ در حال ساخت {len(names)} کاربر...", None)
+    try:
+        from flask import current_app
+        app_obj = current_app._get_current_object()
+    except Exception:
+        app_obj = None
 
-    def _job():
+    def _job_body():
         try:
             created = tools_info.ws_bulk_create_users(names, d['limit'], d['days'], admin.id, start_date=start_date)
             _delete_msg(chat_id, mid)
-            rows = []
-            for i in range(0, len(created), 2):
-                row = []
-                for u in created[i:i + 2]:
-                    try:
-                        emoji = tools_info.ws_user_status(u)[0].split(' ')[0]
-                    except Exception:
-                        emoji = '🟢'
-                    row.append(types.InlineKeyboardButton(
-                        text=f"{getattr(u, 'name', '')[:22]} ({emoji})",
-                        callback_data=f'user_info {u.uuid} 1'))
-                rows.append(row)
-            rows.append([
-                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
-                types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
-            ])
-            bot.send_message(chat_id, f"✅ {len(created)} کاربر ساخته شد:",
-                             reply_markup=types.InlineKeyboardMarkup(keyboard=rows))
+            for u in created:
+                try:
+                    send_user_card(chat_id, u.uuid)
+                except Exception:
+                    pass
+                _time.sleep(0.15)
+            bot.send_message(chat_id, f"✅ {len(created)} کاربر ساخته شد:", reply_markup=admin_keyboard_main())
         except Exception as e:
             try:
                 bot.edit_message_text("❌ خطا در ساخت گروهی: " + _html.escape(str(e)[:200]),
                                       chat_id, mid, reply_markup=admin_keyboard_main())
             except Exception:
-                pass
+                try:
+                    bot.send_message(chat_id, "❌ خطا در ساخت گروهی: " + _html.escape(str(e)[:200]),
+                                     reply_markup=admin_keyboard_main())
+                except Exception:
+                    pass
+
+    def _job():
+        if app_obj is not None:
+            with app_obj.app_context():
+                _job_body()
+        else:
+            _job_body()
 
     threading.Thread(target=_job, daemon=True).start()
 
