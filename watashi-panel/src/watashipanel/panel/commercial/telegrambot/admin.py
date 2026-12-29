@@ -1171,9 +1171,50 @@ def _name_kb():
     ])
 
 
+def _limit_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="10 گیگ", callback_data='uc_lim_10'),
+            types.InlineKeyboardButton(text="20 گیگ", callback_data='uc_lim_20'),
+            types.InlineKeyboardButton(text="30 گیگ", callback_data='uc_lim_30'),
+        ],
+        [
+            types.InlineKeyboardButton(text="40 گیگ", callback_data='uc_lim_40'),
+            types.InlineKeyboardButton(text="50 گیگ", callback_data='uc_lim_50'),
+        ],
+        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+    ])
+
+
+def _days_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="30 روز", callback_data='uc_days_30'),
+            types.InlineKeyboardButton(text="60 روز", callback_data='uc_days_60'),
+            types.InlineKeyboardButton(text="90 روز", callback_data='uc_days_90'),
+        ],
+        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+    ])
+
+
+def _status_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
+        [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
+        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+    ])
+
+
 def _step_kb(state):
-    if state.get('step') == 'name':
+    step = state.get('step')
+    if step == 'name':
         return _name_kb()
+    if step == 'limit':
+        return _limit_kb()
+    if step == 'days':
+        return _days_kb()
+    if step == 'status':
+        return _status_kb()
     return _cancel_kb()
 
 
@@ -1229,10 +1270,10 @@ def _create_prompt_text(state):
         name_line = "👤 نام: " + _html.escape(str(d.get('name'))) + "\n"
     if step == 'limit':
         if mode == 'bulk':
-            return name_line + "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30):"
-        return name_line + "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30):"
+            return name_line + "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30) یا از دکمه‌های زیر انتخاب کنید:"
+        return name_line + "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30) یا از دکمه‌های زیر انتخاب کنید:"
     if step == 'days':
-        return name_line + "📅 مدت اعتبار را وارد کنید (۱ تا ۱۰۰۰۰ روز · مثلاً 30 یا 30D یا 2M):"
+        return name_line + "📅 مدت اعتبار را وارد کنید (۱ تا ۱۰۰۰۰ روز · مثلاً 30 یا 30D یا 2M) یا از دکمه‌های زیر انتخاب کنید:"
     status_text = "✅ فعال (شروع از امروز)" if d.get('active') else "⏸ آن‌هولد (شروع از اولین اتصال)"
     if step == 'status':
         return (f"📋 خلاصه ساخت:\n"
@@ -1273,12 +1314,7 @@ def _handle_create_step(message, admin, state):
     d = state.setdefault('data', {})
     state['ts'] = _time.time()
     if step == 'status':
-        status_kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
-            [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
-            [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
-        ])
-        _edit_prompt(chat_id, mid, "⚠️ لطفاً یکی از دکمه‌های وضعیت را انتخاب کن.\n" + _create_prompt_text(state), status_kb)
+        _edit_prompt(chat_id, mid, "⚠️ لطفاً یکی از دکمه‌های وضعیت را انتخاب کن.\n" + _create_prompt_text(state), _status_kb())
         return
     if step == 'name':
         if len(text) > 64:
@@ -1318,7 +1354,7 @@ def _handle_create_step(message, admin, state):
         raw_lim = _parse_plain_number(text)
         lim = raw_lim if raw_lim is not None else -1
         if lim <= 0 or lim > 100000:
-            _edit_prompt(chat_id, mid, "❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            _edit_prompt(chat_id, mid, "❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state), _step_kb(state))
             return
         d['limit'] = lim
         state['step'] = 'days'
@@ -1328,16 +1364,11 @@ def _handle_create_step(message, admin, state):
         days_val = _parse_days_value(text)
         days = days_val if days_val is not None else 0
         if days < 1 or days > 10000:
-            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید بین ۱ تا ۱۰۰۰۰ روز باشد (مثلاً 30 یا 30D یا 2M).\n" + _create_prompt_text(state), _cancel_kb())
+            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید بین ۱ تا ۱۰۰۰۰ روز باشد (مثلاً 30 یا 30D یا 2M).\n" + _create_prompt_text(state), _step_kb(state))
             return
         d['days'] = days
         state['step'] = 'status'
-        status_kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
-            [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
-            [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
-        ])
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), status_kb)
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
 
 
@@ -1384,6 +1415,37 @@ def user_create_random_callback(call):
     try:
         bot.answer_callback_query(call.id, "🔡 نام رندوم: " + name, cache_time=1)
     except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith(('uc_lim_', 'uc_days_')))
+def user_create_preset_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    state = _CREATE_STATE.get(call.message.chat.id)
+    try:
+        if call.data.startswith('uc_lim_'):
+            if not state or state.get('step') != 'limit':
+                bot.answer_callback_query(call.id, "این مرحله منقضی شده؛ دوباره شروع کن", show_alert=True)
+                return
+            value = int(call.data.rsplit('_', 1)[1])
+            state.setdefault('data', {})['limit'] = float(value)
+            state['step'] = 'days'
+            msg = f"✅ حجم {value} گیگ انتخاب شد"
+        else:
+            if not state or state.get('step') != 'days':
+                bot.answer_callback_query(call.id, "این مرحله منقضی شده؛ دوباره شروع کن", show_alert=True)
+                return
+            value = int(call.data.rsplit('_', 1)[1])
+            state.setdefault('data', {})['days'] = value
+            state['step'] = 'status'
+            msg = f"✅ مدت {value} روز انتخاب شد"
+        state['ts'] = _time.time()
+        state['message_id'] = call.message.message_id
+        _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
+        bot.answer_callback_query(call.id, msg, cache_time=1)
+    except Exception:
         pass
 
 
