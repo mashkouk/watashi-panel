@@ -45,13 +45,42 @@ def ws_cert_rows():
 
 
 def ws_ssl_text():
-    lines = ["🔐 گواهی‌های SSL پنل", "➖➖➖➖➖➖➖"]
-    for name, state in ws_cert_rows():
+    import html as _html
+    rows = ws_cert_rows()
+    ok = sum(1 for _n, s in rows if isinstance(s, tuple))
+    bad = sum(1 for _n, s in rows if s == 'bad')
+    nocert = sum(1 for _n, s in rows if s == 'no_cert')
+    lines = [
+        "🔐 گواهی‌های SSL پنل",
+        "➖" * 10,
+        "📊 خلاصه:",
+        f"✅ معتبر: <code>{ok}</code> عدد",
+        f"⚪ بدون گواهی محلی: <code>{nocert}</code> عدد",
+        f"❌ ناخوانا/خطا: <code>{bad}</code> عدد",
+        "",
+    ]
+    if not rows:
+        lines.append("❌ دامنه‌ای یافت نشد.")
+    for name, state in rows:
+        lines.append(f"🌐 <code>{_html.escape(str(name))}</code>")
         if state == 'no_cert':
-            lines.append(f"🌐 {name}\n   ⚪ گواهی محلی ندارد")
+            lines.append("   ⚪ وضعیت: بدون گواهی محلی")
         elif state == 'bad':
-            lines.append(f"🌐 {name}\n   ❌ گواهی ناخوانا")
+            lines.append("   ❌ وضعیت: گواهی ناخوانا یا خطا در خواندن")
         else:
             end, days = state[1], state[2]
-            lines.append(f"🌐 {name}\n   ✅ معتبر تا: {end}\n   ⏳ {days} روز مانده")
+            if days < 0:
+                lines.append(f"   ❌ وضعیت: منقضی شده ({-days} روز پیش)")
+                lines.append(f"   📅 تاریخ انقضا: <code>{_html.escape(str(end))}</code>")
+            elif days <= 15:
+                lines.append(f"   ⚠️ وضعیت: معتبر — نزدیک به انقضا")
+                lines.append(f"   📅 تاریخ انقضا: <code>{_html.escape(str(end))}</code>")
+                lines.append(f"   ⏳ روزهای باقی‌مانده: <code>{days}</code> روز")
+            else:
+                lines.append("   ✅ وضعیت: معتبر")
+                lines.append(f"   📅 تاریخ انقضا: <code>{_html.escape(str(end))}</code>")
+                lines.append(f"   ⏳ روزهای باقی‌مانده: <code>{days}</code> روز")
+    lines.append("")
+    lines.append("➖" * 10)
+    lines.append("ℹ️ تمدید گواهی‌ها با دکمهٔ «🔄 تمدید SSL» انجام می‌شود.")
     return "\n".join(lines)

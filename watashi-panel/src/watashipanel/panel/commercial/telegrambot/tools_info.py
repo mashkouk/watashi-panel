@@ -103,7 +103,7 @@ def ws_backup_rows(limit=10):
     except Exception:
         return rows
     for n in names:
-        if not n.endswith('.json'):
+        if not n.endswith(('.json', '.zip')):
             continue
         p = os.path.join(BACKUP_DIR, n)
         try:

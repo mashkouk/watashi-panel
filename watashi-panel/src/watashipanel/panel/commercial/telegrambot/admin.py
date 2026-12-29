@@ -260,7 +260,7 @@ def panel_settings_menu(call):
         pass
 
 
-@bot.callback_query_handler(func=lambda call: call.data in ('panel_apply', 'panel_restart', 'back_main'))
+@bot.callback_query_handler(func=lambda call: call.data in ('panel_apply', 'panel_restart', 'panel_apply_do', 'panel_restart_do', 'back_main'))
 def panel_action_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
@@ -270,7 +270,18 @@ def panel_action_callback(call):
             _replace_with_text(call, 'به ربات ادمین خوش آمدید. عملیات مورد نظر را انتخاب کنید.', admin_keyboard_main())
             bot.answer_callback_query(call.id, cache_time=1)
             return
-        action = 'apply' if call.data == 'panel_apply' else 'restart-services'
+        if call.data in ('panel_apply', 'panel_restart'):
+            # confirmation first: nothing runs until the admin taps confirm
+            if call.data == 'panel_apply':
+                text = "⚠️ آیا مطمئنی؟\n✅ اعمال تغییرات پنل انجام شود؟"
+                do_data = 'panel_apply_do'
+            else:
+                text = "⚠️ آیا مطمئنی؟\n🔄 ری‌استارت سرویس‌های پنل انجام شود؟"
+                do_data = 'panel_restart_do'
+            _render_prompt_in_call(call, text, _action_confirm_kb(do_data, 'panel_settings'))
+            bot.answer_callback_query(call.id, cache_time=1)
+            return
+        action = 'apply' if call.data == 'panel_apply_do' else 'restart-services'
         bot.edit_message_text("⏳ در حال انجام، لطفاً صبر کنید...", call.message.chat.id, call.message.message_id, reply_markup=None)
         bot.answer_callback_query(call.id, cache_time=1)
         import subprocess
@@ -302,6 +313,61 @@ def panel_action_callback(call):
     except Exception:
         pass
 
+def _panel_status_text(out):
+    import html as _h
+    import re as _re
+
+    def _field(key):
+        m = _re.search(rf'"{key}"\s*:\s*"([^"]*)"', out or '')
+        return m.group(1).strip() if m else ''
+
+    country = _field('country')
+    city = _field('city')
+    org = _field('org')
+    ip = _field('query')
+    services = []
+    in_services = False
+    for raw in (out or '').splitlines():
+        line = raw.strip()
+        if 'Services Status' in line:
+            in_services = True
+            continue
+        if in_services:
+            m = _re.match(r'^([A-Za-z0-9_.\-]+)\s{2,}(\S+)\s*$', line)
+            if m:
+                services.append((m.group(1), m.group(2)))
+    if not services and not ip:
+        clean = (out or 'وضعیتی دریافت نشد').strip()[:3000]
+        return "📊 وضعیت پنل\n" + "➖" * 10 + "\n" + _h.escape(clean)
+    lines = ["📊 وضعیت پنل", "➖" * 10]
+    if ip or country:
+        lines.append("🌍 موقعیت و IP سرور:")
+        if ip:
+            lines.append(f"   🌐 IP: <code>{_h.escape(ip)}</code>")
+        if country:
+            lines.append(f"   🏳 کشور: {_h.escape(country)}")
+        if city:
+            lines.append(f"   🏙 شهر: {_h.escape(city)}")
+        if org:
+            lines.append(f"   🏢 اپراتور: {_h.escape(org)}")
+        lines.append("")
+    _st_map = {
+        'active': ('✅', 'فعال'),
+        'inactive': ('⚪', 'غیرفعال'),
+        'failed': ('❌', 'ناموفق'),
+        'activating': ('⏳', 'در حال راه‌اندازی'),
+        'deactivating': ('⏳', 'در حال توقف'),
+    }
+    active_n = sum(1 for _n, st in services if str(st).lower() == 'active')
+    lines.append("🧩 وضعیت سرویس‌ها:")
+    for name, st in services:
+        icon, label = _st_map.get(str(st).lower(), ('⚠️', str(st)))
+        lines.append(f"{icon} <code>{_h.escape(name)}</code> — {label}")
+    lines.append("")
+    lines.append("➖" * 10)
+    lines.append(f"📊 خلاصه: <code>{active_n}</code> از <code>{len(services)}</code> سرویس فعال است.")
+    return "\n".join(lines)
+
 
 @bot.callback_query_handler(func=lambda call: call.data == 'panel_status')
 def panel_status_callback(call):
@@ -317,15 +383,13 @@ def panel_status_callback(call):
         )
         out = (res.stdout or res.stderr or '').strip()
         out = _re.sub(r'\x1b\[[0-9;]*m', '', out)
-        if not out:
-            out = 'وضعیتی دریافت نشد'
-        if len(out) > 3000:
-            out = out[:3000]
-        bot.edit_message_text(out, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
+        text = _panel_status_text(out)
+        if len(text) > 3000:
+            text = text[:3000]
+        bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
-
 
 def ssl_keyboard():
 
