@@ -194,9 +194,18 @@ def _ws_apply_users(users):
                 pass
     except Exception:
         pass
+
+
+def _ws_sync_active_change(u, was_active):
+    now_active = bool(u.is_active)
+    if bool(was_active) == now_active:
+        return
     try:
-        from watashipanel.panel import watashi
-        watashi.quick_apply_users()
+        from watashipanel.drivers import user_driver
+        if now_active:
+            user_driver.add_client(u)
+        else:
+            user_driver.remove_client(u)
     except Exception:
         pass
 
@@ -288,9 +297,10 @@ def ws_toggle_user(uuid):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
+    was_active = bool(u.is_active)
     u.enable = not bool(getattr(u, 'enable', True))
     db.session.commit()
-    _ws_apply_users([u])
+    _ws_sync_active_change(u, was_active)
     return u
 
 
@@ -300,13 +310,14 @@ def ws_reset_user_usage(uuid):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
+    was_active = bool(u.is_active)
     u.current_usage_GB = 0
     try:
         u.last_reset_time = _dt.date.today()
     except Exception:
         pass
     db.session.commit()
-    _ws_apply_users([u])
+    _ws_sync_active_change(u, was_active)
     return u
 
 
@@ -315,6 +326,8 @@ def ws_delete_user(uuid):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
+    if User.query.count() <= 1:
+        raise ValueError('حداقل یک کاربر باید وجود داشته باشد')
     try:
         from watashipanel.drivers import user_driver
         try:
@@ -325,11 +338,6 @@ def ws_delete_user(uuid):
         pass
     db.session.delete(u)
     db.session.commit()
-    try:
-        from watashipanel.panel import watashi
-        watashi.quick_apply_users()
-    except Exception:
-        pass
     return True
 
 
@@ -346,7 +354,6 @@ def ws_update_user_name(uuid, name):
         raise ValueError('این نام قبلاً وجود دارد')
     u.name = name
     db.session.commit()
-    _ws_apply_users([u])
     return u
 
 
@@ -361,9 +368,10 @@ def ws_update_user_limit(uuid, limit_gb):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
+    was_active = bool(u.is_active)
     u.usage_limit_GB = limit_gb
     db.session.commit()
-    _ws_apply_users([u])
+    _ws_sync_active_change(u, was_active)
     return u
 
 
@@ -379,13 +387,14 @@ def ws_update_user_days(uuid, days):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
+    was_active = bool(u.is_active)
     if getattr(u, 'start_date', None):
         elapsed = max(0, (_dt.date.today() - u.start_date).days)
         u.package_days = elapsed + days
     else:
         u.package_days = days
     db.session.commit()
-    _ws_apply_users([u])
+    _ws_sync_active_change(u, was_active)
     return u
 
 
