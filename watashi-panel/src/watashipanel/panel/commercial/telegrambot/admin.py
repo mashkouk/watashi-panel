@@ -38,6 +38,7 @@ def send_welcome(message):
 
 def start_admin(message):
     _CREATE_STATE.pop(message.chat.id, None)
+    _EDIT_STATE.pop(message.chat.id, None)
     bot.reply_to(message, _("bot.admin_welcome"), reply_markup=admin_keyboard_main())
 
 
@@ -430,22 +431,34 @@ def users_list_callback(call):
                 page = int(call.data.split(' ')[1])
             except Exception:
                 page = 1
+        page = max(1, page)
         items, total, pages = tools_info.ws_users_page(page, 20)
-        if page < 1:
-            page = 1
-        kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text=f"{name} · {usage:.1f}GB {emoji}", callback_data=f'user_info {uuid}')]
-            for name, uuid, usage, emoji, _st in items
-        ])
+        if page > pages:
+            page = pages
+            items, total, pages = tools_info.ws_users_page(page, 20)
+        rows = []
+        for i in range(0, len(items), 2):
+            row = []
+            for name, uuid, usage, emoji, _st in items[i:i + 2]:
+                row.append(types.InlineKeyboardButton(
+                    text=f"{name[:22]} ({emoji})",
+                    callback_data=f'user_info {uuid} {page}'))
+            rows.append(row)
         nav = []
         if page > 1:
             nav.append(types.InlineKeyboardButton(text="◀️ قبلی", callback_data=f'users_page {page - 1}'))
-        nav.append(types.InlineKeyboardButton(text=f"📄 {page}/{pages}", callback_data='users_nav'))
         if page < pages:
             nav.append(types.InlineKeyboardButton(text="بعدی ▶️", callback_data=f'users_page {page + 1}'))
-        kb.keyboard.append(nav)
-        kb.keyboard.append([types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')])
-        bot.edit_message_text(f"👥 کاربران (صفحه {page}/{pages} · مجموع {total}):", call.message.chat.id, call.message.message_id, reply_markup=kb)
+        if nav:
+            rows.append(nav)
+        rows.append([
+            types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data='user_search'),
+            types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+        ])
+        kb = types.InlineKeyboardMarkup(keyboard=rows)
+        header = (f"👥 کاربران (صفحه {page}/{pages} · مجموع {total})\n"
+                  f"🟢 فعال · ⚫ غیرفعال · 🔴 منقضی · 🟣 معلق")
+        bot.edit_message_text(header, call.message.chat.id, call.message.message_id, reply_markup=kb)
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
@@ -465,7 +478,9 @@ def user_info_callback(call):
     if not admin:
         return
     try:
-        uuid = call.data.split(' ', 1)[1]
+        parts = call.data.split()
+        uuid = parts[1] if len(parts) > 1 else ''
+        page = int(parts[2]) if len(parts) > 2 else 1
         try:
             bot.answer_callback_query(call.id, cache_time=1)
         except BaseException:
@@ -474,29 +489,48 @@ def user_info_callback(call):
             bot.delete_message(call.message.chat.id, call.message.message_id)
         except Exception:
             pass
-        send_user_card(call.message.chat.id, uuid)
+        send_user_card(call.message.chat.id, uuid, page)
     except Exception:
         pass
 
 
-def user_card_keyboard():
+def user_card_keyboard(uuid=None, page=1):
+    page = int(page or 1)
+    if not uuid:
+        return types.InlineKeyboardMarkup(keyboard=[
+            [
+                types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
+                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            ],
+        ])
+    enabled = tools_info.ws_user_enabled(uuid)
+    toggle_text = "❌ غیرفعال" if enabled else "✅ فعال"
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
+            types.InlineKeyboardButton(text=toggle_text, callback_data=f'u_toggle {uuid} {page}'),
+            types.InlineKeyboardButton(text="🔁 ریست مصرف", callback_data=f'u_reset {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="✏️ ویرایش", callback_data=f'u_edit {uuid} {page}'),
+            types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🗑 حذف", callback_data=f'u_del {uuid} {page}'),
             types.InlineKeyboardButton(text="🔍 جستجو", callback_data='user_search'),
         ],
         [
+            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
             types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
         ],
     ])
 
 
-def send_user_card(chat_id, uuid):
+def send_user_card(chat_id, uuid, page=1):
     text = tools_info.ws_user_info_text(uuid)
     if text == 'کاربر یافت نشد':
         bot.send_message(chat_id, text, reply_markup=admin_keyboard_main())
         return False
-    kb = user_card_keyboard()
+    kb = user_card_keyboard(uuid, page)
     photo = None
     try:
         sub = tools_info.ws_user_sub_url(uuid)
@@ -514,15 +548,337 @@ def send_user_card(chat_id, uuid):
     return True
 
 
+def _parse_u_args(call):
+    parts = call.data.split()
+    uuid = parts[1] if len(parts) > 1 else ''
+    try:
+        page = int(parts[2]) if len(parts) > 2 else 1
+    except Exception:
+        page = 1
+    return uuid, page
+
+
+def _edit_photo_text(chat_id, mid, text, kb=None):
+    try:
+        bot.edit_message_caption(caption=text, chat_id=chat_id, message_id=mid, reply_markup=kb)
+    except Exception:
+        try:
+            bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
+        except Exception:
+            try:
+                bot.send_message(chat_id, text, reply_markup=kb)
+            except BaseException:
+                pass
+
+
+def _render_prompt_in_call(call, text, kb=None):
+    _edit_photo_text(call.message.chat.id, call.message.message_id, text, kb)
+
+
+def _render_card_in_call(call, uuid, page=1):
+    text = tools_info.ws_user_info_text(uuid)
+    if text == 'کاربر یافت نشد':
+        try:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+        except BaseException:
+            pass
+        return False
+    kb = user_card_keyboard(uuid, page)
+    try:
+        _edit_photo_text(call.message.chat.id, call.message.message_id, text, kb)
+    except Exception:
+        pass
+    return True
+
+
+def _edit_card_photo(chat_id, mid, uuid, page):
+    text = tools_info.ws_user_info_text(uuid)
+    if text == 'کاربر یافت نشد':
+        _edit_photo_text(chat_id, mid, "کاربر یافت نشد")
+        return
+    kb = user_card_keyboard(uuid, page)
+    try:
+        bot.edit_message_caption(caption=text, chat_id=chat_id, message_id=mid, reply_markup=kb)
+    except Exception:
+        try:
+            bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
+        except Exception:
+            try:
+                bot.delete_message(chat_id, mid)
+            except Exception:
+                pass
+            send_user_card(chat_id, uuid, page)
+
+
+def _action_confirm_kb(do_data, cancel_data):
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="✅ بله، تایید", callback_data=do_data),
+            types.InlineKeyboardButton(text="❌ لغو", callback_data=cancel_data),
+        ],
+    ])
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_view '))
+def user_view_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        _EDIT_STATE.pop(call.message.chat.id, None)
+        _render_card_in_call(call, uuid, page)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_toggle '))
+def user_toggle_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        enabled = tools_info.ws_user_enabled(uuid)
+        if enabled is None:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        name = tools_info.ws_user_name(uuid) or ''
+        action_txt = "غیرفعال" if enabled else "فعال"
+        text = f"⚠️ آیا مطمئنی؟\nکاربر «{_html.escape(name)}» {action_txt} شود؟"
+        kb = _action_confirm_kb(f'u_toggle_do {uuid} {page}', f'u_view {uuid} {page}')
+        _render_prompt_in_call(call, text, kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_toggle_do '))
+def user_toggle_do_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    uuid, page = _parse_u_args(call)
+    try:
+        bot.answer_callback_query(call.id, "⏳ در حال انجام...", cache_time=1)
+    except BaseException:
+        pass
+    try:
+        tools_info.ws_toggle_user(uuid)
+        _render_card_in_call(call, uuid, page)
+    except Exception as e:
+        try:
+            bot.answer_callback_query(call.id, str(e)[:200], show_alert=True)
+        except BaseException:
+            pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_reset '))
+def user_reset_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        name = tools_info.ws_user_name(uuid)
+        if not name:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        text = f"⚠️ آیا مطمئنی؟\nمصرف کاربر «{_html.escape(name)}» صفر شود؟"
+        kb = _action_confirm_kb(f'u_reset_do {uuid} {page}', f'u_view {uuid} {page}')
+        _render_prompt_in_call(call, text, kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_reset_do '))
+def user_reset_do_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    uuid, page = _parse_u_args(call)
+    try:
+        bot.answer_callback_query(call.id, "⏳ در حال انجام...", cache_time=1)
+    except BaseException:
+        pass
+    try:
+        tools_info.ws_reset_user_usage(uuid)
+        _render_card_in_call(call, uuid, page)
+    except Exception as e:
+        try:
+            bot.answer_callback_query(call.id, str(e)[:200], show_alert=True)
+        except BaseException:
+            pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_del '))
+def user_delete_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        name = tools_info.ws_user_name(uuid)
+        if not name:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        text = f"⚠️ هشدار!\nکاربر «{_html.escape(name)}» برای همیشه حذف شود؟"
+        kb = _action_confirm_kb(f'u_del_do {uuid} {page}', f'u_view {uuid} {page}')
+        _render_prompt_in_call(call, text, kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_del_do '))
+def user_delete_do_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    uuid, page = _parse_u_args(call)
+    name = tools_info.ws_user_name(uuid) or ''
+    try:
+        bot.answer_callback_query(call.id, "⏳ در حال حذف...", cache_time=1)
+    except BaseException:
+        pass
+    try:
+        tools_info.ws_delete_user(uuid)
+        try:
+            bot.delete_message(call.message.chat.id, call.message.message_id)
+        except Exception:
+            pass
+        bot.send_message(call.message.chat.id, f"🗑 کاربر «{_html.escape(name)}» حذف شد.",
+                         reply_markup=user_card_keyboard(None, page))
+    except Exception as e:
+        try:
+            bot.answer_callback_query(call.id, str(e)[:200], show_alert=True)
+        except BaseException:
+            pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_edit '))
+def user_edit_menu_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        name = tools_info.ws_user_name(uuid)
+        if not name:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        _EDIT_STATE.pop(call.message.chat.id, None)
+        text = f"✏️ ویرایش کاربر «{_html.escape(name)}»\nکدام مورد را تغییر می‌دهی؟"
+        kb = types.InlineKeyboardMarkup(keyboard=[
+            [
+                types.InlineKeyboardButton(text="✏️ نام", callback_data=f'u_edit_name {uuid} {page}'),
+                types.InlineKeyboardButton(text="📊 حجم مصرف", callback_data=f'u_edit_limit {uuid} {page}'),
+            ],
+            [
+                types.InlineKeyboardButton(text="📅 مدت اعتبار", callback_data=f'u_edit_days {uuid} {page}'),
+                types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
+            ],
+            [
+                types.InlineKeyboardButton(text="🔙 بازگشت به کارت", callback_data=f'u_view {uuid} {page}'),
+            ],
+        ])
+        _render_prompt_in_call(call, text, kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+_EDIT_STATE = {}
+
+
+def _edit_cancel_kb(uuid, page):
+    return types.InlineKeyboardMarkup(keyboard=[
+        [types.InlineKeyboardButton(text="❌ لغو", callback_data=f'u_view {uuid} {page}')],
+    ])
+
+
+def _edit_prompt_for(action, name):
+    if action == 'name':
+        return f"✏️ نام جدید کاربر «{_html.escape(name)}» را بفرست:"
+    if action == 'limit':
+        return f"📊 حجم مصرف جدید (GB) برای «{_html.escape(name)}» را بفرست (بزرگ‌تر از ۰):"
+    if action == 'days':
+        return f"📅 تعداد روز باقی‌مانده جدید برای «{_html.escape(name)}» را بفرست (۱ تا ۱۰۰۰۰):"
+    if action == 'note':
+        return f"📝 یادداشت جدید برای «{_html.escape(name)}» را بفرست (حداکثر ۵۰۰ کاراکتر):"
+    return "✏️ مقدار جدید را بفرست:"
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_edit_name ', 'u_edit_limit ', 'u_edit_days ', 'u_note ')))
+def user_edit_field_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        action = {'u_edit_name': 'name', 'u_edit_limit': 'limit',
+                  'u_edit_days': 'days', 'u_note': 'note'}.get(call.data.split(' ', 1)[0])
+        uuid, page = _parse_u_args(call)
+        name = tools_info.ws_user_name(uuid)
+        if not name:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        _CREATE_STATE.pop(call.message.chat.id, None)
+        _EDIT_STATE[call.message.chat.id] = {
+            'action': action,
+            'uuid': uuid,
+            'page': page,
+            'message_id': call.message.message_id,
+            'ts': _time.time(),
+        }
+        _render_prompt_in_call(call, _edit_prompt_for(action, name), _edit_cancel_kb(uuid, page))
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+def _handle_edit_step(message, admin, state):
+    chat_id = message.chat.id
+    mid = state.get('message_id')
+    action = state.get('action')
+    uuid = state.get('uuid')
+    page = state.get('page', 1)
+    text = (message.text or '').strip()
+    if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
+        _EDIT_STATE.pop(chat_id, None)
+        _edit_card_photo(chat_id, mid, uuid, page)
+        return
+    try:
+        if action == 'name':
+            tools_info.ws_update_user_name(uuid, text)
+        elif action == 'limit':
+            tools_info.ws_update_user_limit(uuid, text)
+        elif action == 'days':
+            tools_info.ws_update_user_days(uuid, text)
+        elif action == 'note':
+            tools_info.ws_update_user_note(uuid, text)
+        _EDIT_STATE.pop(chat_id, None)
+        _edit_card_photo(chat_id, mid, uuid, page)
+    except Exception as e:
+        state['ts'] = _time.time()
+        name = tools_info.ws_user_name(uuid) or ''
+        _edit_photo_text(chat_id, mid, "❌ " + _html.escape(str(e)[:200]) + "\n" + _edit_prompt_for(action, name),
+                         _edit_cancel_kb(uuid, page))
+
+
 @bot.callback_query_handler(func=lambda call: call.data == 'user_search')
 def user_search_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
     _CREATE_STATE.pop(call.message.chat.id, None)
+    _EDIT_STATE.pop(call.message.chat.id, None)
     try:
         kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')],
+            [
+                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            ],
         ])
         bot.edit_message_text("🔍 نام کاربر یا UUID را ارسال کنید:", call.message.chat.id, call.message.message_id, reply_markup=kb)
         bot.answer_callback_query(call.id, cache_time=1)
@@ -531,8 +887,14 @@ def user_search_callback(call):
 
 
 def _search_results_keyboard(items):
-    rows = [[types.InlineKeyboardButton(text=f"{name} · {usage:.1f}GB {emoji}", callback_data=f'user_info {uuid}')]
-            for name, uuid, usage, emoji, _st in items]
+    rows = []
+    for i in range(0, len(items), 2):
+        row = []
+        for name, uuid, usage, emoji, _st in items[i:i + 2]:
+            row.append(types.InlineKeyboardButton(
+                text=f"{name[:22]} ({emoji})",
+                callback_data=f'user_info {uuid} 1'))
+        rows.append(row)
     rows.append([
         types.InlineKeyboardButton(text="🔍 جستجوی دیگر", callback_data='user_search'),
         types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
@@ -708,6 +1070,7 @@ def user_create_start_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
+    _EDIT_STATE.pop(call.message.chat.id, None)
     _CREATE_STATE[call.message.chat.id] = {
         'mode': 'single' if call.data == 'user_create' else 'bulk',
         'step': 'name',
@@ -802,9 +1165,18 @@ def user_create_confirm_callback(call):
                 bot.edit_message_text(f"✅ {len(created)} کاربر ساخته شد.", chat_id, mid, reply_markup=admin_keyboard_main())
             except Exception:
                 pass
-            rows = [[types.InlineKeyboardButton(
-                text=f"{getattr(u, 'name', '')[:30]} · {float(getattr(u, 'current_usage_GB', 0) or 0):.1f}GB",
-                callback_data=f'user_info {u.uuid}')] for u in created]
+            rows = []
+            for i in range(0, len(created), 2):
+                row = []
+                for u in created[i:i + 2]:
+                    try:
+                        emoji = tools_info.ws_user_status(u)[0].split(' ')[0]
+                    except Exception:
+                        emoji = '🟢'
+                    row.append(types.InlineKeyboardButton(
+                        text=f"{getattr(u, 'name', '')[:22]} ({emoji})",
+                        callback_data=f'user_info {u.uuid} 1'))
+                rows.append(row)
             rows.append([
                 types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
                 types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
@@ -821,6 +1193,42 @@ def user_create_confirm_callback(call):
     threading.Thread(target=_job, daemon=True).start()
 
 
+@bot.message_handler(commands=['cancel'])
+def admin_cancel_command(message):
+    admin = get_admin_by_tgid(message)
+    if not admin:
+        return
+    _CREATE_STATE.pop(message.chat.id, None)
+    _EDIT_STATE.pop(message.chat.id, None)
+    bot.reply_to(message, "🏠 منوی اصلی", reply_markup=admin_keyboard_main())
+
+
+@bot.message_handler(commands=['user'])
+def admin_user_command(message):
+    admin = get_admin_by_tgid(message)
+    if not admin:
+        return
+    try:
+        parts = (message.text or '').split(maxsplit=1)
+        if len(parts) < 2 or not parts[1].strip():
+            bot.reply_to(message, "❌ نام کاربر یا UUID را وارد کن.\nمثال: <code>/user name</code>")
+            return
+        for q in parts[1].split():
+            items = tools_info.ws_search_users(q)
+            if not items:
+                bot.reply_to(message, "❌ کاربر «" + _html.escape(q) + "» یافت نشد.")
+            elif len(items) == 1:
+                send_user_card(message.chat.id, items[0][1], 1)
+            else:
+                bot.reply_to(
+                    message,
+                    f"🔍 نتایج جستجو برای «{_html.escape(q)}» ({len(items)}):",
+                    reply_markup=_search_results_keyboard(items),
+                )
+    except Exception:
+        pass
+
+
 @bot.message_handler(func=lambda message: True)
 def admin_search_text_handler(message):
     admin = get_admin_by_tgid(message)
@@ -830,6 +1238,13 @@ def admin_search_text_handler(message):
         text = (message.text or '').strip()
         if not text or text.startswith('/'):
             return
+        estate = _EDIT_STATE.get(message.chat.id)
+        if estate:
+            if _time.time() - float(estate.get('ts', 0) or 0) > 1800:
+                _EDIT_STATE.pop(message.chat.id, None)
+            else:
+                _handle_edit_step(message, admin, estate)
+                return
         state = _CREATE_STATE.get(message.chat.id)
         if state:
             if _time.time() - float(state.get('ts', 0) or 0) > 1800:
@@ -842,7 +1257,7 @@ def admin_search_text_handler(message):
             bot.reply_to(message, "❌ کاربری با این نام یا UUID پیدا نشد.", reply_markup=admin_keyboard_main())
             return
         if len(items) == 1:
-            send_user_card(message.chat.id, items[0][1])
+            send_user_card(message.chat.id, items[0][1], 1)
             return
         bot.reply_to(
             message,

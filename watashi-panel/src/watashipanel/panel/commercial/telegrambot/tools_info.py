@@ -127,29 +127,30 @@ def ws_user_info_text(uuid):
     name = (getattr(u, 'name', None) or 'unknown')
     if name == 'default':
         name = 'بدون‌نام'
-    uuid8 = (u.uuid or '')[:8]
     try:
         usage = float(getattr(u, 'current_usage_GB', 0) or 0)
         lim = float(getattr(u, 'usage_limit_GB', 0) or 0)
     except Exception:
         usage, lim = 0.0, 0.0
-    try:
-        remaining = int(getattr(u, 'remaining_days', 0) or 0)
-    except Exception:
-        remaining = 0
+    left = max(lim - usage, 0.0)
     status, days = ws_user_status(u)
+    emoji, st_label = (status.split(' ', 1) + [''])[:2]
     last = getattr(u, 'last_online', None)
     last_s = last.strftime('%Y-%m-%d %H:%M') if last and last.year > 2000 else '—'
     cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
     sub = f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
+    note = (getattr(u, 'comment', None) or '').strip()
     lines = [
-        f"👤 نام: {_html_escape(name)}",
-        f"🆔 UUID: {u.uuid}",
-        f"📊 مصرف: {usage:.2f}/{lim:.0f} GB",
-        f"⏳ روز باقی‌مانده: {days}",
-        f"📈 وضعیت: {status}",
-        f"🕒 آخرین آنلاین: {last_s}",
-        f"🔗 ساب: {sub}",
+        f"{emoji} <b>وضعیت:</b> {st_label}",
+        f"👤 <b>نام:</b> <code>{_html_escape(name)}</code>",
+        f"🆔 <b>UUID:</b> <code>{u.uuid}</code>",
+        f"📊 <b>حجم کل:</b> {lim:g} GB",
+        f"📶 <b>مصرف‌شده:</b> {usage:.2f} GB",
+        f"🔋 <b>باقی‌مانده:</b> {left:.2f} GB",
+        f"⏳ <b>روز باقی‌مانده:</b> {days}",
+        f"🕒 <b>آخرین آنلاین:</b> {last_s}",
+        f"📝 <b>یادداشت:</b> {_html_escape(note) if note else '—'}",
+        f"🔗 <b>ساب:</b> {sub}",
     ]
     return "\n".join(lines)
 
@@ -187,6 +188,8 @@ def _ws_apply_users(users):
             try:
                 if u.is_active:
                     user_driver.add_client(u)
+                else:
+                    user_driver.remove_client(u)
             except Exception:
                 pass
     except Exception:
@@ -264,3 +267,136 @@ def ws_qr_png(data, scale=8):
     qr.save(buf, kind='png', scale=scale, border=4)
     buf.seek(0)
     return buf
+
+
+def ws_user_name(uuid):
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        return None
+    return (getattr(u, 'name', None) or 'unknown')
+
+
+def ws_user_enabled(uuid):
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        return None
+    return bool(getattr(u, 'enable', True))
+
+
+def ws_toggle_user(uuid):
+    from watashipanel.database import db
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    u.enable = not bool(getattr(u, 'enable', True))
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_reset_user_usage(uuid):
+    import datetime as _dt
+    from watashipanel.database import db
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    u.current_usage_GB = 0
+    try:
+        u.last_reset_time = _dt.date.today()
+    except Exception:
+        pass
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_delete_user(uuid):
+    from watashipanel.database import db
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    try:
+        from watashipanel.drivers import user_driver
+        try:
+            user_driver.remove_client(u)
+        except Exception:
+            pass
+    except Exception:
+        pass
+    db.session.delete(u)
+    db.session.commit()
+    try:
+        from watashipanel.panel import watashi
+        watashi.quick_apply_users()
+    except Exception:
+        pass
+    return True
+
+
+def ws_update_user_name(uuid, name):
+    from watashipanel.database import db
+    name = str(name or '').strip()
+    if not name or len(name) > 64:
+        raise ValueError('نام نامعتبر است')
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    other = User.query.filter(User.name == name, User.uuid != u.uuid).first()
+    if other:
+        raise ValueError('این نام قبلاً وجود دارد')
+    u.name = name
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_update_user_limit(uuid, limit_gb):
+    from watashipanel.database import db
+    try:
+        limit_gb = float(str(limit_gb).replace(',', ''))
+    except Exception:
+        raise ValueError('حجم نامعتبر است')
+    if limit_gb <= 0 or limit_gb > 100000:
+        raise ValueError('حجم باید بزرگ‌تر از ۰ باشد')
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    u.usage_limit_GB = limit_gb
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_update_user_days(uuid, days):
+    import datetime as _dt
+    from watashipanel.database import db
+    try:
+        days = int(days)
+    except Exception:
+        raise ValueError('مدت نامعتبر است')
+    if days < 1 or days > 10000:
+        raise ValueError('مدت باید بین ۱ تا ۱۰۰۰۰ روز باشد')
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    if getattr(u, 'start_date', None):
+        elapsed = max(0, (_dt.date.today() - u.start_date).days)
+        u.package_days = elapsed + days
+    else:
+        u.package_days = days
+    db.session.commit()
+    _ws_apply_users([u])
+    return u
+
+
+def ws_update_user_note(uuid, note):
+    from watashipanel.database import db
+    note = str(note or '').strip()
+    if len(note) > 500:
+        raise ValueError('یادداشت حداکثر ۵۰۰ کاراکتر است')
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    u.comment = note
+    db.session.commit()
+    return u
