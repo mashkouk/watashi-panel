@@ -50,12 +50,6 @@ def admin_keyboard_main():
     return types.InlineKeyboardMarkup(keyboard=[
         [
             types.InlineKeyboardButton(
-                text=_("Create Package"),
-                callback_data=f'create_package'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
                 text="📊 اطلاعات سیستم",
                 callback_data=f'sysinfo'
             )
