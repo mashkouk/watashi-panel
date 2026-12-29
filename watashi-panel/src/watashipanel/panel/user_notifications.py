@@ -326,7 +326,7 @@ def ws_send_test_notification(uuid: str = None) -> dict:
 
 WS_ADMIN_STATUS_KEY = "ws:admin-status-state"
 _ADMIN_STATUS_HEADERS = {
-    "limited": ("🚫 #مسدود", "مسدود شد در"),
+    "limited": ("🪫 #حجم_تمام", "حجم مصرف تمام شد در"),
     "expired": ("⏳ #منقضی", "منقضی شد در"),
     "disabled": ("🚫 #مسدود", "مسدود شد در"),
     "active": ("✅ #فعال", "فعال شد در"),

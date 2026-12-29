@@ -261,7 +261,7 @@ def _ws_user_card_text(u, sub_url=None):
 {expiry_text}
 
 🔌 <b>آخرین آنلاین:</b> {online_at}
-🚀 <b><a href="{_html_escape(sub_url, quote=True)}">اشتراک</a>:</b> <code>{_html_escape(sub_url)}</code>"""
+🚀 <b><a href="{_html_escape(sub_url, quote=True)}">لینک اشتراک کاربر</a>:</b> <code>{_html_escape(sub_url)}</code>"""
 
 
 def ws_user_info_text(uuid):
