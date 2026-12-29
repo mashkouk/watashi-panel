@@ -11,7 +11,22 @@ from watashipanel.database import db
 from watashipanel import hutils
 
 
-@bot.message_handler(func=lambda message: "admin" not in message.text)
+def _ws_admin_chat(message):
+    try:
+        if AdminUser.query.filter(AdminUser.telegram_id == message.chat.id).first():
+            return True
+    except Exception:
+        pass
+    try:
+        wanted = str(hconfig(ConfigEnum.telegram_admin_chat_id) or '').strip()
+        if wanted and str(message.chat.id) == wanted:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+@bot.message_handler(func=lambda message: "admin" not in (message.text or "") and not _ws_admin_chat(message))
 def send_usage(message):
     return send_welcome(message)
 

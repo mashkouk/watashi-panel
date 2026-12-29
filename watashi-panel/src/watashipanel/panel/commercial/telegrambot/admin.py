@@ -53,9 +53,12 @@ def admin_keyboard_main():
             types.InlineKeyboardButton(text="⚙️ تنظیمات پنل", callback_data=f'panel_settings'),
         ],
         [
-            types.InlineKeyboardButton(text="🗂 پشتیبان‌گیری", callback_data=f'backup_list'),
             types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_list'),
-        ]
+            types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data=f'user_search'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🗂 پشتیبان‌گیری", callback_data=f'backup_list'),
+        ],
     ]
     )
 
@@ -458,13 +461,74 @@ def user_info_callback(call):
     try:
         uuid = call.data.split(' ', 1)[1]
         text = tools_info.ws_user_info_text(uuid)
-        kb = types.InlineKeyboardMarkup(keyboard=[
-            [
-                types.InlineKeyboardButton(text="👥 بازگشت به کاربران", callback_data='users_list'),
-                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
-            ],
-        ])
+        kb = user_card_keyboard()
         bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=kb)
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
+
+
+def user_card_keyboard():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
+            types.InlineKeyboardButton(text="🔍 جستجو", callback_data='user_search'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+        ],
+    ])
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'user_search')
+def user_search_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')],
+        ])
+        bot.edit_message_text("🔍 نام کاربر یا UUID را ارسال کنید:", call.message.chat.id, call.message.message_id, reply_markup=kb)
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+def _search_results_keyboard(items):
+    rows = [[types.InlineKeyboardButton(text=f"{name} · {usage:.1f}GB {emoji}", callback_data=f'user_info {uuid}')]
+            for name, uuid, usage, emoji, _st in items]
+    rows.append([
+        types.InlineKeyboardButton(text="🔍 جستجوی دیگر", callback_data='user_search'),
+        types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+    ])
+    return types.InlineKeyboardMarkup(keyboard=rows)
+
+
+@bot.message_handler(func=lambda message: True)
+def admin_search_text_handler(message):
+    admin = get_admin_by_tgid(message)
+    if not admin:
+        return
+    try:
+        text = (message.text or '').strip()
+        if not text or text.startswith('/'):
+            return
+        items = tools_info.ws_search_users(text)
+        if not items:
+            bot.reply_to(message, "❌ کاربری با این نام یا UUID پیدا نشد.", reply_markup=admin_keyboard_main())
+            return
+        if len(items) == 1:
+            bot.reply_to(message, tools_info.ws_user_info_text(items[0][1]), reply_markup=user_card_keyboard())
+            return
+        import html as _html
+        bot.reply_to(
+            message,
+            f"🔍 نتایج جستجو برای «{_html.escape(text)}» ({len(items)}):",
+            reply_markup=_search_results_keyboard(items),
+        )
+    except Exception:
+        try:
+            bot.reply_to(message, "❌ خطا در جستجو")
+        except BaseException:
+            pass

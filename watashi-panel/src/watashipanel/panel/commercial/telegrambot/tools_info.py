@@ -2,6 +2,7 @@
 import math
 import os
 from datetime import datetime
+from html import escape as _html_escape
 
 from watashipanel.models import User
 
@@ -65,6 +66,20 @@ def ws_user_status(u):
     return '🟢 فعال', remaining
 
 
+def _ws_user_item(u):
+    name = (getattr(u, 'name', None) or 'unknown')
+    if name == 'default':
+        name = 'بدون‌نام'
+    uuid = (getattr(u, 'uuid', '') or '')
+    try:
+        usage = float(getattr(u, 'current_usage_GB', 0) or 0)
+    except Exception:
+        usage = 0.0
+    status, _days = ws_user_status(u)
+    emoji = status.split(' ')[0]
+    return (name, uuid, usage, emoji, status)
+
+
 def ws_users_page(page=1, per=20):
     try:
         total = User.query.count()
@@ -73,20 +88,35 @@ def ws_users_page(page=1, per=20):
         total = 0
         users = []
     pages = max(1, math.ceil(total / per))
-    items = []
-    for u in users:
-        name = (getattr(u, 'name', None) or 'unknown')
-        if name == 'default':
-            name = 'بدون‌نام'
-        uuid = (getattr(u, 'uuid', '') or '')
-        try:
-            usage = float(getattr(u, 'current_usage_GB', 0) or 0)
-        except Exception:
-            usage = 0.0
-        status, _days = ws_user_status(u)
-        emoji = status.split(' ')[0]
-        items.append((name, uuid, usage, emoji, status))
+    items = [_ws_user_item(u) for u in users]
     return items, total, pages
+
+
+def ws_search_users(query, limit=20):
+    q = str(query or '').strip()
+    if not q:
+        return []
+    users = []
+    try:
+        u = User.query.filter(User.uuid == q).first()
+        if u:
+            users = [u]
+    except Exception:
+        users = []
+    if not users:
+        try:
+            users = User.query.filter(User.name.ilike(q)).limit(limit).all()
+        except Exception:
+            users = []
+    if not users:
+        try:
+            like = f'%{q}%'
+            users = User.query.filter(
+                (User.name.ilike(like)) | (User.uuid.ilike(f'{q}%'))
+            ).limit(limit).all()
+        except Exception:
+            users = []
+    return [_ws_user_item(u) for u in users]
 
 
 def ws_user_info_text(uuid):
@@ -113,7 +143,7 @@ def ws_user_info_text(uuid):
     cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
     sub = f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
     lines = [
-        f"👤 نام: {name}",
+        f"👤 نام: {_html_escape(name)}",
         f"🆔 UUID: {u.uuid}",
         f"📊 مصرف: {usage:.2f}/{lim:.0f} GB",
         f"⏳ روز باقی‌مانده: {days}",
