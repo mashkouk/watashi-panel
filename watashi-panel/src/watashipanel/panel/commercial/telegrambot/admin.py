@@ -845,6 +845,7 @@ def _handle_edit_step(message, admin, state):
     uuid = state.get('uuid')
     page = state.get('page', 1)
     text = (message.text or '').strip()
+    _delete_msg(chat_id, message.message_id)
     if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
         _EDIT_STATE.pop(chat_id, None)
         _edit_card_photo(chat_id, mid, uuid, page)
@@ -946,6 +947,13 @@ def _confirm_kb():
     ])
 
 
+def _delete_msg(chat_id, mid):
+    try:
+        bot.delete_message(chat_id, mid)
+    except Exception:
+        pass
+
+
 def _edit_prompt(chat_id, mid, text, kb=None):
     try:
         bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
@@ -997,6 +1005,7 @@ def _handle_create_step(message, admin, state):
     text = (message.text or '').strip()
     step = state.get('step')
     mode = state.get('mode')
+    _delete_msg(chat_id, message.message_id)
     if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
         _CREATE_STATE.pop(chat_id, None)
         _edit_prompt(chat_id, mid, "❌ عملیات لغو شد.", admin_keyboard_main())
@@ -1148,7 +1157,7 @@ def user_create_confirm_callback(call):
     if mode == 'single':
         try:
             u = tools_info.ws_create_user(d['name'], d['limit'], d['days'], admin.id)
-            _edit_prompt(chat_id, mid, "✅ کاربر ساخته شد.", admin_keyboard_main())
+            _delete_msg(chat_id, mid)
             send_user_card(chat_id, u.uuid)
         except Exception as e:
             _edit_prompt(chat_id, mid, "❌ خطا در ساخت کاربر: " + _html.escape(str(e)[:200]), admin_keyboard_main())
@@ -1161,10 +1170,7 @@ def user_create_confirm_callback(call):
     def _job():
         try:
             created = tools_info.ws_bulk_create_users(names, d['limit'], d['days'], admin.id)
-            try:
-                bot.edit_message_text(f"✅ {len(created)} کاربر ساخته شد.", chat_id, mid, reply_markup=admin_keyboard_main())
-            except Exception:
-                pass
+            _delete_msg(chat_id, mid)
             rows = []
             for i in range(0, len(created), 2):
                 row = []
@@ -1181,7 +1187,7 @@ def user_create_confirm_callback(call):
                 types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
                 types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
             ])
-            bot.send_message(chat_id, f"👥 کاربران ساخته‌شده ({len(created)}):",
+            bot.send_message(chat_id, f"✅ {len(created)} کاربر ساخته شد:",
                              reply_markup=types.InlineKeyboardMarkup(keyboard=rows))
         except Exception as e:
             try:
