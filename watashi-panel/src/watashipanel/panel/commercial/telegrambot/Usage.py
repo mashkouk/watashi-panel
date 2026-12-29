@@ -26,7 +26,7 @@ def _ws_admin_chat(message):
     return False
 
 
-@bot.message_handler(func=lambda message: "admin" not in (message.text or "") and not _ws_admin_chat(message))
+@bot.message_handler(func=lambda message: "admin" not in (message.text or "") and not (message.text or "").startswith("/") and not _ws_admin_chat(message))
 def send_usage(message):
     return send_welcome(message)
 
@@ -85,8 +85,9 @@ def get_usage_msg(uuid, domain=None):
         expire_rel = user_data['expire_rel']
         reset_day = user_data['reset_day']
 
-        domain = domain or Domain.get_domains()[0]
-        user_link = watashi.get_account_panel_link(user, domain.domain)
+        _domains = Domain.get_domains()
+        domain = domain or (_domains[0] if _domains else None)
+        user_link = watashi.get_account_panel_link(user, domain.domain if domain else '')
         with force_locale('fa'):
             msg = f"""{_('<a href="%(user_link)s"> %(user)s</a>',user_link=user_link ,user=user.name if user.name != "default" else "")}\n\n"""
 

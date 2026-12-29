@@ -48,7 +48,8 @@ def _parse_days_value(text):
 def send_welcome(message):
     text = message.text
     # print("dddd",text)
-    uuid = text.split()[1].split("_")[1] if len(text.split()) > 1 else None
+    _raw = text.split()[1] if len(text.split()) > 1 else ''
+    uuid = _raw.split('_', 1)[1] if '_' in _raw else None
     if hutils.auth.is_uuid_valid(uuid):
         admin_user = AdminUser.by_uuid(uuid)
         if admin_user:

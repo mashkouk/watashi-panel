@@ -387,12 +387,31 @@ def ws_bulk_create_users(names, limit_gb, days, admin_id, start_date=None):
 
 
 def ws_user_sub_url(uuid):
-    from watashipanel.models import ConfigEnum, hconfig
+    from watashipanel.models import ConfigEnum, hconfig, Domain
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         return None
     cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
-    return f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
+    host = None
+    try:
+        for _d in (Domain.get_domains() or []):
+            _name = str(getattr(_d, 'domain', '') or '')
+            if _name and '*' not in _name:
+                host = _name
+                break
+    except Exception:
+        host = None
+    if not host:
+        try:
+            host = Domain.get_panel_link()
+        except Exception:
+            host = None
+    if not host:
+        return f"/{cpath}/{u.uuid}/"
+    host = str(host).rstrip('/')
+    if '://' not in host:
+        host = f"https://{host}"
+    return f"{host}/{cpath}/{u.uuid}/"
 
 
 def ws_qr_png(data, scale=8):
