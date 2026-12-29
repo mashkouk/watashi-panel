@@ -1,6 +1,6 @@
 # watashi v12.3.45b: admin system info for the telegram bot (Persian)
 # Marzban-style sampler cache: a background thread samples CPU/net speeds
-# every 2s so opening the card never blocks on psutil sleeps; the user
+# every 1s so opening the card never blocks on psutil sleeps; the user
 # counts are cached for a few seconds as well.
 import threading
 import time
@@ -12,7 +12,7 @@ from watashipanel.models import User
 _CACHE = {'cpu': None, 'dl_sp': 0.0, 'ul_sp': 0.0, 'counts': None, 'counts_ts': 0.0}
 _LOCK = threading.Lock()
 _SAMPLER_STARTED = False
-_COUNTS_TTL = 5.0
+_COUNTS_TTL = 1.0
 
 
 def _human(nbytes, digits=2):
@@ -46,7 +46,7 @@ def _sampler_loop():
             prev_t = now
         except Exception:
             pass
-        time.sleep(2)
+        time.sleep(1)
 
 
 def _ensure_sampler():
@@ -182,3 +182,7 @@ def ws_sysinfo_text():
         "⏬ سرعت دانلود: {:.2f} مگابایت بر ثانیه".format(dl_sp),
     ]
     return "\n".join(lines)
+
+
+# Warm the cache from startup so the first tap is instant too.
+_ensure_sampler()
