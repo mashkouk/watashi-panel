@@ -533,29 +533,14 @@ def user_card_keyboard(uuid=None, page=1):
         ])
     enabled = tools_info.ws_user_enabled(uuid)
     toggle_text = "❌ غیرفعال" if enabled else "✅ فعال"
-    extra_row = [
-        types.InlineKeyboardButton(text="🔄 بروزرسانی", callback_data=f'u_view {uuid} {page}'),
-    ]
-    try:
-        sub = tools_info.ws_user_sub_url(uuid)
-        if sub:
-            extra_row.append(types.InlineKeyboardButton(text="🚀 صفحه اشتراک", url=sub))
-    except Exception:
-        pass
     return types.InlineKeyboardMarkup(keyboard=[
         [
             types.InlineKeyboardButton(text=toggle_text, callback_data=f'u_toggle {uuid} {page}'),
-            types.InlineKeyboardButton(text="🔁 ریست مصرف", callback_data=f'u_reset {uuid} {page}'),
-        ],
-        [
             types.InlineKeyboardButton(text="✏️ ویرایش", callback_data=f'u_edit {uuid} {page}'),
-            types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
         ],
         [
             types.InlineKeyboardButton(text="🗑 حذف", callback_data=f'u_del {uuid} {page}'),
-            types.InlineKeyboardButton(text="🔍 جستجو", callback_data='user_search'),
         ],
-        extra_row,
         [
             types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
             types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
