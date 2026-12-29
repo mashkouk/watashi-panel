@@ -84,12 +84,12 @@ def admin_keyboard_main():
             types.InlineKeyboardButton(text="⚙️ تنظیمات پنل", callback_data=f'panel_settings'),
         ],
         [
-            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_list'),
             types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data=f'user_search'),
+            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_list'),
         ],
         [
-            types.InlineKeyboardButton(text="➕ ساخت کاربر", callback_data=f'user_create'),
             types.InlineKeyboardButton(text="➕ ساخت گروهی", callback_data=f'user_bulk_create'),
+            types.InlineKeyboardButton(text="➕ ساخت کاربر", callback_data=f'user_create'),
         ],
         [
             types.InlineKeyboardButton(text="🗂 پشتیبان‌گیری", callback_data=f'backup_list'),
@@ -102,12 +102,12 @@ def admin_keyboard_settings():
 
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="✅ اعمال تغییرات پنل", callback_data=f'panel_apply'),
             types.InlineKeyboardButton(text="🔄 ری‌استارت سرویس‌ها", callback_data=f'panel_restart'),
+            types.InlineKeyboardButton(text="✅ اعمال تغییرات پنل", callback_data=f'panel_apply'),
         ],
         [
-            types.InlineKeyboardButton(text="📊 وضعیت پنل", callback_data=f'panel_status'),
             types.InlineKeyboardButton(text="🔐 SSL / گواهی‌ها", callback_data=f'ssl_menu'),
+            types.InlineKeyboardButton(text="📊 وضعیت پنل", callback_data=f'panel_status'),
         ],
         [
             types.InlineKeyboardButton(text="🔙 بازگشت", callback_data=f'back_main'),
@@ -116,18 +116,20 @@ def admin_keyboard_settings():
     )
 
 
+def _two_col_buttons(buttons):
+    return [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+
+
 def admin_keyboard_gig(old_action):
     def keyboard(gig):
         return types.InlineKeyboardButton(
             text=f"{gig} GB",
             callback_data=f"{old_action} {gig}"
         )
-    return types.InlineKeyboardMarkup(keyboard=[
-        [keyboard(i) for i in range(1, 5)],
-        [keyboard(5 * i) for i in range(1, 5)],
-        [keyboard(50 * i) for i in range(1, 5)]
-    ]
-    )
+    buttons = [keyboard(i) for i in range(1, 5)]
+    buttons += [keyboard(5 * i) for i in range(1, 5)]
+    buttons += [keyboard(50 * i) for i in range(1, 5)]
+    return types.InlineKeyboardMarkup(keyboard=_two_col_buttons(buttons))
 
 
 def admin_keyboard_days(old_action):
@@ -136,11 +138,9 @@ def admin_keyboard_days(old_action):
             text=f"{days}",
             callback_data=f"{old_action} {days}"
         )
-    return types.InlineKeyboardMarkup(keyboard=[
-        [keyboard(i) for i in range(1, 16, 3)],
-        [keyboard(30 * i) for i in range(1, 5)]
-    ]
-    )
+    buttons = [keyboard(i) for i in range(1, 16, 3)]
+    buttons += [keyboard(30 * i) for i in range(1, 5)]
+    return types.InlineKeyboardMarkup(keyboard=_two_col_buttons(buttons))
 
 
 def admin_keyboard_count(old_action):
@@ -149,12 +149,10 @@ def admin_keyboard_count(old_action):
             text=f"{count}",
             callback_data=f"{old_action} {count}"
         )
-    return types.InlineKeyboardMarkup(keyboard=[
-        [keyboard(i) for i in range(1, 5)],
-        [keyboard(i * 5) for i in range(1, 5)],
-        [keyboard(i * 50) for i in range(1, 5)]
-    ]
-    )
+    buttons = [keyboard(i) for i in range(1, 5)]
+    buttons += [keyboard(i * 5) for i in range(1, 5)]
+    buttons += [keyboard(i * 50) for i in range(1, 5)]
+    return types.InlineKeyboardMarkup(keyboard=_two_col_buttons(buttons))
 
 
 def admin_keyboard_domain(old_action):
@@ -332,8 +330,8 @@ def ssl_keyboard():
 
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="🔄 تمدید SSL", callback_data=f'ssl_renew'),
             types.InlineKeyboardButton(text="🔙 بازگشت به تنظیمات", callback_data=f'panel_settings'),
+            types.InlineKeyboardButton(text="🔄 تمدید SSL", callback_data=f'ssl_renew'),
         ]
     ]
     )
@@ -480,8 +478,8 @@ def users_list_callback(call):
         if nav:
             rows.append(nav)
         rows.append([
-            types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data='user_search'),
             types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            types.InlineKeyboardButton(text="🔍 جستجوی کاربر", callback_data='user_search'),
         ])
         kb = types.InlineKeyboardMarkup(keyboard=rows)
         header = (f"👥 کاربران (صفحه {page}/{pages} · مجموع {total})\n"
@@ -527,8 +525,8 @@ def user_card_keyboard(uuid=None, page=1):
     if not uuid:
         return types.InlineKeyboardMarkup(keyboard=[
             [
-                types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
                 types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+                types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
             ],
         ])
     enabled = tools_info.ws_user_enabled(uuid)
@@ -542,8 +540,8 @@ def user_card_keyboard(uuid=None, page=1):
             types.InlineKeyboardButton(text="🗑 حذف", callback_data=f'u_del {uuid} {page}'),
         ],
         [
-            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
             types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
         ],
     ])
 
@@ -662,8 +660,8 @@ def _edit_card_photo(chat_id, mid, uuid, page):
 def _action_confirm_kb(do_data, cancel_data):
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="✅ بله، تایید", callback_data=do_data),
             types.InlineKeyboardButton(text="❌ لغو", callback_data=cancel_data),
+            types.InlineKeyboardButton(text="✅ بله، تایید", callback_data=do_data),
         ],
     ])
 
@@ -861,8 +859,8 @@ def _edit_menu_keyboard(uuid, page):
 def _edit_confirm_kb(action, uuid, page):
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="✅ تایید", callback_data=f'u_edit_do {action} {uuid} {page}'),
             types.InlineKeyboardButton(text="❌ لغو", callback_data=f'u_edit {uuid} {page}'),
+            types.InlineKeyboardButton(text="✅ تایید", callback_data=f'u_edit_do {action} {uuid} {page}'),
         ],
     ])
 
@@ -1147,8 +1145,8 @@ def _search_results_keyboard(items):
                 callback_data=f'user_info {uuid} 1'))
         rows.append(row)
     rows.append([
-        types.InlineKeyboardButton(text="🔍 جستجوی دیگر", callback_data='user_search'),
         types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+        types.InlineKeyboardButton(text="🔍 جستجوی دیگر", callback_data='user_search'),
     ])
     return types.InlineKeyboardMarkup(keyboard=rows)
 
@@ -1176,13 +1174,15 @@ def _limit_kb():
         [
             types.InlineKeyboardButton(text="10 گیگ", callback_data='uc_lim_10'),
             types.InlineKeyboardButton(text="20 گیگ", callback_data='uc_lim_20'),
-            types.InlineKeyboardButton(text="30 گیگ", callback_data='uc_lim_30'),
         ],
         [
+            types.InlineKeyboardButton(text="30 گیگ", callback_data='uc_lim_30'),
             types.InlineKeyboardButton(text="40 گیگ", callback_data='uc_lim_40'),
+        ],
+        [
+            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="50 گیگ", callback_data='uc_lim_50'),
         ],
-        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
     ])
 
 
@@ -1191,16 +1191,20 @@ def _days_kb():
         [
             types.InlineKeyboardButton(text="30 روز", callback_data='uc_days_30'),
             types.InlineKeyboardButton(text="60 روز", callback_data='uc_days_60'),
+        ],
+        [
+            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="90 روز", callback_data='uc_days_90'),
         ],
-        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
     ])
 
 
 def _status_kb():
     return types.InlineKeyboardMarkup(keyboard=[
-        [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
-        [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
+        [
+            types.InlineKeyboardButton(text="⏸ آن‌هولد", callback_data='uc_status_hold'),
+            types.InlineKeyboardButton(text="✅ فعال (از امروز)", callback_data='uc_status_active'),
+        ],
         [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
     ])
 
@@ -1232,8 +1236,8 @@ def _random_username():
 def _confirm_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="✅ تایید و ساخت", callback_data='uc_confirm'),
             types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
+            types.InlineKeyboardButton(text="✅ تایید و ساخت", callback_data='uc_confirm'),
         ],
     ])
 
@@ -1537,8 +1541,8 @@ def user_create_confirm_callback(call):
                         callback_data=f'user_info {u.uuid} 1'))
                 rows.append(row)
             rows.append([
-                types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
                 types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+                types.InlineKeyboardButton(text="👥 کاربران", callback_data='users_list'),
             ])
             bot.send_message(chat_id, f"✅ {len(created)} کاربر ساخته شد:",
                              reply_markup=types.InlineKeyboardMarkup(keyboard=rows))
