@@ -549,6 +549,32 @@ def _cancel_kb():
     ])
 
 
+def _name_kb():
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="🔡 نام رندوم", callback_data='uc_random'),
+            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
+        ],
+    ])
+
+
+def _step_kb(state):
+    if state.get('step') == 'name':
+        return _name_kb()
+    return _cancel_kb()
+
+
+def _random_username():
+    import random as _random
+    import string as _string
+    for _ in range(20):
+        name = _random.choice(_string.ascii_letters) + ''.join(
+            _random.choices(_string.ascii_letters + _string.digits, k=7))
+        if not tools_info.ws_names_taken([name]):
+            return name
+    return 'user' + str(_random.randint(100000, 999999))
+
+
 def _confirm_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
@@ -578,12 +604,15 @@ def _create_prompt_text(state):
         return "➕ ساخت کاربر\n👤 نام کاربر را وارد کنید:"
     if step == 'count':
         return "🔢 تعداد کاربران را وارد کنید (۱ تا ۵۰):"
+    name_line = ""
+    if d.get('name'):
+        name_line = "👤 نام: " + _html.escape(str(d.get('name'))) + "\n"
     if step == 'limit':
         if mode == 'bulk':
-            return "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30):"
-        return "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30):"
+            return name_line + "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30):"
+        return name_line + "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30):"
     if step == 'days':
-        return "📅 مدت اعتبار (روز) را وارد کنید (مثلاً 30):"
+        return name_line + "📅 مدت اعتبار (روز) را وارد کنید (مثلاً 30):"
     if step == 'confirm':
         if mode == 'bulk':
             names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
@@ -614,21 +643,21 @@ def _handle_create_step(message, admin, state):
     state['ts'] = _time.time()
     if step == 'name':
         if len(text) > 64:
-            _edit_prompt(chat_id, mid, "❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            _edit_prompt(chat_id, mid, "❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state), _step_kb(state))
             return
         if mode == 'single':
             if tools_info.ws_names_taken([text]):
-                _edit_prompt(chat_id, mid, "❌ این نام قبلاً وجود دارد. نام دیگری بفرستید:\n" + _create_prompt_text(state), _cancel_kb())
+                _edit_prompt(chat_id, mid, "❌ این نام قبلاً وجود دارد. نام دیگری بفرستید:\n" + _create_prompt_text(state), _step_kb(state))
                 return
             d['name'] = text
             state['step'] = 'limit'
         else:
             if len(text) > 50:
-                _edit_prompt(chat_id, mid, "❌ پیشوند حداکثر ۵۰ کاراکتر باشد.\n" + _create_prompt_text(state), _cancel_kb())
+                _edit_prompt(chat_id, mid, "❌ پیشوند حداکثر ۵۰ کاراکتر باشد.\n" + _create_prompt_text(state), _step_kb(state))
                 return
             d['name'] = text
             state['step'] = 'count'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'count':
         try:
@@ -642,11 +671,11 @@ def _handle_create_step(message, admin, state):
         names = tools_info.ws_bulk_names(d.get('name', ''), count)
         taken = tools_info.ws_names_taken(names)
         if taken:
-            _edit_prompt(chat_id, mid, "❌ این نام‌ها قبلاً وجود دارند: " + _html.escape(', '.join(taken[:5])) + "\nپیشوند دیگری بفرستید:", _cancel_kb())
             state['step'] = 'name'
+            _edit_prompt(chat_id, mid, "❌ این نام‌ها قبلاً وجود دارند: " + _html.escape(', '.join(taken[:5])) + "\nپیشوند یا نام رندوم دیگری بفرستید:", _step_kb(state))
             return
         state['step'] = 'limit'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'limit':
         try:
@@ -658,7 +687,7 @@ def _handle_create_step(message, admin, state):
             return
         d['limit'] = lim
         state['step'] = 'days'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _cancel_kb())
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'days':
         try:
@@ -687,9 +716,34 @@ def user_create_start_callback(call):
         'ts': _time.time(),
     }
     state = _CREATE_STATE[call.message.chat.id]
-    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _cancel_kb())
+    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
     try:
         bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'uc_random')
+def user_create_random_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    state = _CREATE_STATE.get(call.message.chat.id)
+    if not state or state.get('step') != 'name':
+        try:
+            bot.answer_callback_query(call.id, "ابتدا دکمهٔ ساخت کاربر را بزنید", show_alert=True)
+        except BaseException:
+            pass
+        return
+    state['ts'] = _time.time()
+    state['message_id'] = call.message.message_id
+    name = _random_username()
+    d = state.setdefault('data', {})
+    d['name'] = name
+    state['step'] = 'count' if state.get('mode') == 'bulk' else 'limit'
+    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
+    try:
+        bot.answer_callback_query(call.id, "🔡 نام رندوم: " + name, cache_time=1)
     except BaseException:
         pass
 
