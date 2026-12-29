@@ -49,28 +49,12 @@ def admin_keyboard_main():
 
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(
-                text="📊 اطلاعات سیستم",
-                callback_data=f'sysinfo'
-            )
+            types.InlineKeyboardButton(text="📊 اطلاعات سیستم", callback_data=f'sysinfo'),
+            types.InlineKeyboardButton(text="⚙️ تنظیمات پنل", callback_data=f'panel_settings'),
         ],
         [
-            types.InlineKeyboardButton(
-                text="⚙️ تنظیمات پنل",
-                callback_data=f'panel_settings'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="🗂 پشتیبان‌گیری",
-                callback_data=f'backup_list'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="👥 کاربران",
-                callback_data=f'users_list'
-            )
+            types.InlineKeyboardButton(text="🗂 پشتیبان‌گیری", callback_data=f'backup_list'),
+            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_list'),
         ]
     ]
     )
@@ -80,34 +64,15 @@ def admin_keyboard_settings():
 
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(
-                text="✅ اعمال تغییرات پنل",
-                callback_data=f'panel_apply'
-            )
+            types.InlineKeyboardButton(text="✅ اعمال تغییرات پنل", callback_data=f'panel_apply'),
+            types.InlineKeyboardButton(text="🔄 ری‌استارت سرویس‌ها", callback_data=f'panel_restart'),
         ],
         [
-            types.InlineKeyboardButton(
-                text="🔄 ری‌استارت سرویس‌های پنل",
-                callback_data=f'panel_restart'
-            )
+            types.InlineKeyboardButton(text="📊 وضعیت پنل", callback_data=f'panel_status'),
+            types.InlineKeyboardButton(text="🔐 SSL / گواهی‌ها", callback_data=f'ssl_menu'),
         ],
         [
-            types.InlineKeyboardButton(
-                text="📊 وضعیت پنل",
-                callback_data=f'panel_status'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="🔐 SSL / گواهی‌ها",
-                callback_data=f'ssl_menu'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="🔙 بازگشت",
-                callback_data=f'back_main'
-            )
+            types.InlineKeyboardButton(text="🔙 بازگشت", callback_data=f'back_main'),
         ]
     ]
     )
@@ -329,16 +294,8 @@ def ssl_keyboard():
 
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(
-                text="🔄 تمدید SSL",
-                callback_data=f'ssl_renew'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="🔙 بازگشت به تنظیمات",
-                callback_data=f'panel_settings'
-            )
+            types.InlineKeyboardButton(text="🔄 تمدید SSL", callback_data=f'ssl_renew'),
+            types.InlineKeyboardButton(text="🔙 بازگشت به تنظیمات", callback_data=f'panel_settings'),
         ]
     ]
     )
@@ -502,8 +459,10 @@ def user_info_callback(call):
         uuid = call.data.split(' ', 1)[1]
         text = tools_info.ws_user_info_text(uuid)
         kb = types.InlineKeyboardMarkup(keyboard=[
-            [types.InlineKeyboardButton(text="👥 بازگشت به کاربران", callback_data='users_list')],
-            [types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main')],
+            [
+                types.InlineKeyboardButton(text="👥 بازگشت به کاربران", callback_data='users_list'),
+                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
+            ],
         ])
         bot.edit_message_text(text, call.message.chat.id, call.message.message_id, reply_markup=kb)
         bot.answer_callback_query(call.id, cache_time=1)
