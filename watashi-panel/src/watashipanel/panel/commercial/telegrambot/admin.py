@@ -1165,8 +1165,8 @@ def _cancel_kb():
 def _name_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="🔡 نام رندوم", callback_data='uc_random'),
             types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
+            types.InlineKeyboardButton(text="🔡 نام رندوم", callback_data='uc_random'),
         ],
     ])
 
