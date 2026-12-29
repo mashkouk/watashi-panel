@@ -16,6 +16,33 @@ from . import ssl_info
 from . import tools_info
 
 
+_DIGIT_MAP = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def _norm_digits(text):
+    return str(text or "").translate(_DIGIT_MAP).strip()
+
+
+def _parse_plain_number(text):
+    cleaned = _norm_digits(text).replace(",", "").replace("٬", "").replace("٫", ".").replace(" ", "")
+    try:
+        return float(cleaned)
+    except Exception:
+        return None
+
+
+def _parse_days_value(text):
+    import re as _re
+    cleaned = _norm_digits(text).replace(" ", "")
+    m = _re.fullmatch(r"([0-9]{1,5})([DdMm]?)", cleaned)
+    if not m:
+        return None
+    value = int(m.group(1))
+    if (m.group(2) or "D").upper() == "M":
+        value *= 30
+    return value
+
+
 @bot.message_handler(commands=['start'], func=lambda message: "admin" in message.text)
 def send_welcome(message):
     text = message.text
@@ -505,6 +532,15 @@ def user_card_keyboard(uuid=None, page=1):
         ])
     enabled = tools_info.ws_user_enabled(uuid)
     toggle_text = "❌ غیرفعال" if enabled else "✅ فعال"
+    extra_row = [
+        types.InlineKeyboardButton(text="🔄 بروزرسانی", callback_data=f'u_view {uuid} {page}'),
+    ]
+    try:
+        sub = tools_info.ws_user_sub_url(uuid)
+        if sub:
+            extra_row.append(types.InlineKeyboardButton(text="🚀 صفحه اشتراک", url=sub))
+    except Exception:
+        pass
     return types.InlineKeyboardMarkup(keyboard=[
         [
             types.InlineKeyboardButton(text=toggle_text, callback_data=f'u_toggle {uuid} {page}'),
@@ -518,6 +554,7 @@ def user_card_keyboard(uuid=None, page=1):
             types.InlineKeyboardButton(text="🗑 حذف", callback_data=f'u_del {uuid} {page}'),
             types.InlineKeyboardButton(text="🔍 جستجو", callback_data='user_search'),
         ],
+        extra_row,
         [
             types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
             types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
@@ -559,16 +596,42 @@ def _parse_u_args(call):
 
 
 def _edit_photo_text(chat_id, mid, text, kb=None):
-    try:
-        bot.edit_message_caption(caption=text, chat_id=chat_id, message_id=mid, reply_markup=kb)
-    except Exception:
+    for attempt in range(2):
+        try:
+            bot.edit_message_caption(caption=text, chat_id=chat_id, message_id=mid, reply_markup=kb)
+            return
+        except Exception as exc:
+            msg = str(exc)
+            if "message is not modified" in msg:
+                return
+            if "Too Many Requests" in msg and attempt == 0:
+                try:
+                    retry_after = int(exc.result_json["parameters"]["retry_after"])
+                except Exception:
+                    retry_after = 1
+                _time.sleep(min(retry_after, 3) + 0.1)
+                continue
+            break
+    for attempt in range(2):
         try:
             bot.edit_message_text(text, chat_id, mid, reply_markup=kb)
-        except Exception:
-            try:
-                bot.send_message(chat_id, text, reply_markup=kb)
-            except BaseException:
-                pass
+            return
+        except Exception as exc:
+            msg = str(exc)
+            if "message is not modified" in msg:
+                return
+            if "Too Many Requests" in msg and attempt == 0:
+                try:
+                    retry_after = int(exc.result_json["parameters"]["retry_after"])
+                except Exception:
+                    retry_after = 1
+                _time.sleep(min(retry_after, 3) + 0.1)
+                continue
+            break
+    try:
+        bot.send_message(chat_id, text, reply_markup=kb)
+    except BaseException:
+        pass
 
 
 def _render_prompt_in_call(call, text, kb=None):
@@ -758,6 +821,55 @@ def user_delete_do_callback(call):
             pass
 
 
+@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_hold ', 'u_renew ')))
+def user_extra_action_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    try:
+        uuid, page = _parse_u_args(call)
+        name = tools_info.ws_user_name(uuid)
+        if not name:
+            bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
+            return
+        if call.data.startswith('u_hold '):
+            text = (f"⏸ آیا مطمئنی؟\nکاربر «{_html.escape(name)}» آن‌هولد شود؟\n"
+                    "شمارش روزها تا اولین اتصال بعدی متوقف می‌ماند.")
+            do_data = f'u_hold_do {uuid} {page}'
+        else:
+            text = (f"🔁 آیا مطمئنی؟\nلینک اشتراک کاربر «{_html.escape(name)}» عوض شود؟\n"
+                    "UUID جدید ساخته می‌شود و لینک قبلی دیگر کار نمی‌کند.")
+            do_data = f'u_renew_do {uuid} {page}'
+        _render_prompt_in_call(call, text, _action_confirm_kb(do_data, f'u_view {uuid} {page}'))
+        bot.answer_callback_query(call.id, cache_time=1)
+    except Exception:
+        pass
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_hold_do ', 'u_renew_do ')))
+def user_extra_action_do_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    uuid, page = _parse_u_args(call)
+    try:
+        bot.answer_callback_query(call.id, "⏳ در حال انجام...", cache_time=1)
+    except BaseException:
+        pass
+    try:
+        if call.data.startswith('u_hold_do '):
+            tools_info.ws_set_user_on_hold(uuid)
+            _render_card_in_call(call, uuid, page)
+        else:
+            u = tools_info.ws_renew_user_uuid(uuid)
+            _render_card_in_call(call, u.uuid, page)
+    except Exception as e:
+        try:
+            bot.answer_callback_query(call.id, str(e)[:200], show_alert=True)
+        except BaseException:
+            pass
+
+
 @bot.callback_query_handler(func=lambda call: call.data.startswith('u_edit '))
 def user_edit_menu_callback(call):
     admin = get_admin_by_tgid(call.message)
@@ -779,6 +891,10 @@ def user_edit_menu_callback(call):
             [
                 types.InlineKeyboardButton(text="📅 مدت اعتبار", callback_data=f'u_edit_days {uuid} {page}'),
                 types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
+            ],
+            [
+                types.InlineKeyboardButton(text="⏸ آن‌هولد", callback_data=f'u_hold {uuid} {page}'),
+                types.InlineKeyboardButton(text="🔁 لینک جدید", callback_data=f'u_renew {uuid} {page}'),
             ],
             [
                 types.InlineKeyboardButton(text="🔙 بازگشت به کارت", callback_data=f'u_view {uuid} {page}'),
@@ -805,7 +921,8 @@ def _edit_prompt_for(action, name):
     if action == 'limit':
         return f"📊 حجم مصرف جدید (GB) برای «{_html.escape(name)}» را بفرست (بزرگ‌تر از ۰):"
     if action == 'days':
-        return f"📅 تعداد روز باقی‌مانده جدید برای «{_html.escape(name)}» را بفرست (۱ تا ۱۰۰۰۰):"
+        return (f"📅 تعداد روز باقی‌مانده جدید برای «{_html.escape(name)}» را بفرست "
+                "(۱ تا ۱۰۰۰۰ · مثلاً 30 یا 30D یا 2M):")
     if action == 'note':
         return f"📝 یادداشت جدید برای «{_html.escape(name)}» را بفرست (حداکثر ۵۰۰ کاراکتر):"
     return "✏️ مقدار جدید را بفرست:"
@@ -854,9 +971,15 @@ def _handle_edit_step(message, admin, state):
         if action == 'name':
             tools_info.ws_update_user_name(uuid, text)
         elif action == 'limit':
-            tools_info.ws_update_user_limit(uuid, text)
+            lim = _parse_plain_number(text)
+            if lim is None:
+                raise ValueError('حجم نامعتبر است')
+            tools_info.ws_update_user_limit(uuid, lim)
         elif action == 'days':
-            tools_info.ws_update_user_days(uuid, text)
+            days_val = _parse_days_value(text)
+            if days_val is None:
+                raise ValueError('مدت نامعتبر است (مثلاً 30 یا 30D یا 2M)')
+            tools_info.ws_update_user_days(uuid, days_val)
         elif action == 'note':
             tools_info.ws_update_user_note(uuid, text)
         _EDIT_STATE.pop(chat_id, None)
@@ -982,7 +1105,15 @@ def _create_prompt_text(state):
             return name_line + "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30):"
         return name_line + "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30):"
     if step == 'days':
-        return name_line + "📅 مدت اعتبار (روز) را وارد کنید (مثلاً 30):"
+        return name_line + "📅 مدت اعتبار را وارد کنید (۱ تا ۱۰۰۰۰ روز · مثلاً 30 یا 30D یا 2M):"
+    status_text = "✅ فعال (شروع از امروز)" if d.get('active') else "⏸ آن‌هولد (شروع از اولین اتصال)"
+    if step == 'status':
+        return (f"📋 خلاصه ساخت:\n"
+                f"👤 نام: {_html.escape(str(d.get('name', '')))}\n"
+                f"🔢 تعداد: {d.get('count', 1)}\n"
+                f"📊 حجم: {d.get('limit'):g} GB\n"
+                f"📅 مدت: {d.get('days')} روز\n\n"
+                "⚡ وضعیت کاربر را انتخاب کن:")
     if step == 'confirm':
         if mode == 'bulk':
             names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
@@ -991,11 +1122,13 @@ def _create_prompt_text(state):
                     f"👤 نام‌ها: {preview}\n"
                     f"🔢 تعداد: {d.get('count')}\n"
                     f"📊 حجم هر کاربر: {d.get('limit'):g} GB\n"
-                    f"📅 مدت: {d.get('days')} روز")
+                    f"📅 مدت: {d.get('days')} روز\n"
+                    f"⚡ وضعیت: {status_text}")
         return (f"📋 خلاصه ساخت کاربر:\n"
                 f"👤 نام: {_html.escape(str(d.get('name', '')))}\n"
                 f"📊 حجم: {d.get('limit'):g} GB\n"
-                f"📅 مدت: {d.get('days')} روز")
+                f"📅 مدت: {d.get('days')} روز\n"
+                f"⚡ وضعیت: {status_text}")
     return "..."
 
 
@@ -1012,6 +1145,14 @@ def _handle_create_step(message, admin, state):
         return
     d = state.setdefault('data', {})
     state['ts'] = _time.time()
+    if step == 'status':
+        status_kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
+            [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
+            [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+        ])
+        _edit_prompt(chat_id, mid, "⚠️ لطفاً یکی از دکمه‌های وضعیت را انتخاب کن.\n" + _create_prompt_text(state), status_kb)
+        return
     if step == 'name':
         if len(text) > 64:
             _edit_prompt(chat_id, mid, "❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state), _step_kb(state))
@@ -1031,10 +1172,8 @@ def _handle_create_step(message, admin, state):
         _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'count':
-        try:
-            count = int(text)
-        except Exception:
-            count = 0
+        raw_count = _parse_plain_number(text)
+        count = int(raw_count) if raw_count is not None and raw_count == int(raw_count) else 0
         if count < 1 or count > 50:
             _edit_prompt(chat_id, mid, "❌ تعداد باید عددی بین ۱ تا ۵۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
             return
@@ -1049,10 +1188,8 @@ def _handle_create_step(message, admin, state):
         _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'limit':
-        try:
-            lim = float(text.replace(',', ''))
-        except Exception:
-            lim = -1
+        raw_lim = _parse_plain_number(text)
+        lim = raw_lim if raw_lim is not None else -1
         if lim <= 0 or lim > 100000:
             _edit_prompt(chat_id, mid, "❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
             return
@@ -1061,16 +1198,19 @@ def _handle_create_step(message, admin, state):
         _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
         return
     if step == 'days':
-        try:
-            days = int(text)
-        except Exception:
-            days = 0
+        days_val = _parse_days_value(text)
+        days = days_val if days_val is not None else 0
         if days < 1 or days > 10000:
-            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید عددی بین ۱ تا ۱۰۰۰۰ روز باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید بین ۱ تا ۱۰۰۰۰ روز باشد (مثلاً 30 یا 30D یا 2M).\n" + _create_prompt_text(state), _cancel_kb())
             return
         d['days'] = days
-        state['step'] = 'confirm'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _confirm_kb())
+        state['step'] = 'status'
+        status_kb = types.InlineKeyboardMarkup(keyboard=[
+            [types.InlineKeyboardButton(text="✅ فعال (شروع از امروز)", callback_data='uc_status_active')],
+            [types.InlineKeyboardButton(text="⏸ آن‌هولد (شروع از اولین اتصال)", callback_data='uc_status_hold')],
+            [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+        ])
+        _edit_prompt(chat_id, mid, _create_prompt_text(state), status_kb)
         return
 
 
@@ -1120,6 +1260,29 @@ def user_create_random_callback(call):
         pass
 
 
+@bot.callback_query_handler(func=lambda call: call.data in ('uc_status_active', 'uc_status_hold'))
+def user_create_status_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    state = _CREATE_STATE.get(call.message.chat.id)
+    if not state or state.get('step') != 'status':
+        try:
+            bot.answer_callback_query(call.id, "ابتدا مراحل ساخت را کامل کن", show_alert=True)
+        except BaseException:
+            pass
+        return
+    state.setdefault('data', {})['active'] = call.data == 'uc_status_active'
+    state['step'] = 'confirm'
+    state['ts'] = _time.time()
+    state['message_id'] = call.message.message_id
+    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _confirm_kb())
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+
+
 @bot.callback_query_handler(func=lambda call: call.data == 'uc_cancel')
 def user_create_cancel_callback(call):
     admin = get_admin_by_tgid(call.message)
@@ -1154,9 +1317,10 @@ def user_create_confirm_callback(call):
         pass
     chat_id = call.message.chat.id
     mid = call.message.message_id
+    start_date = datetime.date.today() if d.get('active') else None
     if mode == 'single':
         try:
-            u = tools_info.ws_create_user(d['name'], d['limit'], d['days'], admin.id)
+            u = tools_info.ws_create_user(d['name'], d['limit'], d['days'], admin.id, start_date=start_date)
             _delete_msg(chat_id, mid)
             send_user_card(chat_id, u.uuid)
         except Exception as e:
@@ -1169,7 +1333,7 @@ def user_create_confirm_callback(call):
 
     def _job():
         try:
-            created = tools_info.ws_bulk_create_users(names, d['limit'], d['days'], admin.id)
+            created = tools_info.ws_bulk_create_users(names, d['limit'], d['days'], admin.id, start_date=start_date)
             _delete_msg(chat_id, mid)
             rows = []
             for i in range(0, len(created), 2):

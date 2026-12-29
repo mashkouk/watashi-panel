@@ -214,6 +214,20 @@ def ws_ensure_webhook():
 
 
 def init_app(app):
+    # The same resources are mounted on both api blueprints, so Werkzeug treats
+    # one mount as an alias and 302-redirects webhook posts to a canonical URL
+    # Telegram will not follow. Serving the matched alias directly fixes it.
+    app.url_map.redirect_defaults = False
+
+    def _tgbot_webhook_direct():
+        return TGBotResource().post()
+
+    app.add_url_rule(
+        "/<proxy_path>/<uuid:secret_uuid>/api/v1/tgbot/",
+        endpoint="tgbot_webhook_direct",
+        view_func=_tgbot_webhook_direct,
+        methods=["POST"],
+    )
     with app.app_context():
         global bot
         token = hconfig(ConfigEnum.telegram_bot_token)

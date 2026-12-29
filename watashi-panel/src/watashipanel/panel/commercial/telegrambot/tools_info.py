@@ -59,9 +59,9 @@ def ws_user_status(u):
     usage = getattr(u, 'current_usage', 0) or 0
     if is_disabled:
         return '⚫ غیرفعال', remaining
-    if remaining <= 0:
+    if remaining < 0:
         return '🔴 منقضی', remaining
-    if limit and usage >= limit:
+    if usage >= limit:
         return '🟣 معلق', remaining
     return '🟢 فعال', remaining
 
@@ -132,9 +132,23 @@ def ws_user_info_text(uuid):
         lim = float(getattr(u, 'usage_limit_GB', 0) or 0)
     except Exception:
         usage, lim = 0.0, 0.0
+    unlimited = lim >= 1_000_000
     left = max(lim - usage, 0.0)
     status, days = ws_user_status(u)
     emoji, st_label = (status.split(' ', 1) + [''])[:2]
+    start_date = getattr(u, 'start_date', None)
+    if start_date is None and st_label == 'فعال':
+        emoji, st_label = '⏸', 'آن‌هولد (شروع شمارش از اولین اتصال)'
+    if start_date is None:
+        expiry_s = '— (از اولین اتصال)'
+    elif int(getattr(u, 'package_days', 0) or 0) >= 10000:
+        expiry_s = 'هرگز'
+    else:
+        import datetime as _dt
+        try:
+            expiry_s = str(start_date + _dt.timedelta(days=int(getattr(u, 'package_days', 0) or 0)))
+        except Exception:
+            expiry_s = '—'
     last = getattr(u, 'last_online', None)
     last_s = last.strftime('%Y-%m-%d %H:%M') if last and last.year > 2000 else '—'
     cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
@@ -144,9 +158,10 @@ def ws_user_info_text(uuid):
         f"{emoji} <b>وضعیت:</b> {st_label}",
         f"👤 <b>نام:</b> <code>{_html_escape(name)}</code>",
         f"🆔 <b>UUID:</b> <code>{u.uuid}</code>",
-        f"📊 <b>حجم کل:</b> {lim:g} GB",
+        f"📊 <b>حجم کل:</b> {'نامحدود' if unlimited else f'{lim:g} GB'}",
         f"📶 <b>مصرف‌شده:</b> {usage:.2f} GB",
-        f"🔋 <b>باقی‌مانده:</b> {left:.2f} GB",
+        f"🔋 <b>باقی‌مانده:</b> {'—' if unlimited else f'{left:.2f} GB'}",
+        f"📅 <b>تاریخ انقضا:</b> {expiry_s}",
         f"⏳ <b>روز باقی‌مانده:</b> {days}",
         f"🕒 <b>آخرین آنلاین:</b> {last_s}",
         f"📝 <b>یادداشت:</b> {_html_escape(note) if note else '—'}",
@@ -210,7 +225,7 @@ def _ws_sync_active_change(u, was_active):
         pass
 
 
-def ws_create_user(name, limit_gb, days, admin_id):
+def ws_create_user(name, limit_gb, days, admin_id, start_date=None):
     import uuid as _uuid
     from watashipanel.database import db
     from watashipanel.models import UserMode
@@ -223,7 +238,7 @@ def ws_create_user(name, limit_gb, days, admin_id):
         added_by=admin_id,
         comment='',
         enable=True,
-        start_date=None,
+        start_date=start_date,
     )
     db.session.add(u)
     db.session.commit()
@@ -231,7 +246,7 @@ def ws_create_user(name, limit_gb, days, admin_id):
     return u
 
 
-def ws_bulk_create_users(names, limit_gb, days, admin_id):
+def ws_bulk_create_users(names, limit_gb, days, admin_id, start_date=None):
     import uuid as _uuid
     from watashipanel.database import db
     from watashipanel.models import UserMode
@@ -247,7 +262,7 @@ def ws_bulk_create_users(names, limit_gb, days, admin_id):
                 added_by=admin_id,
                 comment='',
                 enable=True,
-                start_date=None,
+                start_date=start_date,
             )
             db.session.add(u)
             created.append(u)
@@ -408,4 +423,45 @@ def ws_update_user_note(uuid, note):
         raise ValueError('کاربر یافت نشد')
     u.comment = note
     db.session.commit()
+    return u
+
+
+def ws_set_user_on_hold(uuid):
+    from watashipanel.database import db
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    was_active = bool(u.is_active)
+    u.start_date = None
+    db.session.commit()
+    _ws_sync_active_change(u, was_active)
+    return u
+
+
+def ws_renew_user_uuid(uuid, new_uuid=None):
+    import uuid as _uuid
+    from types import SimpleNamespace as _NS
+    from watashipanel.database import db
+    u = User.query.filter(User.uuid == str(uuid)).first()
+    if not u:
+        raise ValueError('کاربر یافت نشد')
+    old_uuid = str(u.uuid)
+    new_uuid = str(new_uuid or _uuid.uuid4())
+    if new_uuid == old_uuid:
+        raise ValueError('UUID جدید باید متفاوت باشد')
+    if User.query.filter(User.uuid == new_uuid).first():
+        raise ValueError('این UUID قبلاً وجود دارد')
+    was_active = bool(u.is_active)
+    old_snapshot = _NS(uuid=old_uuid, ed25519_public_key=getattr(u, 'ed25519_public_key', None))
+    u.uuid = new_uuid
+    db.session.commit()
+    try:
+        from watashipanel.drivers import user_driver
+        user_driver.remove_client(old_snapshot)
+        if was_active:
+            user_driver.add_client(u)
+        else:
+            user_driver.remove_client(u)
+    except Exception:
+        pass
     return u
