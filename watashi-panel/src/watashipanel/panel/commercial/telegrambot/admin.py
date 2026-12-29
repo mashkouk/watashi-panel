@@ -5,6 +5,7 @@ from telebot import types
 import datetime
 import html as _html
 import time as _time
+import uuid as _uuid
 
 from watashipanel.database import db
 from watashipanel.panel import watashi
@@ -821,48 +822,208 @@ def user_delete_do_callback(call):
             pass
 
 
-@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_hold ', 'u_renew ')))
-def user_extra_action_confirm_callback(call):
+_EDIT_STATE = {}
+
+
+def _new_uuid():
+    return str(_uuid.uuid4())
+
+
+def _edit_limit_text(value):
+    try:
+        v = float(value or 0)
+    except Exception:
+        v = 0.0
+    return 'نامحدود' if v >= 1_000_000 else f"{v:.1f} GB"
+
+
+def _edit_user(uuid):
+    from watashipanel.models import User
+    return User.query.filter(User.uuid == str(uuid)).first()
+
+
+def _edit_menu_text(u):
+    name = _html.escape(getattr(u, 'name', '') or '')
+    return (f"✏️ <b>ویرایش</b> — <code>{name}</code>\n\n"
+            f"📅 <b>روزها:</b> <code>{u.remaining_days} ({u.package_days} روز)</code>\n"
+            f"🔋 <b>حجم:</b> <code>{_edit_limit_text(u.usage_limit_GB)}</code>\n"
+            f"📶 <b>مصرف‌شده:</b> <code>{float(u.current_usage_GB or 0):.2f} GB</code>")
+
+
+def _edit_menu_keyboard(uuid, page):
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="📅 ویرایش روزها", callback_data=f'u_edit_days {uuid} {page}'),
+            types.InlineKeyboardButton(text="🔋 ویرایش حجم", callback_data=f'u_edit_limit {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔄 ریست روزها", callback_data=f'u_hold {uuid} {page}'),
+            types.InlineKeyboardButton(text="🔄 ریست مصرف", callback_data=f'u_rvol {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔁 لینک اشتراک جدید", callback_data=f'u_renew {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="✏️ نام", callback_data=f'u_edit_name {uuid} {page}'),
+            types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔙 بازگشت به کارت", callback_data=f'u_view {uuid} {page}'),
+        ],
+    ])
+
+
+def _edit_confirm_kb(action, uuid, page):
+    return types.InlineKeyboardMarkup(keyboard=[
+        [
+            types.InlineKeyboardButton(text="✅ تایید", callback_data=f'u_edit_do {action} {uuid} {page}'),
+            types.InlineKeyboardButton(text="❌ لغو", callback_data=f'u_edit {uuid} {page}'),
+        ],
+    ])
+
+
+def _edit_new_package_days(u, desired):
+    elapsed = (datetime.date.today() - u.start_date).days if getattr(u, 'start_date', None) else 0
+    return max(0, elapsed + int(desired))
+
+
+def _edit_preview_text(u, action, value=None):
+    name = _html.escape(getattr(u, 'name', '') or '')
+    if action == 'days':
+        new_package = _edit_new_package_days(u, value)
+        return (f"📅 <b>ویرایش روزها</b>\n\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"⏳ باقی‌مانده: <code>{u.remaining_days} → {value}</code>\n"
+                f"📅 روزها: <code>{u.package_days} → {new_package}</code>")
+    if action == 'volume':
+        new_text = 'نامحدود' if value is None else _edit_limit_text(value)
+        return (f"🔋 <b>ویرایش حجم</b>\n\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"🔋 حجم: <code>{_edit_limit_text(u.usage_limit_GB)} → {new_text}</code>")
+    if action == 'rday':
+        return (f"🔄 <b>ریست روزها</b>\n\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"📅 روزها: <code>→ {u.package_days} روز (آن‌هولد)</code>")
+    if action == 'rvol':
+        return (f"🔄 <b>ریست مصرف</b>\n\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"📶 مصرف‌شده: <code>{float(u.current_usage_GB or 0):.2f} GB → 0</code>")
+    if action == 'renewlink':
+        return (f"🔁 <b>لینک اشتراک جدید</b>\n\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"UUID قبلی: <code>{u.uuid}</code>\n"
+                f"UUID جدید: <code>{value}</code>\n\n"
+                f"⚠️ لینک قبلی دیگر کار نمی‌کند.")
+    return '<b>ویرایش</b>'
+
+
+def _edit_prompt_for(action, uuid):
+    u = _edit_user(uuid)
+    if not u:
+        return 'کاربر یافت نشد'
+    name = _html.escape(getattr(u, 'name', '') or '')
+    if action == 'name':
+        return f"✏️ نام جدید کاربر «{name}» را بفرست:"
+    if action == 'volume':
+        return (f"🔋 <b>ویرایش حجم</b>\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"🔋 حجم فعلی: <code>{_edit_limit_text(u.usage_limit_GB)}</code>\n"
+                f"عدد به GB بفرست · <code>0</code> یا «نامحدود» = نامحدود")
+    if action == 'days':
+        return (f"📅 <b>ویرایش روزها</b>\n"
+                f"👤 نام: <code>{name}</code>\n"
+                f"⏳ باقی‌مانده فعلی: <code>{u.remaining_days} روز</code>\n"
+                f"عدد <code>0-36500</code> بفرست (مثلاً 30 یا 30D یا 2M)")
+    if action == 'note':
+        return f"📝 یادداشت جدید برای «{name}» را بفرست (حداکثر ۵۰۰ کاراکتر):"
+    return "✏️ مقدار جدید را بفرست:"
+
+
+def _edit_cancel_kb(uuid, page):
+    return types.InlineKeyboardMarkup(keyboard=[
+        [types.InlineKeyboardButton(text="🔙 بازگشت", callback_data=f'u_view {uuid} {page}')],
+    ])
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_hold ', 'u_rvol ', 'u_renew ')))
+def user_edit_action_preview_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
     try:
         uuid, page = _parse_u_args(call)
-        name = tools_info.ws_user_name(uuid)
-        if not name:
+        u = _edit_user(uuid)
+        if not u:
             bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
             return
-        if call.data.startswith('u_hold '):
-            text = (f"⏸ آیا مطمئنی؟\nکاربر «{_html.escape(name)}» آن‌هولد شود؟\n"
-                    "شمارش روزها تا اولین اتصال بعدی متوقف می‌ماند.")
-            do_data = f'u_hold_do {uuid} {page}'
+        prefix = call.data.split(' ', 1)[0]
+        if prefix == 'u_hold':
+            action, value = 'rday', None
+        elif prefix == 'u_rvol':
+            action, value = 'rvol', None
         else:
-            text = (f"🔁 آیا مطمئنی؟\nلینک اشتراک کاربر «{_html.escape(name)}» عوض شود؟\n"
-                    "UUID جدید ساخته می‌شود و لینک قبلی دیگر کار نمی‌کند.")
-            do_data = f'u_renew_do {uuid} {page}'
-        _render_prompt_in_call(call, text, _action_confirm_kb(do_data, f'u_view {uuid} {page}'))
+            action, value = 'renewlink', str(_new_uuid())
+        _EDIT_STATE[call.message.chat.id] = {
+            'action': action,
+            'uuid': uuid,
+            'page': page,
+            'value': value,
+            'step': 'confirm',
+            'message_id': call.message.message_id,
+            'ts': _time.time(),
+        }
+        _render_prompt_in_call(call, _edit_preview_text(u, action, value),
+                               _edit_confirm_kb(action, uuid, page))
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
 
 
-@bot.callback_query_handler(func=lambda call: call.data.startswith(('u_hold_do ', 'u_renew_do ')))
-def user_extra_action_do_callback(call):
+@bot.callback_query_handler(func=lambda call: call.data.startswith('u_edit_do '))
+def user_edit_confirm_callback(call):
     admin = get_admin_by_tgid(call.message)
     if not admin:
         return
-    uuid, page = _parse_u_args(call)
+    parts = call.data.split()
+    action = parts[1] if len(parts) > 1 else ''
+    uuid = parts[2] if len(parts) > 2 else ''
     try:
-        bot.answer_callback_query(call.id, "⏳ در حال انجام...", cache_time=1)
-    except BaseException:
-        pass
+        page = int(parts[3]) if len(parts) > 3 else 1
+    except Exception:
+        page = 1
+    chat_id = call.message.chat.id
+    state = _EDIT_STATE.get(chat_id)
+    if not state or state.get('action') != action or state.get('uuid') != uuid or state.get('step') != 'confirm':
+        try:
+            bot.answer_callback_query(call.id, "منقضی شده؛ دوباره تلاش کن", show_alert=True)
+        except BaseException:
+            pass
+        return
+    value = state.get('value')
     try:
-        if call.data.startswith('u_hold_do '):
+        if action == 'days':
+            tools_info.ws_update_user_days(uuid, int(value))
+            new_uuid = uuid
+        elif action == 'volume':
+            tools_info.ws_update_user_limit(uuid, value)
+            new_uuid = uuid
+        elif action == 'rday':
             tools_info.ws_set_user_on_hold(uuid)
-            _render_card_in_call(call, uuid, page)
+            new_uuid = uuid
+        elif action == 'rvol':
+            tools_info.ws_reset_user_usage(uuid)
+            new_uuid = uuid
+        elif action == 'renewlink':
+            u = tools_info.ws_renew_user_uuid(uuid, new_uuid=value)
+            new_uuid = u.uuid
         else:
-            u = tools_info.ws_renew_user_uuid(uuid)
-            _render_card_in_call(call, u.uuid, page)
+            raise ValueError('عملیات نامعتبر')
+        _EDIT_STATE.pop(chat_id, None)
+        _render_card_in_call(call, new_uuid, page)
+        try:
+            bot.answer_callback_query(call.id, "✅ انجام شد", cache_time=1)
+        except BaseException:
+            pass
     except Exception as e:
         try:
             bot.answer_callback_query(call.id, str(e)[:200], show_alert=True)
@@ -877,55 +1038,15 @@ def user_edit_menu_callback(call):
         return
     try:
         uuid, page = _parse_u_args(call)
-        name = tools_info.ws_user_name(uuid)
-        if not name:
+        u = _edit_user(uuid)
+        if not u:
             bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
             return
         _EDIT_STATE.pop(call.message.chat.id, None)
-        text = f"✏️ ویرایش کاربر «{_html.escape(name)}»\nکدام مورد را تغییر می‌دهی؟"
-        kb = types.InlineKeyboardMarkup(keyboard=[
-            [
-                types.InlineKeyboardButton(text="✏️ نام", callback_data=f'u_edit_name {uuid} {page}'),
-                types.InlineKeyboardButton(text="📊 حجم مصرف", callback_data=f'u_edit_limit {uuid} {page}'),
-            ],
-            [
-                types.InlineKeyboardButton(text="📅 مدت اعتبار", callback_data=f'u_edit_days {uuid} {page}'),
-                types.InlineKeyboardButton(text="📝 یادداشت", callback_data=f'u_note {uuid} {page}'),
-            ],
-            [
-                types.InlineKeyboardButton(text="⏸ آن‌هولد", callback_data=f'u_hold {uuid} {page}'),
-                types.InlineKeyboardButton(text="🔁 لینک جدید", callback_data=f'u_renew {uuid} {page}'),
-            ],
-            [
-                types.InlineKeyboardButton(text="🔙 بازگشت به کارت", callback_data=f'u_view {uuid} {page}'),
-            ],
-        ])
-        _render_prompt_in_call(call, text, kb)
+        _render_prompt_in_call(call, _edit_menu_text(u), _edit_menu_keyboard(uuid, page))
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
-
-
-_EDIT_STATE = {}
-
-
-def _edit_cancel_kb(uuid, page):
-    return types.InlineKeyboardMarkup(keyboard=[
-        [types.InlineKeyboardButton(text="❌ لغو", callback_data=f'u_view {uuid} {page}')],
-    ])
-
-
-def _edit_prompt_for(action, name):
-    if action == 'name':
-        return f"✏️ نام جدید کاربر «{_html.escape(name)}» را بفرست:"
-    if action == 'limit':
-        return f"📊 حجم مصرف جدید (GB) برای «{_html.escape(name)}» را بفرست (بزرگ‌تر از ۰):"
-    if action == 'days':
-        return (f"📅 تعداد روز باقی‌مانده جدید برای «{_html.escape(name)}» را بفرست "
-                "(۱ تا ۱۰۰۰۰ · مثلاً 30 یا 30D یا 2M):")
-    if action == 'note':
-        return f"📝 یادداشت جدید برای «{_html.escape(name)}» را بفرست (حداکثر ۵۰۰ کاراکتر):"
-    return "✏️ مقدار جدید را بفرست:"
 
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith(('u_edit_name ', 'u_edit_limit ', 'u_edit_days ', 'u_note ')))
@@ -934,11 +1055,10 @@ def user_edit_field_callback(call):
     if not admin:
         return
     try:
-        action = {'u_edit_name': 'name', 'u_edit_limit': 'limit',
+        action = {'u_edit_name': 'name', 'u_edit_limit': 'volume',
                   'u_edit_days': 'days', 'u_note': 'note'}.get(call.data.split(' ', 1)[0])
         uuid, page = _parse_u_args(call)
-        name = tools_info.ws_user_name(uuid)
-        if not name:
+        if not _edit_user(uuid):
             bot.answer_callback_query(call.id, "کاربر یافت نشد", show_alert=True)
             return
         _CREATE_STATE.pop(call.message.chat.id, None)
@@ -946,10 +1066,11 @@ def user_edit_field_callback(call):
             'action': action,
             'uuid': uuid,
             'page': page,
+            'step': 'input',
             'message_id': call.message.message_id,
             'ts': _time.time(),
         }
-        _render_prompt_in_call(call, _edit_prompt_for(action, name), _edit_cancel_kb(uuid, page))
+        _render_prompt_in_call(call, _edit_prompt_for(action, uuid), _edit_cancel_kb(uuid, page))
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
@@ -963,31 +1084,52 @@ def _handle_edit_step(message, admin, state):
     page = state.get('page', 1)
     text = (message.text or '').strip()
     _delete_msg(chat_id, message.message_id)
-    if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
+    if not text or _norm_digits(text) in ('لغو', '/cancel', 'cancel', '❌ لغو'):
         _EDIT_STATE.pop(chat_id, None)
         _edit_card_photo(chat_id, mid, uuid, page)
         return
+    state['ts'] = _time.time()
+    u = _edit_user(uuid)
+    if not u:
+        _EDIT_STATE.pop(chat_id, None)
+        _edit_photo_text(chat_id, mid, "کاربر یافت نشد", user_card_keyboard(None, page))
+        return
     try:
+        if action in ('days', 'volume'):
+            if action == 'days':
+                parsed = _parse_days_value(text)
+                if parsed is None:
+                    raise ValueError('مدت نامعتبر است؛ مثلاً 30 یا 30D یا 2M')
+                if parsed < 0 or parsed > 36500:
+                    raise ValueError('مدت باید بین ۰ تا ۳۶۵۰۰ روز باشد')
+                value = parsed
+            else:
+                clean = _norm_digits(text).replace(' ', '')
+                if clean in ('نامحدود', 'بی‌نهایت', 'بینهایت', 'unlimited', '∞', '-') or clean in ('0', '0.0'):
+                    value = None
+                else:
+                    num = _parse_plain_number(text)
+                    if num is None:
+                        raise ValueError('حجم نامعتبر است')
+                    if num < 0 or num > 1_000_000:
+                        raise ValueError('حجم باید بین ۰ تا ۱۰۰۰۰۰۰ باشد (۰ = نامحدود)')
+                    value = None if num == 0 else num
+            state['value'] = value
+            state['step'] = 'confirm'
+            _edit_photo_text(chat_id, mid, _edit_preview_text(u, action, value),
+                             _edit_confirm_kb(action, uuid, page))
+            return
         if action == 'name':
             tools_info.ws_update_user_name(uuid, text)
-        elif action == 'limit':
-            lim = _parse_plain_number(text)
-            if lim is None:
-                raise ValueError('حجم نامعتبر است')
-            tools_info.ws_update_user_limit(uuid, lim)
-        elif action == 'days':
-            days_val = _parse_days_value(text)
-            if days_val is None:
-                raise ValueError('مدت نامعتبر است (مثلاً 30 یا 30D یا 2M)')
-            tools_info.ws_update_user_days(uuid, days_val)
         elif action == 'note':
             tools_info.ws_update_user_note(uuid, text)
+        else:
+            raise ValueError('عملیات نامعتبر')
         _EDIT_STATE.pop(chat_id, None)
         _edit_card_photo(chat_id, mid, uuid, page)
     except Exception as e:
-        state['ts'] = _time.time()
-        name = tools_info.ws_user_name(uuid) or ''
-        _edit_photo_text(chat_id, mid, "❌ " + _html.escape(str(e)[:200]) + "\n" + _edit_prompt_for(action, name),
+        _edit_photo_text(chat_id, mid,
+                         "❌ " + _html.escape(str(e)[:200]) + "\n" + _edit_prompt_for(action, uuid),
                          _edit_cancel_kb(uuid, page))
 
 

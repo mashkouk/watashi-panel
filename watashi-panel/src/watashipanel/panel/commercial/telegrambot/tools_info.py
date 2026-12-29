@@ -374,12 +374,16 @@ def ws_update_user_name(uuid, name):
 
 def ws_update_user_limit(uuid, limit_gb):
     from watashipanel.database import db
+    if limit_gb is None:
+        limit_gb = 1_000_000.0
     try:
         limit_gb = float(str(limit_gb).replace(',', ''))
     except Exception:
         raise ValueError('حجم نامعتبر است')
-    if limit_gb <= 0 or limit_gb > 100000:
-        raise ValueError('حجم باید بزرگ‌تر از ۰ باشد')
+    if limit_gb == 0:
+        limit_gb = 1_000_000.0
+    if limit_gb < 0 or limit_gb > 1_000_000:
+        raise ValueError('حجم باید بین ۰ تا ۱۰۰۰۰۰۰ باشد (۰ = نامحدود)')
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
@@ -397,8 +401,8 @@ def ws_update_user_days(uuid, days):
         days = int(days)
     except Exception:
         raise ValueError('مدت نامعتبر است')
-    if days < 1 or days > 10000:
-        raise ValueError('مدت باید بین ۱ تا ۱۰۰۰۰ روز باشد')
+    if days < 0 or days > 36500:
+        raise ValueError('مدت باید بین ۰ تا ۳۶۵۰۰ روز باشد')
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         raise ValueError('کاربر یافت نشد')
