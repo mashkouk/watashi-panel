@@ -1,5 +1,6 @@
 # watashi v12.3.40dev: the old project name was taken out of this file (names, paths and links only)
 from flask_babel import gettext as _
+from flask_babel import force_locale
 
 from watashipanel.panel.user.user import get_common_data
 from watashipanel.models import User
@@ -12,40 +13,35 @@ def prepare_me_info(user):
     @param user: User instance
     @return: A text message
     """
-
-    response = _("Dear {}\n\n".format(user.name if user.name is not None else "user") +
-                 "Your watashi information is\n" +
-                 "UUID: {}\n".format(user.uuid) +
-                 "Last online date: {}\n".format(user.last_online) +
-                 "Expire time: {}\n".format(user.remaining_days) +
-                 "Usage class: {}\n".format(user.mode)
-                 )
-
-    return response
-
+    mode_key = str(getattr(user, 'mode', '') or '').split('.')[-1]
+    mode_labels = {'daily': 'روزانه', 'weekly': 'هفتگی', 'monthly': 'ماهانه', 'no_reset': 'بدون ریست'}
+    mode_text = mode_labels.get(mode_key, str(getattr(user, 'mode', '') or '—'))
+    name = getattr(user, 'name', None) or 'کاربر'
+    return (
+        f"کاربر گرامی {name}\n\n"
+        "اطلاعات حساب شما:\n"
+        f"شناسه (UUID): {user.uuid}\n"
+        f"آخرین آنلاین: {user.last_online}\n"
+        f"روزهای باقی‌مانده: {user.remaining_days}\n"
+        f"نوع بسته: {mode_text}\n"
+    )
 
 def prepare_help_message():
     """
     Prepare response to the "help" command
     @return: A text message
     """
-
-    # command description used in the "help" command
     commands = {
-        'hello': 'Get started with the the bot',
-        'help': 'Gives you information about the available commands',
-        'info': 'Return information about your usage',
-        'me': 'Return information about your account'
+        'hello': 'شروع کار با ربات',
+        'help': 'نمایش اطلاعات دستورهای موجود',
+        'info': 'نمایش اطلاعات مصرف شما',
+        'me': 'نمایش اطلاعات حساب شما'
     }
-
-    # generate help text out of the commands dictionary defined at the top
-    response = "The following commands are available: \n"
+    response = "دستورهای موجود:\n"
     for key in commands:
         response += "/" + key + ": "
         response += commands[key] + "\n"
-
     return response
-
 
 def prepare_hello_message():
     """
@@ -72,7 +68,7 @@ def command_me(message):
 
         bot.reply_to(message, prepare_me_info(user))
     else:
-        bot.reply_to(message, "Please enter user_uuid")
+        bot.reply_to(message, "لطفاً شناسهٔ کاربر (UUID) را وارد کنید.")
 
 
 @bot.message_handler(commands=['help'])
@@ -92,7 +88,8 @@ def command_hello(message):
     @param message:
     """
 
-    bot.reply_to(message, prepare_hello_message())
+    with force_locale('fa'):
+        bot.reply_to(message, prepare_hello_message())
 
 
 @bot.message_handler(commands=['info'])
@@ -110,13 +107,13 @@ def command_info(message):
         information = get_common_data(user_uuid, 'multi')
 
         bot.reply_to(message,
-                     _("Your watashi instance information \n" +
-                       "Domain: {} \n".format(information['domain']) +
-                       "Usage limit: {} GB\n".format(user.usage_limit_GB) +
-                       "Current usage: {} GB\n".format(user.current_usage_GB) +
-                       "Expires at: {} \n".format(information['expire_s']) +
-                       "Remaining days: {} \n".format(information['expire_days']) +
-                       "\n\n Happy using \U0001F389 \U0001F389 \U0001F389 \n"
+                     _("اطلاعات نمونهٔ واتاشی شما \n" +
+                       "دامنه: {} \n".format(information['domain']) +
+                       "سقف حجم: {} گیگابایت\n".format(user.usage_limit_GB) +
+                       "مصرف فعلی: {} گیگابایت\n".format(user.current_usage_GB) +
+                       "انقضا: {} \n".format(information['expire_s']) +
+                       "روزهای باقی‌مانده: {} \n".format(information['expire_days']) +
+                       "\n\n موفق باشید 🎉 🎉 🎉 \n"
                        ))
     else:
-        bot.reply_to(message, "Please enter user_uuid")
+        bot.reply_to(message, "لطفاً شناسهٔ کاربر (UUID) را وارد کنید.")

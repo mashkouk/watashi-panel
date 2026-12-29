@@ -47,7 +47,7 @@ def send_welcome(message):
         if admin_user is not None:
             admin_bot.start_admin(message)
         else:
-            bot.reply_to(message, _("bot.welcome"))
+            bot.reply_to(message, 'هورا!!! 🎉 🎉 🎉\nبه ربات واتاشی خوش آمدید.\nبرای شروع روی لینک مربوطه در پنل کلیک نموده یا UUID خود را وارد کنید.')
         return
     uuid = text.split()[-1] if len(text.split()) > 0 else None
     if hutils.auth.is_uuid_valid(uuid):
@@ -58,10 +58,10 @@ def send_welcome(message):
     else:
         user = User.query.filter(User.telegram_id == message.chat.id).first()
     if user:
-        with force_locale(user.lang or hconfig(ConfigEnum.lang)):
+        with force_locale('fa'):
             bot.reply_to(message, get_usage_msg(user.uuid), reply_markup=user_keyboard(user.uuid))
     else:
-        bot.reply_to(message, _("bot.welcome"))
+        bot.reply_to(message, 'هورا!!! 🎉 🎉 🎉\nبه ربات واتاشی خوش آمدید.\nبرای شروع روی لینک مربوطه در پنل کلیک نموده یا UUID خود را وارد کنید.')
 
 
 def user_keyboard(uuid):
@@ -69,7 +69,7 @@ def user_keyboard(uuid):
         keyboard=[
             [
                 types.InlineKeyboardButton(
-                    text=_("update"),
+                    text="به‌روزرسانی",
                     callback_data="update_usage " + uuid
                 )
             ]
@@ -87,7 +87,7 @@ def get_usage_msg(uuid, domain=None):
 
         domain = domain or Domain.get_domains()[0]
         user_link = watashi.get_account_panel_link(user, domain.domain)
-        with force_locale(user.lang or hconfig(ConfigEnum.lang)):
+        with force_locale('fa'):
             msg = f"""{_('<a href="%(user_link)s"> %(user)s</a>',user_link=user_link ,user=user.name if user.name != "default" else "")}\n\n"""
 
             msg += f"""{_('user.home.usage.title')} {round(user.current_usage_GB, 3)}GB <b>{_('user.home.usage.from')}</b> {user.usage_limit_GB}GB  {_('user.home.usage.monthly') if user.monthly else ''}\n"""
@@ -108,10 +108,10 @@ def update_usage_callback(call):  # <- passes a CallbackQuery type object to you
     if uuid:
         user = User.by_uuid(uuid)
         try:
-            with force_locale(f'{user.lang or hconfig(ConfigEnum.lang)}'):
+            with force_locale('fa'):
                 new_text = get_usage_msg(uuid)
                 bot.edit_message_text(new_text, call.message.chat.id, call.message.message_id, reply_markup=user_keyboard(uuid))
-                bot.answer_callback_query(call.id, text='Updated', show_alert=False, cache_time=1)
+                bot.answer_callback_query(call.id, text='به‌روزرسانی شد', show_alert=False, cache_time=1)
         except Exception as e:
             print(e)
             try:

@@ -10,13 +10,91 @@ BACKUP_DIR = '/opt/watashi-manager/backup/'
 
 
 def _human_bytes(n):
-    n = float(n)
-    for unit in ('B', 'KB', 'MB', 'GB'):
-        if n < 1024.0 or unit == 'GB':
-            break
-        n /= 1024.0
-    return f"{n:.1f} {unit}"
+    try:
+        size = float(n or 0)
+    except (TypeError, ValueError):
+        size = 0.0
+    if size <= 0:
+        return "0 B"
+    units = ("B", "KB", "MB", "GB", "TB", "PB", "EB")
+    idx = 0
+    while size >= 1024.0 and idx < len(units) - 1:
+        size /= 1024.0
+        idx += 1
+    return f"{round(size, 2)} {units[idx]}"
 
+
+def _ws_relative_time(value):
+    if value is None:
+        return "-"
+    try:
+        import datetime as _dt
+        if isinstance(value, _dt.datetime):
+            pass
+        elif isinstance(value, _dt.date):
+            value = _dt.datetime.combine(value, _dt.time.min)
+        else:
+            return "-"
+        if getattr(value, 'year', 0) <= 2000:
+            return "-"
+        if getattr(value, 'tzinfo', None) is not None:
+            value = value.replace(tzinfo=None)
+    except Exception:
+        return "-"
+    seconds = (datetime.now() - value).total_seconds()
+    if -60 < seconds < 60:
+        return "همین الان" if seconds >= 0 else "به‌زودی"
+    past = seconds >= 0
+    seconds = abs(seconds)
+    days = int(seconds // 86400)
+    hours = int(seconds % 86400 // 3600)
+    minutes = int(seconds % 3600 // 60)
+    if days:
+        number, unit = days, "روز"
+    elif hours:
+        number, unit = hours, "ساعت"
+    else:
+        number, unit = max(minutes, 1), "دقیقه"
+    text = f"حدود <code>{number}</code> {unit}"
+    return f"{text} پیش" if past else f"{text} دیگر"
+
+
+def _ws_days_left_text(days):
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        return "-"
+    if days == 0:
+        return "امروز"
+    if days == 1:
+        return "تا حدود <code>1</code> روز دیگر"
+    if days > 1:
+        return f"تا حدود <code>{days}</code> روز دیگر"
+    if days == -1:
+        return "حدود <code>1</code> روز پیش"
+    return f"حدود <code>{-days}</code> روز پیش"
+
+
+def _ws_card_status(u):
+    try:
+        days = int(getattr(u, 'remaining_days', 0) or 0)
+    except Exception:
+        days = 0
+    if getattr(u, 'enable', True) is False:
+        return 'disabled', '❌', 'غیرفعال', days
+    if days < 0:
+        return 'expired', '🕰', 'منقضی', days
+    try:
+        limit = float(getattr(u, 'usage_limit', 0) or 0)
+        used = float(getattr(u, 'current_usage', 0) or 0)
+    except Exception:
+        limit, used = 0.0, 0.0
+    unlimited = limit <= 0 or limit >= 1_000_000 * (1024 ** 3)
+    if not unlimited and used >= limit:
+        return 'limited', '🪫', 'محدودشده', days
+    if getattr(u, 'start_date', None) is None:
+        return 'on_hold', '🔌', 'در انتظار', days
+    return 'active', '✅', 'فعال', days
 
 def ws_backup_rows(limit=10):
     rows = []
@@ -67,7 +145,7 @@ def ws_user_status(u):
 
 
 def _ws_user_item(u):
-    name = (getattr(u, 'name', None) or 'unknown')
+    name = (getattr(u, 'name', None) or 'نامشخص')
     if name == 'default':
         name = 'بدون‌نام'
     uuid = (getattr(u, 'uuid', '') or '')
@@ -119,56 +197,78 @@ def ws_search_users(query, limit=20):
     return [_ws_user_item(u) for u in users]
 
 
+def _ws_user_card_text(u, sub_url=None):
+    name = (getattr(u, 'name', None) or getattr(u, 'username', None) or 'نامشخص')
+    if name == 'default':
+        name = 'نامشخص'
+    status_key, status_emoji, status_title, days = _ws_card_status(u)
+    try:
+        limit_bytes = float(getattr(u, 'usage_limit', 0) or 0)
+        used_bytes = float(getattr(u, 'current_usage', 0) or 0)
+    except Exception:
+        limit_bytes, used_bytes = 0.0, 0.0
+    unlimited = limit_bytes <= 0 or limit_bytes >= 1_000_000 * (1024 ** 3)
+    data_limit = 'نامحدود' if unlimited else _human_bytes(limit_bytes)
+    used_traffic = _human_bytes(used_bytes) if used_bytes else '-'
+    data_left = '-' if unlimited else _human_bytes(max(limit_bytes - used_bytes, 0))
+    try:
+        package_days = int(getattr(u, 'package_days', 0) or 0)
+    except (TypeError, ValueError):
+        package_days = 0
+    start_date = getattr(u, 'start_date', None)
+    if status_key == 'on_hold':
+        expiry_text = f"⏰ <b>مدت انتظار:</b> <code>{package_days} روز</code> (شروع خودکار از <code>اولین اتصال</code>)"
+    elif start_date is None:
+        expiry_text = f"📅 <b>تاریخ انقضا:</b> <code>هرگز</code>"
+    elif package_days >= 10000:
+        expiry_text = f"📅 <b>تاریخ انقضا:</b> <code>هرگز</code>"
+    else:
+        try:
+            import datetime as _dt
+            expiry_date = start_date + _dt.timedelta(days=package_days)
+            if isinstance(expiry_date, _dt.datetime):
+                expiry_date = expiry_date.date()
+            expiry_text = f"📅 <b>تاریخ انقضا:</b> <code>{expiry_date}</code> ({_ws_days_left_text(days)})"
+        except Exception:
+            expiry_text = f"📅 <b>تاریخ انقضا:</b> <code>—</code>"
+    online_at = _ws_relative_time(getattr(u, 'last_online', None))
+    note = (getattr(u, 'comment', None) or '').strip() or 'خالی'
+    admin_name = '-'
+    try:
+        added_by = getattr(u, 'added_by', None)
+        if added_by:
+            from watashipanel.models import AdminUser
+            admin_obj = AdminUser.query.filter(AdminUser.id == added_by).first()
+            if admin_obj:
+                admin_name = (getattr(admin_obj, 'name', None)
+                              or getattr(admin_obj, 'username', None)
+                              or str(admin_obj.id))
+    except Exception:
+        admin_name = '-'
+    if sub_url is None:
+        try:
+            sub_url = ws_user_sub_url(getattr(u, 'uuid', ''))
+        except Exception:
+            sub_url = ''
+    sub_url = str(sub_url or '')
+    return f"""\
+{status_emoji} <b>وضعیت:</b> <code>{status_title}</code>
+
+🔤 <b>نام کاربری:</b> <code>{_html_escape(str(name))}</code>
+
+🔋 <b>سقف حجم:</b> <code>{data_limit}</code>
+📶 <b>حجم مصرف‌شده:</b> <code>{used_traffic}</code> (<code>{data_left}</code> باقی‌مانده)
+{expiry_text}
+
+🔌 <b>آخرین آنلاین:</b> {online_at}
+🚀 <b><a href="{_html_escape(sub_url, quote=True)}">اشتراک</a>:</b> <code>{_html_escape(sub_url)}</code>"""
+
+
 def ws_user_info_text(uuid):
-    from watashipanel.models import ConfigEnum, hconfig
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         return 'کاربر یافت نشد'
-    name = (getattr(u, 'name', None) or 'unknown')
-    if name == 'default':
-        name = 'بدون‌نام'
-    try:
-        usage = float(getattr(u, 'current_usage_GB', 0) or 0)
-        lim = float(getattr(u, 'usage_limit_GB', 0) or 0)
-    except Exception:
-        usage, lim = 0.0, 0.0
-    unlimited = lim >= 1_000_000
-    left = max(lim - usage, 0.0)
-    status, days = ws_user_status(u)
-    emoji, st_label = (status.split(' ', 1) + [''])[:2]
-    start_date = getattr(u, 'start_date', None)
-    if start_date is None and st_label == 'فعال':
-        emoji, st_label = '⏸', 'آن‌هولد (شروع شمارش از اولین اتصال)'
-    if start_date is None:
-        expiry_s = '— (از اولین اتصال)'
-    elif int(getattr(u, 'package_days', 0) or 0) >= 10000:
-        expiry_s = 'هرگز'
-    else:
-        import datetime as _dt
-        try:
-            expiry_s = str(start_date + _dt.timedelta(days=int(getattr(u, 'package_days', 0) or 0)))
-        except Exception:
-            expiry_s = '—'
-    last = getattr(u, 'last_online', None)
-    last_s = last.strftime('%Y-%m-%d %H:%M') if last and last.year > 2000 else '—'
-    cpath = str(hconfig(ConfigEnum.proxy_path_client) or '')
-    sub = f"https://p2.panahimobile.fun/{cpath}/{u.uuid}/"
-    note = (getattr(u, 'comment', None) or '').strip()
-    lines = [
-        f"{emoji} <b>وضعیت:</b> {st_label}",
-        f"👤 <b>نام:</b> <code>{_html_escape(name)}</code>",
-        f"🆔 <b>UUID:</b> <code>{u.uuid}</code>",
-        f"📊 <b>حجم کل:</b> {'نامحدود' if unlimited else f'{lim:g} GB'}",
-        f"📶 <b>مصرف‌شده:</b> {usage:.2f} GB",
-        f"🔋 <b>باقی‌مانده:</b> {'—' if unlimited else f'{left:.2f} GB'}",
-        f"📅 <b>تاریخ انقضا:</b> {expiry_s}",
-        f"⏳ <b>روز باقی‌مانده:</b> {days}",
-        f"🕒 <b>آخرین آنلاین:</b> {last_s}",
-        f"📝 <b>یادداشت:</b> {_html_escape(note) if note else '—'}",
-        f"🔗 <b>ساب:</b> {sub}",
-    ]
-    return "\n".join(lines)
-
+    return _ws_user_card_text(u)
 
 def ws_names_taken(names):
     names = [str(n).strip() for n in (names or []) if str(n).strip()]
@@ -225,6 +325,16 @@ def _ws_sync_active_change(u, was_active):
         pass
 
 
+def ws_notify_status_changes():
+    """Run the admin status diff after an action so bot/panel changes notify
+    immediately instead of waiting for the next usage poll."""
+    try:
+        from watashipanel.panel.user_notifications import check_admin_status_changes
+        return check_admin_status_changes()
+    except Exception:
+        return None
+
+
 def ws_create_user(name, limit_gb, days, admin_id, start_date=None):
     import uuid as _uuid
     from watashipanel.database import db
@@ -243,6 +353,7 @@ def ws_create_user(name, limit_gb, days, admin_id, start_date=None):
     db.session.add(u)
     db.session.commit()
     _ws_apply_users([u])
+    ws_notify_status_changes()
     return u
 
 
@@ -271,6 +382,7 @@ def ws_bulk_create_users(names, limit_gb, days, admin_id, start_date=None):
         db.session.rollback()
         raise
     _ws_apply_users(created)
+    ws_notify_status_changes()
     return created
 
 
@@ -297,7 +409,7 @@ def ws_user_name(uuid):
     u = User.query.filter(User.uuid == str(uuid)).first()
     if not u:
         return None
-    return (getattr(u, 'name', None) or 'unknown')
+    return (getattr(u, 'name', None) or 'نامشخص')
 
 
 def ws_user_enabled(uuid):
@@ -316,6 +428,7 @@ def ws_toggle_user(uuid):
     u.enable = not bool(getattr(u, 'enable', True))
     db.session.commit()
     _ws_sync_active_change(u, was_active)
+    ws_notify_status_changes()
     return u
 
 
@@ -333,6 +446,7 @@ def ws_reset_user_usage(uuid):
         pass
     db.session.commit()
     _ws_sync_active_change(u, was_active)
+    ws_notify_status_changes()
     return u
 
 
@@ -353,6 +467,7 @@ def ws_delete_user(uuid):
         pass
     db.session.delete(u)
     db.session.commit()
+    ws_notify_status_changes()
     return True
 
 
@@ -391,6 +506,7 @@ def ws_update_user_limit(uuid, limit_gb):
     u.usage_limit_GB = limit_gb
     db.session.commit()
     _ws_sync_active_change(u, was_active)
+    ws_notify_status_changes()
     return u
 
 
@@ -414,6 +530,7 @@ def ws_update_user_days(uuid, days):
         u.package_days = days
     db.session.commit()
     _ws_sync_active_change(u, was_active)
+    ws_notify_status_changes()
     return u
 
 
@@ -439,6 +556,7 @@ def ws_set_user_on_hold(uuid):
     u.start_date = None
     db.session.commit()
     _ws_sync_active_change(u, was_active)
+    ws_notify_status_changes()
     return u
 
 

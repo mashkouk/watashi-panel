@@ -58,16 +58,16 @@ def send_welcome(message):
         admin_user = AdminUser.query.filter(AdminUser.telegram_id == message.chat.id).first()
 
     if admin_user:
-        with force_locale(admin_user.lang or hconfig(ConfigEnum.admin_lang)):
+        with force_locale('fa'):
             start_admin(message)
         return
-    bot.reply_to(message, "error")
+    bot.reply_to(message, "❌ خطا رخ داد.")
 
 
 def start_admin(message):
     _CREATE_STATE.pop(message.chat.id, None)
     _EDIT_STATE.pop(message.chat.id, None)
-    bot.reply_to(message, _("bot.admin_welcome"), reply_markup=admin_keyboard_main())
+    bot.reply_to(message, 'به ربات ادمین خوش آمدید. عملیات مورد نظر را انتخاب کنید.', reply_markup=admin_keyboard_main())
 
 
 def get_admin_by_tgid(message):
@@ -173,7 +173,7 @@ def create_package(call):  # <- passes a CallbackQuery type object to your funct
     admin = get_admin_by_tgid(call.message)
     if not (admin):
         return
-    with force_locale(admin.lang or hconfig(ConfigEnum.admin_lang)):
+    with force_locale('fa'):
         try:
             splt = call.data.split(" ")
             if len(splt) == 1:
@@ -212,7 +212,7 @@ def create_package(call):  # <- passes a CallbackQuery type object to your funct
                     # bot.send_message(call.message.chat.id,f"Days: {days}     Limit: {gig}GB
                     # #{i}\n\n
                     # https://{domain.domain}/{hconfig(ConfigEnum.proxy_path)}/{user.uuid}/",reply_markup=Usage.user_keyboard(user.uuid))
-                    with force_locale(user.lang or hconfig(ConfigEnum.lang)):
+                    with force_locale('fa'):
                         bot.send_message(call.message.chat.id, Usage.get_usage_msg(user.uuid, domain), reply_markup=Usage.user_keyboard(user.uuid))
 
                 # db.session.commit()
@@ -266,7 +266,7 @@ def panel_action_callback(call):
         return
     try:
         if call.data == 'back_main':
-            _replace_with_text(call, _("bot.admin_welcome"), admin_keyboard_main())
+            _replace_with_text(call, 'به ربات ادمین خوش آمدید. عملیات مورد نظر را انتخاب کنید.', admin_keyboard_main())
             bot.answer_callback_query(call.id, cache_time=1)
             return
         action = 'apply' if call.data == 'panel_apply' else 'restart-services'
@@ -521,12 +521,17 @@ def user_info_callback(call):
 
 
 def user_card_keyboard(uuid=None, page=1):
-    page = int(page or 1)
+    try:
+        page = int(page or 1)
+    except Exception:
+        page = 1
     if not uuid:
         return types.InlineKeyboardMarkup(keyboard=[
             [
-                types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
-                types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
+                types.InlineKeyboardButton(text="🔙 بازگشت", callback_data=f'users_page {page}'),
+            ],
+            [
+                types.InlineKeyboardButton(text="🏠 منوی اصلی", callback_data='back_main'),
             ],
         ])
     enabled = tools_info.ws_user_enabled(uuid)
@@ -534,17 +539,15 @@ def user_card_keyboard(uuid=None, page=1):
     return types.InlineKeyboardMarkup(keyboard=[
         [
             types.InlineKeyboardButton(text=toggle_text, callback_data=f'u_toggle {uuid} {page}'),
-            types.InlineKeyboardButton(text="✏️ ویرایش", callback_data=f'u_edit {uuid} {page}'),
-        ],
-        [
             types.InlineKeyboardButton(text="🗑 حذف", callback_data=f'u_del {uuid} {page}'),
         ],
         [
-            types.InlineKeyboardButton(text="🔙 منوی اصلی", callback_data='back_main'),
-            types.InlineKeyboardButton(text="👥 کاربران", callback_data=f'users_page {page}'),
+            types.InlineKeyboardButton(text="✏️ ویرایش", callback_data=f'u_edit {uuid} {page}'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🏠 پنل اصلی", callback_data='back_main'),
         ],
     ])
-
 
 def send_user_card(chat_id, uuid, page=1):
     text = tools_info.ws_user_info_text(uuid)
@@ -929,7 +932,7 @@ def _edit_preview_text(u, action, value=None):
     if action == 'rday':
         return (f"🔄 <b>ریست روزها</b>\n\n"
                 f"👤 نام: <code>{name}</code>\n"
-                f"📅 روزها: <code>→ {u.package_days} روز (آن‌هولد)</code>")
+                f"📅 روزها: <code>→ {u.package_days} روز (در انتظار)</code>")
     if action == 'rvol':
         return (f"🔄 <b>ریست مصرف</b>\n\n"
                 f"👤 نام: <code>{name}</code>\n"
@@ -1199,15 +1202,17 @@ _CREATE_STATE = {}
 
 def _cancel_kb():
     return types.InlineKeyboardMarkup(keyboard=[
-        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+        [types.InlineKeyboardButton(text="🔙 لغو", callback_data='uc_cancel')],
     ])
 
 
 def _name_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="🔡 نام رندوم", callback_data='uc_random'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔙 لغو", callback_data='uc_cancel'),
         ],
     ])
 
@@ -1223,8 +1228,10 @@ def _limit_kb():
             types.InlineKeyboardButton(text="40 گیگ", callback_data='uc_lim_40'),
         ],
         [
-            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="50 گیگ", callback_data='uc_lim_50'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔙 لغو", callback_data='uc_cancel'),
         ],
     ])
 
@@ -1236,8 +1243,10 @@ def _days_kb():
             types.InlineKeyboardButton(text="60 روز", callback_data='uc_days_60'),
         ],
         [
-            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="90 روز", callback_data='uc_days_90'),
+        ],
+        [
+            types.InlineKeyboardButton(text="🔙 لغو", callback_data='uc_cancel'),
         ],
     ])
 
@@ -1245,12 +1254,13 @@ def _days_kb():
 def _status_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="⏸ آن‌هولد", callback_data='uc_status_hold'),
-            types.InlineKeyboardButton(text="✅ فعال (از امروز)", callback_data='uc_status_active'),
+            types.InlineKeyboardButton(text="🟢 فعال", callback_data='uc_status_active'),
+            types.InlineKeyboardButton(text="🟣 در انتظار", callback_data='uc_status_hold'),
         ],
-        [types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel')],
+        [
+            types.InlineKeyboardButton(text="🔙 لغو", callback_data='uc_cancel'),
+        ],
     ])
-
 
 def _step_kb(state):
     step = state.get('step')
@@ -1279,11 +1289,10 @@ def _random_username():
 def _confirm_kb():
     return types.InlineKeyboardMarkup(keyboard=[
         [
-            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
             types.InlineKeyboardButton(text="✅ تایید و ساخت", callback_data='uc_confirm'),
+            types.InlineKeyboardButton(text="❌ لغو", callback_data='uc_cancel'),
         ],
     ])
-
 
 def _delete_msg(chat_id, mid):
     try:
@@ -1302,50 +1311,76 @@ def _edit_prompt(chat_id, mid, text, kb=None):
             pass
 
 
-def _create_prompt_text(state):
+def _create_show_prompt(chat_id, state, text=None, kb=None):
+    if text is None:
+        text = _create_prompt_text(state)
+    if kb is None:
+        kb = _step_kb(state)
+    old_mid = state.get('message_id')
+    try:
+        msg = bot.send_message(chat_id, text, reply_markup=kb)
+        new_mid = getattr(msg, 'message_id', old_mid)
+        state['message_id'] = new_mid
+        state['ts'] = _time.time()
+        if old_mid and new_mid != old_mid:
+            _delete_msg(chat_id, old_mid)
+        return True
+    except Exception:
+        _edit_prompt(chat_id, old_mid, text, kb)
+        return False
+
+
+def _create_summary_lines(state, final=False):
     d = state.get('data', {})
+    mode = state.get('mode')
+    lines = [f"📋 خلاصهٔ ساخت{' گروهی' if mode == 'bulk' else ''}:", '➖' * 10]
+    if mode == 'bulk':
+        names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
+        preview = ", ".join(_html.escape(n) for n in names[:5]) + (" ..." if len(names) > 5 else "")
+        lines.append(f"👤 <b>نام‌ها:</b> {preview}")
+        lines.append(f"🔢 <b>تعداد:</b> <code>{d.get('count')}</code>")
+    else:
+        lines.append(f"👤 <b>نام کاربری:</b> <code>{_html.escape(str(d.get('name', '')))}</code>")
+    if d.get('limit') is not None:
+        lines.append(f"🔋 <b>سقف حجم:</b> <code>{d.get('limit'):g} گیگ</code>")
+    if d.get('days') is not None:
+        if final:
+            if d.get('active'):
+                try:
+                    expiry = (datetime.date.today() + datetime.timedelta(days=int(d.get('days') or 0))).strftime("%Y-%m-%d")
+                except Exception:
+                    expiry = '—'
+                lines.append(f"📅 <b>تاریخ انقضا:</b> <code>{expiry}</code>")
+            else:
+                lines.append(f"📅 <b>تاریخ انقضا:</b> <code>از اولین اتصال</code>")
+        else:
+            lines.append(f"📅 <b>مدت:</b> <code>{d.get('days')} روز</code>")
+    if final:
+        lines.append(f"⚡ <b>وضعیت:</b> <code>{'فعال' if d.get('active') else 'در انتظار'}</code>")
+    return lines
+
+
+def _create_prompt_text(state):
     mode = state.get('mode')
     step = state.get('step')
     if step == 'name':
         if mode == 'bulk':
-            return "➕ ساخت گروهی کاربر\n👤 نام/پیشوند کاربر را وارد کنید (مثلاً user):"
-        return "➕ ساخت کاربر\n👤 نام کاربر را وارد کنید:"
+            return "➕ ساخت گروهی کاربر\n👤 نام/پیشوند کاربر را وارد کنید:\n⚠️ پیشوند باید حداکثر ۵۰ کاراکتر باشد؛ برای هر کاربر نامی جداگانه ساخته می‌شود و نام‌های تکراری پیش از ساخت بررسی و اعلام می‌شوند."
+        return "➕ ساخت کاربر\n👤 نام کاربر را وارد کنید:\n⚠️ نام کاربر باید حداکثر ۶۴ کاراکتر باشد، قبلاً استفاده نشده باشد و در صورت نیاز بعداً از بخش ویرایش کاربر قابل تغییر است."
     if step == 'count':
-        return "🔢 تعداد کاربران را وارد کنید (۱ تا ۵۰):"
-    name_line = ""
-    if d.get('name'):
-        name_line = "👤 نام: " + _html.escape(str(d.get('name'))) + "\n"
+        return "🔢 چند کاربر ساخته شود؟\n⚠️ عددی بین ۱ تا ۵۰ وارد کنید."
     if step == 'limit':
         if mode == 'bulk':
-            return name_line + "📊 حجم مصرف هر کاربر (GB) را وارد کنید (مثلاً 30) یا از دکمه‌های زیر انتخاب کنید:"
-        return name_line + "📊 حجم مصرف (GB) را وارد کنید (مثلاً 30) یا از دکمه‌های زیر انتخاب کنید:"
+            return "⬆️ حجم مصرف هر کاربر را انتخاب کنید یا وارد کنید:\n⚠️ عدد را به گیگابایت بفرستید یا از کلیدهای پیشنهادی انتخاب کنید."
+        return "⬆️ حجم مصرف را انتخاب کنید یا وارد کنید:\n⚠️ عدد را به گیگابایت بفرستید یا از کلیدهای پیشنهادی انتخاب کنید."
     if step == 'days':
-        return name_line + "📅 مدت اعتبار را وارد کنید (۱ تا ۱۰۰۰۰ روز · مثلاً 30 یا 30D یا 2M) یا از دکمه‌های زیر انتخاب کنید:"
-    status_text = "✅ فعال (شروع از امروز)" if d.get('active') else "⏸ آن‌هولد (شروع از اولین اتصال)"
+        return "⬆️ مدت اعتبار را انتخاب کنید یا وارد کنید:\n⚠️ روز را بفرستید (مثلاً 30 یا 30D یا 2M) یا از کلیدهای پیشنهادی انتخاب کنید."
     if step == 'status':
-        return (f"📋 خلاصه ساخت:\n"
-                f"👤 نام: {_html.escape(str(d.get('name', '')))}\n"
-                f"🔢 تعداد: {d.get('count', 1)}\n"
-                f"📊 حجم: {d.get('limit'):g} GB\n"
-                f"📅 مدت: {d.get('days')} روز\n\n"
-                "⚡ وضعیت کاربر را انتخاب کن:")
+        return ("\n".join(_create_summary_lines(state, final=False)) +
+                "\n\n⚡ وضعیت کاربر را انتخاب کنید:\n🟢 فعال: شروع اعتبار از امروز\n🟣 در انتظار: شروع اعتبار از اولین اتصال")
     if step == 'confirm':
-        if mode == 'bulk':
-            names = tools_info.ws_bulk_names(d.get('name', ''), d.get('count', 1))
-            preview = ", ".join(_html.escape(n) for n in names[:5]) + (" ..." if len(names) > 5 else "")
-            return (f"📋 خلاصه ساخت گروهی:\n"
-                    f"👤 نام‌ها: {preview}\n"
-                    f"🔢 تعداد: {d.get('count')}\n"
-                    f"📊 حجم هر کاربر: {d.get('limit'):g} GB\n"
-                    f"📅 مدت: {d.get('days')} روز\n"
-                    f"⚡ وضعیت: {status_text}")
-        return (f"📋 خلاصه ساخت کاربر:\n"
-                f"👤 نام: {_html.escape(str(d.get('name', '')))}\n"
-                f"📊 حجم: {d.get('limit'):g} GB\n"
-                f"📅 مدت: {d.get('days')} روز\n"
-                f"⚡ وضعیت: {status_text}")
+        return "\n".join(_create_summary_lines(state, final=True))
     return "..."
-
 
 def _handle_create_step(message, admin, state):
     chat_id = message.chat.id
@@ -1354,70 +1389,109 @@ def _handle_create_step(message, admin, state):
     step = state.get('step')
     mode = state.get('mode')
     _delete_msg(chat_id, message.message_id)
-    if not text or text in ('لغو', '/cancel', 'cancel', '❌ لغو'):
+    _btn = text.replace('\ufe0f', '')
+    if not text or _btn in ('لغو', '/cancel', 'cancel', '❌ لغو', '🔙 لغو'):
         _CREATE_STATE.pop(chat_id, None)
-        _edit_prompt(chat_id, mid, "❌ عملیات لغو شد.", admin_keyboard_main())
+        if mid:
+            _delete_msg(chat_id, mid)
+        try:
+            bot.send_message(chat_id, "🏠 منوی اصلی", reply_markup=admin_keyboard_main())
+        except BaseException:
+            pass
         return
     d = state.setdefault('data', {})
     state['ts'] = _time.time()
+
+    def _show(txt=None, kb=None):
+        return _create_show_prompt(chat_id, state, txt, kb)
+
+    # Reply-keyboard buttons (Marzban style, full-width rows)
+    if _btn == '🔡 نام رندوم':
+        if step != 'name':
+            _show("❌ ابتدا نام کاربر را مشخص کنید.\n" + _create_prompt_text(state))
+            return
+        d['name'] = _random_username()
+        state['step'] = 'count' if mode == 'bulk' else 'limit'
+        _show()
+        return
+    _limit_presets = {'10 گیگ': 10, '20 گیگ': 20, '30 گیگ': 30, '40 گیگ': 40, '50 گیگ': 50}
+    if step == 'limit' and _btn in _limit_presets:
+        d['limit'] = float(_limit_presets[_btn])
+        state['step'] = 'days'
+        _show()
+        return
+    _days_presets = {'30 روز': 30, '60 روز': 60, '90 روز': 90}
+    if step == 'days' and _btn in _days_presets:
+        d['days'] = _days_presets[_btn]
+        state['step'] = 'status'
+        _show()
+        return
+    if step == 'status' and _btn in ('🟢 فعال', '🟣 در انتظار'):
+        d['active'] = _btn.startswith('🟢')
+        state['step'] = 'confirm'
+        _show(kb=_confirm_kb())
+        return
+    if step == 'confirm' and _btn == '✅ تایید و ساخت':
+        _do_create_confirm(chat_id, mid, state, admin)
+        return
+
     if step == 'status':
-        _edit_prompt(chat_id, mid, "⚠️ لطفاً یکی از دکمه‌های وضعیت را انتخاب کن.\n" + _create_prompt_text(state), _status_kb())
+        _show("⚠️ لطفاً یکی از دکمه‌های وضعیت را انتخاب کنید.\n" + _create_prompt_text(state), _status_kb())
         return
     if step == 'name':
         if len(text) > 64:
-            _edit_prompt(chat_id, mid, "❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state), _step_kb(state))
+            _show("❌ نام حداکثر ۶۴ کاراکتر باشد.\n" + _create_prompt_text(state))
             return
         if mode == 'single':
             if tools_info.ws_names_taken([text]):
-                _edit_prompt(chat_id, mid, "❌ این نام قبلاً وجود دارد. نام دیگری بفرستید:\n" + _create_prompt_text(state), _step_kb(state))
+                _show("❌ این نام قبلاً وجود دارد. نام دیگری بفرستید:\n" + _create_prompt_text(state))
                 return
             d['name'] = text
             state['step'] = 'limit'
         else:
             if len(text) > 50:
-                _edit_prompt(chat_id, mid, "❌ پیشوند حداکثر ۵۰ کاراکتر باشد.\n" + _create_prompt_text(state), _step_kb(state))
+                _show("❌ پیشوند حداکثر ۵۰ کاراکتر باشد.\n" + _create_prompt_text(state))
                 return
             d['name'] = text
             state['step'] = 'count'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
+        _show()
         return
     if step == 'count':
         raw_count = _parse_plain_number(text)
         count = int(raw_count) if raw_count is not None and raw_count == int(raw_count) else 0
         if count < 1 or count > 50:
-            _edit_prompt(chat_id, mid, "❌ تعداد باید عددی بین ۱ تا ۵۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
+            _show("❌ تعداد باید عددی بین ۱ تا ۵۰ باشد.\n" + _create_prompt_text(state), _cancel_kb())
             return
         d['count'] = count
         names = tools_info.ws_bulk_names(d.get('name', ''), count)
         taken = tools_info.ws_names_taken(names)
         if taken:
             state['step'] = 'name'
-            _edit_prompt(chat_id, mid, "❌ این نام‌ها قبلاً وجود دارند: " + _html.escape(', '.join(taken[:5])) + "\nپیشوند یا نام رندوم دیگری بفرستید:", _step_kb(state))
+            _show("❌ این نام‌ها قبلاً وجود دارند: " + _html.escape(', '.join(taken[:5])) + "\nپیشوند یا نام رندوم دیگری بفرستید:")
             return
         state['step'] = 'limit'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
+        _show()
         return
     if step == 'limit':
         raw_lim = _parse_plain_number(text)
         lim = raw_lim if raw_lim is not None else -1
         if lim <= 0 or lim > 100000:
-            _edit_prompt(chat_id, mid, "❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state), _step_kb(state))
+            _show("❌ حجم مصرف باید عددی بزرگ‌تر از ۰ باشد.\n" + _create_prompt_text(state))
             return
         d['limit'] = lim
         state['step'] = 'days'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
+        _show()
         return
     if step == 'days':
         days_val = _parse_days_value(text)
         days = days_val if days_val is not None else 0
         if days < 1 or days > 10000:
-            _edit_prompt(chat_id, mid, "❌ مدت اعتبار باید بین ۱ تا ۱۰۰۰۰ روز باشد (مثلاً 30 یا 30D یا 2M).\n" + _create_prompt_text(state), _step_kb(state))
+            _show("❌ مدت اعتبار باید بین ۱ تا ۱۰۰۰۰ روز باشد (مثلاً 30 یا 30D یا 2M).\n" + _create_prompt_text(state))
             return
         d['days'] = days
         state['step'] = 'status'
-        _edit_prompt(chat_id, mid, _create_prompt_text(state), _step_kb(state))
+        _show()
         return
-
 
 @bot.callback_query_handler(func=lambda call: call.data in ('user_create', 'user_bulk_create'))
 def user_create_start_callback(call):
@@ -1433,7 +1507,7 @@ def user_create_start_callback(call):
         'ts': _time.time(),
     }
     state = _CREATE_STATE[call.message.chat.id]
-    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
+    _create_show_prompt(call.message.chat.id, state)
     try:
         bot.answer_callback_query(call.id, cache_time=1)
     except BaseException:
@@ -1458,7 +1532,7 @@ def user_create_random_callback(call):
     d = state.setdefault('data', {})
     d['name'] = name
     state['step'] = 'count' if state.get('mode') == 'bulk' else 'limit'
-    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
+    _create_show_prompt(call.message.chat.id, state)
     try:
         bot.answer_callback_query(call.id, "🔡 نام رندوم: " + name, cache_time=1)
     except BaseException:
@@ -1490,7 +1564,7 @@ def user_create_preset_callback(call):
             msg = f"✅ مدت {value} روز انتخاب شد"
         state['ts'] = _time.time()
         state['message_id'] = call.message.message_id
-        _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _step_kb(state))
+        _create_show_prompt(call.message.chat.id, state)
         bot.answer_callback_query(call.id, msg, cache_time=1)
     except Exception:
         pass
@@ -1512,7 +1586,7 @@ def user_create_status_callback(call):
     state['step'] = 'confirm'
     state['ts'] = _time.time()
     state['message_id'] = call.message.message_id
-    _edit_prompt(call.message.chat.id, call.message.message_id, _create_prompt_text(state), _confirm_kb())
+    _create_show_prompt(call.message.chat.id, state, kb=_confirm_kb())
     try:
         bot.answer_callback_query(call.id, cache_time=1)
     except BaseException:
@@ -1532,27 +1606,10 @@ def user_create_cancel_callback(call):
         pass
 
 
-@bot.callback_query_handler(func=lambda call: call.data == 'uc_confirm')
-def user_create_confirm_callback(call):
-    admin = get_admin_by_tgid(call.message)
-    if not admin:
-        return
-    state = _CREATE_STATE.get(call.message.chat.id)
-    if not state or state.get('step') != 'confirm':
-        try:
-            bot.answer_callback_query(call.id, "منقضی شده؛ دوباره شروع کنید", show_alert=True)
-        except BaseException:
-            pass
-        return
+def _do_create_confirm(chat_id, mid, state, admin):
     mode = state.get('mode')
     d = state.get('data', {})
-    _CREATE_STATE.pop(call.message.chat.id, None)
-    try:
-        bot.answer_callback_query(call.id, cache_time=1)
-    except BaseException:
-        pass
-    chat_id = call.message.chat.id
-    mid = call.message.message_id
+    _CREATE_STATE.pop(chat_id, None)
     start_date = datetime.date.today() if d.get('active') else None
     if mode == 'single':
         try:
@@ -1603,6 +1660,24 @@ def user_create_confirm_callback(call):
 
     threading.Thread(target=_job, daemon=True).start()
 
+
+@bot.callback_query_handler(func=lambda call: call.data == 'uc_confirm')
+def user_create_confirm_callback(call):
+    admin = get_admin_by_tgid(call.message)
+    if not admin:
+        return
+    state = _CREATE_STATE.get(call.message.chat.id)
+    if not state or state.get('step') != 'confirm':
+        try:
+            bot.answer_callback_query(call.id, "منقضی شده؛ دوباره شروع کنید", show_alert=True)
+        except BaseException:
+            pass
+        return
+    try:
+        bot.answer_callback_query(call.id, cache_time=1)
+    except BaseException:
+        pass
+    _do_create_confirm(call.message.chat.id, call.message.message_id, state, admin)
 
 @bot.message_handler(commands=['cancel'])
 def admin_cancel_command(message):

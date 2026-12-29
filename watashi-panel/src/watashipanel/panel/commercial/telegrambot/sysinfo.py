@@ -1,9 +1,18 @@
 # watashi v12.3.45b: admin system info for the telegram bot (Persian)
+# Marzban-style sampler cache: a background thread samples CPU/net speeds
+# every 2s so opening the card never blocks on psutil sleeps; the user
+# counts are cached for a few seconds as well.
+import threading
 import time
 
 import psutil
 
 from watashipanel.models import User
+
+_CACHE = {'cpu': None, 'dl_sp': 0.0, 'ul_sp': 0.0, 'counts': None, 'counts_ts': 0.0}
+_LOCK = threading.Lock()
+_SAMPLER_STARTED = False
+_COUNTS_TTL = 5.0
 
 
 def _human(nbytes, digits=2):
@@ -19,11 +28,67 @@ def _cpu_count():
     return psutil.cpu_count(logical=True) or 1
 
 
-def _cpu_percent():
+def _sampler_loop():
+    prev = None
+    prev_t = 0.0
+    while True:
+        try:
+            io = psutil.net_io_counters()
+            cpu = psutil.cpu_percent(interval=None)
+            now = time.monotonic()
+            with _LOCK:
+                _CACHE['cpu'] = cpu
+                if prev is not None and now > prev_t:
+                    dt = now - prev_t
+                    _CACHE['dl_sp'] = max(0.0, (io.bytes_recv - prev[0]) / dt / 1024.0 / 1024.0)
+                    _CACHE['ul_sp'] = max(0.0, (io.bytes_sent - prev[1]) / dt / 1024.0 / 1024.0)
+            prev = (io.bytes_recv, io.bytes_sent)
+            prev_t = now
+        except Exception:
+            pass
+        time.sleep(2)
+
+
+def _ensure_sampler():
+    global _SAMPLER_STARTED
+    if _SAMPLER_STARTED:
+        return
+    with _LOCK:
+        if _SAMPLER_STARTED:
+            return
+        _SAMPLER_STARTED = True
+    threading.Thread(target=_sampler_loop, name='watashi-sysinfo-sampler', daemon=True).start()
+
+
+def _seed_if_needed():
+    with _LOCK:
+        seeded = _CACHE['cpu'] is not None
+    if seeded:
+        return
     try:
-        return psutil.cpu_percent(interval=1)
+        cpu = psutil.cpu_percent(interval=0.1)
     except Exception:
-        return 0.0
+        cpu = 0.0
+    try:
+        a = psutil.net_io_counters()
+        time.sleep(0.3)
+        b = psutil.net_io_counters()
+        dl_sp = max(0.0, (b.bytes_recv - a.bytes_recv) / 0.3 / 1024.0 / 1024.0)
+        ul_sp = max(0.0, (b.bytes_sent - a.bytes_sent) / 0.3 / 1024.0 / 1024.0)
+    except Exception:
+        dl_sp, ul_sp = 0.0, 0.0
+    with _LOCK:
+        if _CACHE['cpu'] is None:
+            _CACHE['cpu'] = cpu
+            _CACHE['dl_sp'] = dl_sp
+            _CACHE['ul_sp'] = ul_sp
+
+
+def _cpu_percent():
+    _ensure_sampler()
+    _seed_if_needed()
+    with _LOCK:
+        return _CACHE['cpu'] or 0.0
 
 
 def _memory():
@@ -37,10 +102,10 @@ def _net():
 
 
 def _speeds():
-    a = psutil.net_io_counters()
-    time.sleep(1)
-    b = psutil.net_io_counters()
-    return (b.bytes_recv - a.bytes_recv) / 1024.0 / 1024.0, (b.bytes_sent - a.bytes_sent) / 1024.0 / 1024.0
+    _ensure_sampler()
+    _seed_if_needed()
+    with _LOCK:
+        return _CACHE['dl_sp'], _CACHE['ul_sp']
 
 
 def _user_counts():
@@ -79,30 +144,41 @@ def _user_counts():
     return total, active, online, on_hold, disabled + expired
 
 
+def _user_counts_cached():
+    with _LOCK:
+        if _CACHE['counts'] is not None and time.monotonic() - _CACHE['counts_ts'] < _COUNTS_TTL:
+            return _CACHE['counts']
+    counts = _user_counts()
+    with _LOCK:
+        _CACHE['counts'] = counts
+        _CACHE['counts_ts'] = time.monotonic()
+    return counts
+
+
 def ws_sysinfo_text():
     total, used, free = _memory()
     dl, ul = _net()
     dl_sp, ul_sp = _speeds()
-    total_users, active_users, online_users, on_hold_users, dead_users = _user_counts()
+    total_users, active_users, online_users, on_hold_users, dead_users = _user_counts_cached()
     lines = [
-        "🎛 CPU cores: {}".format(_cpu_count()),
-        "🖥 CPU usage: {:.1f}%".format(_cpu_percent()),
+        "🎛 هسته‌های پردازنده (CPU): {}".format(_cpu_count()),
+        "🖥 مصرف پردازنده: {:.1f}%".format(_cpu_percent()),
         "➖➖➖➖➖➖➖",
-        "📊 Total memory: {}".format(_human(total)),
-        "📈 Used memory: {}".format(_human(used)),
-        "📉 Free memory: {}".format(_human(free)),
+        "📊 حافظه کل: {}".format(_human(total)),
+        "📈 حافظه مصرف‌شده: {}".format(_human(used)),
+        "📉 حافظه آزاد: {}".format(_human(free)),
         "➖➖➖➖➖➖➖",
-        "⬇️ Download traffic: {}".format(_human(dl)),
-        "⬆️ Upload traffic: {}".format(_human(ul)),
-        "↕️ Total traffic: {}".format(_human(dl + ul)),
+        "⬇️ ترافیک دانلود: {}".format(_human(dl)),
+        "⬆️ ترافیک آپلود: {}".format(_human(ul)),
+        "↕️ مجموع ترافیک: {}".format(_human(dl + ul)),
         "➖➖➖➖➖➖➖",
-        "👥 Total users: {}".format(total_users),
-        "🟢 Active users: {}".format(active_users),
-        "🟡 Online users: {}".format(online_users),
-        "🟣 On hold: {}".format(on_hold_users),
-        "🔴 Disabled/expired: {}".format(dead_users),
+        "👥 مجموع کاربران: {}".format(total_users),
+        "🟢 کاربران فعال: {}".format(active_users),
+        "🟡 کاربران آنلاین: {}".format(online_users),
+        "🪫 کاربران محدودشده: {}".format(on_hold_users),
+        "🔴 غیرفعال/منقضی: {}".format(dead_users),
         "➖➖➖➖➖➖➖",
-        "⏫ Upload speed: {:.2f} MB/s".format(ul_sp),
-        "⏬ Download speed: {:.2f} MB/s".format(dl_sp),
+        "⏫ سرعت آپلود: {:.2f} مگابایت بر ثانیه".format(ul_sp),
+        "⏬ سرعت دانلود: {:.2f} مگابایت بر ثانیه".format(dl_sp),
     ]
     return "\n".join(lines)

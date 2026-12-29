@@ -8,6 +8,7 @@ Sends automatic Telegram notifications to users for:
 """
 
 import datetime
+import json
 from celery import shared_task
 from loguru import logger
 
@@ -132,8 +133,8 @@ def send_expiry_notification(user: User, days_remaining: int):
     from watashipanel.panel.commercial.telegrambot import bot, Usage
     
     try:
-        msg = _("⚠️ Subscription Expiry Warning") + "\n\n"
-        msg += _("Your subscription will expire in %(days)s days.", days=days_remaining) + "\n\n"
+        msg = "⚠️ هشدار پایان اشتراک" + "\n\n"
+        msg += f"اشتراک شما تا {days_remaining} روز دیگر تمام می‌شود." + "\n\n"
         msg += ws_usage_block(user)
         
         keyboard = Usage.user_keyboard(user.uuid)
@@ -150,8 +151,8 @@ def send_usage_notification(user: User, usage_percent: float):
     from watashipanel.panel.commercial.telegrambot import bot, Usage
     
     try:
-        msg = _("📊 Usage Warning") + "\n\n"
-        msg += _("You have used %(percent).1f%% of your data allowance.", percent=usage_percent) + "\n\n"
+        msg = "📊 هشدار مصرف" + "\n\n"
+        msg += f"{usage_percent:.1f}% از حجم خود را مصرف کرده‌اید." + "\n\n"
         msg += ws_usage_block(user)
         
         keyboard = Usage.user_keyboard(user.uuid)
@@ -168,17 +169,17 @@ def send_finished_notification(user: User):
     from watashipanel.panel.commercial.telegrambot import bot, Usage
     
     try:
-        msg = _("❌ Subscription Ended") + "\n\n"
+        msg = "❌ اشتراک تمام شد" + "\n\n"
         
         # Determine why subscription ended
         if user.usage_limit > 0 and user.current_usage >= user.usage_limit:
-            msg += _("Your data allowance has been exhausted.") + "\n"
+            msg += "حجم شما تمام شده است." + "\n"
         elif user.remaining_days < 0:
-            msg += _("Your subscription time has expired.") + "\n"
+            msg += "زمان اشتراک شما تمام شد." + "\n"
         else:
-            msg += _("Your subscription has ended.") + "\n"
+            msg += "اشتراک شما به پایان رسید." + "\n"
         
-        msg += "\n" + _("Please renew your subscription to continue using the service.") + "\n\n"
+        msg += "\n" + "برای ادامهٔ استفاده از سرویس، اشتراک خود را تمدید کنید." + "\n\n"
         msg += ws_usage_block(user)
         
         keyboard = Usage.user_keyboard(user.uuid)
@@ -276,8 +277,8 @@ def ws_usage_heartbeat_alarm(max_missed: int = 10) -> bool:
         if idle > max(600, interval * max_missed):
             logger.error(f"watashi: the usage accounting has not run for {idle / 60:.0f} minute(s)")
             ws_notify_admins(
-                "\u26a0\ufe0f Watashi: the usage accounting has not run for "
-                f"{idle / 60:.0f} minutes. Please check watashi-panel-background-tasks.")
+                "⚠️ واتاشی: محاسبهٔ مصرف به‌مدت "
+                f"{idle / 60:.0f} دقیقه اجرا نشده است. لطفاً watashi-panel-background-tasks را بررسی کنید.")
             return True
     except Exception as e:
         logger.warning(f"watashi: the usage heartbeat could not be read ({e})")
@@ -292,20 +293,20 @@ def ws_send_test_notification(uuid: str = None) -> dict:
     """
     out = {"bot": False, "admins": 0, "user": None, "errors": []}
     if not hconfig(ConfigEnum.telegram_bot_token):
-        out["errors"].append("no telegram bot token is saved")
+        out["errors"].append("توکن ربات تلگرام ذخیره نشده است")
         return out
     if not ws_ensure_bot():
-        out["errors"].append("the bot could not be woken with the saved token")
+        out["errors"].append("اتصال ربات با توکن ذخیره‌شده برقرار نشد")
         return out
     out["bot"] = True
     when = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    text = f"Watashi test notification\n{when}\nThe telegram notifications are working."
+    text = f"نوتیفیکیشن آزمایشی واتاشی\n{when}\nنوتیفیکیشن‌های تلگرام فعال هستند."
     if uuid:
         user = User.by_uuid(uuid)
         if not user:
-            out["errors"].append("no user has that uuid")
+            out["errors"].append("کاربری با این UUID یافت نشد")
         elif not user.telegram_id:
-            out["errors"].append("that user has not connected the bot")
+            out["errors"].append("این کاربر ربات را متصل نکرده است")
         else:
             try:
                 from watashipanel.panel.commercial.telegrambot import bot
@@ -315,5 +316,197 @@ def ws_send_test_notification(uuid: str = None) -> dict:
                 out["errors"].append(str(e))
     out["admins"] = ws_notify_admins(text)
     if not out["admins"] and not out["user"]:
-        out["errors"].append("nobody has connected the bot yet: open the bot and press start")
+        out["errors"].append("هنوز کسی ربات را متصل نکرده است: ربات را باز کنید و روی Start بزنید")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Admin status-change notifications (limited / expired / disabled / active)
+# ---------------------------------------------------------------------------
+
+WS_ADMIN_STATUS_KEY = "ws:admin-status-state"
+_ADMIN_STATUS_HEADERS = {
+    "limited": ("🚫 #مسدود", "مسدود شد در"),
+    "expired": ("⏳ #منقضی", "منقضی شد در"),
+    "disabled": ("🚫 #مسدود", "مسدود شد در"),
+    "active": ("✅ #فعال", "فعال شد در"),
+}
+
+
+def _ws_user_status_key(user) -> str:
+    if not getattr(user, 'enable', True):
+        return 'disabled'
+    try:
+        if user.remaining_days < 0:
+            return 'expired'
+    except Exception:
+        pass
+    if (getattr(user, 'current_usage', 0) or 0) >= (getattr(user, 'usage_limit', 0) or 0):
+        return 'limited'
+    return 'active' if getattr(user, 'is_active', False) else 'inactive'
+
+
+def _admin_human_bytes(value):
+    try:
+        amount = float(value or 0)
+    except (TypeError, ValueError):
+        amount = 0.0
+    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
+        if amount < 1024.0 or unit == "PB":
+            break
+        amount /= 1024.0
+    return f"{amount:.2f} {unit}"
+
+
+def _admin_status_text(user, status_key, when=None):
+    import html as _html
+    title, event_label = _ADMIN_STATUS_HEADERS.get(
+        status_key, (str(status_key).title(), "تغییر وضعیت در")
+    )
+    event_time = (when or datetime.datetime.now()).strftime("%Y-%m-%d %H:%M")
+    name = getattr(user, 'name', None) or getattr(user, 'username', None) or 'ناشناس'
+    try:
+        limit_gb = float(getattr(user, 'usage_limit_GB', 0) or 0)
+    except (TypeError, ValueError):
+        limit_gb = 0.0
+    limit_text = 'نامحدود' if limit_gb >= 1_000_000 else f"{limit_gb:.1f} GB"
+    used_text = _admin_human_bytes(getattr(user, 'current_usage', 0))
+    try:
+        package_days = int(getattr(user, 'package_days', 0) or 0)
+    except (TypeError, ValueError):
+        package_days = 0
+    if getattr(user, 'start_date', None) is None:
+        expiry_text = '—'
+    elif package_days >= 10000:
+        expiry_text = 'هرگز'
+    else:
+        try:
+            expiry_text = (user.start_date + datetime.timedelta(days=package_days)).strftime("%Y-%m-%d %H:%M")
+        except Exception:
+            expiry_text = '—'
+    return (
+        f"{title}\n"
+        f"{'➖' * 10}\n"
+        f"نام کاربری : {_html.escape(str(name))}\n"
+        f"🕒 {event_label} : {event_time}\n"
+        f"📶 سقف حجم : {limit_text}\n"
+        f"📊 حجم مصرف‌شده : {used_text}\n"
+        f"📅 تاریخ انقضا : {expiry_text}"
+    )
+
+def _admin_status_keyboard(user):
+    try:
+        from telebot import types
+        return types.InlineKeyboardMarkup(keyboard=[[
+            types.InlineKeyboardButton(
+                text="👤 مشاهده کارت کاربر",
+                callback_data=f"user_info {user.uuid} 1",
+            )
+        ]])
+    except Exception:
+        return None
+
+
+def _notify_admins_status(user, status_key) -> int:
+    if not ws_ensure_bot():
+        return 0
+    from watashipanel.models import AdminUser, AdminMode
+    from watashipanel.panel.commercial.telegrambot import bot
+
+    text = _admin_status_text(user, status_key)
+    targets = []
+    seen = set()
+    try:
+        admins = db.session.query(AdminUser).filter(
+            AdminUser.mode == AdminMode.super_admin,
+            AdminUser.telegram_id.isnot(None),
+            AdminUser.telegram_id != 0).all()
+        for admin in admins:
+            chat_id = int(admin.telegram_id)
+            if chat_id not in seen:
+                seen.add(chat_id)
+                targets.append(chat_id)
+    except Exception:
+        pass
+    try:
+        wanted = str(hconfig(ConfigEnum.telegram_admin_chat_id) or '').strip()
+        if wanted.isdigit():
+            chat_id = int(wanted)
+            if chat_id not in seen:
+                seen.add(chat_id)
+                targets.append(chat_id)
+    except Exception:
+        pass
+    sent = 0
+    for chat_id in targets:
+        try:
+            bot.send_message(chat_id, text)
+            sent += 1
+        except Exception as e:
+            logger.error(f"watashi: admin status notification failed ({e})")
+    return sent
+
+
+def check_admin_status_changes() -> dict:
+    """Diff every user's status against the last tick (Redis-backed state,
+    written under the usage task's lock) and notify admins when a user
+    becomes limited/expired/disabled/active. The first run only seeds state."""
+    from watashipanel.cache import redis_client
+
+    result = {"seeded": False, "events": 0, "sent": 0}
+    try:
+        # Always compare fresh rows; calls from bot/web actions share a session
+        # that may still hold objects loaded before the commit.
+        db.session.expire_all()
+    except Exception:
+        pass
+    users = db.session.query(User).all()
+    current = {}
+    for user in users:
+        try:
+            current[str(user.id)] = _ws_user_status_key(user)
+        except Exception:
+            continue
+
+    try:
+        raw = redis_client.get(WS_ADMIN_STATUS_KEY)
+    except Exception as e:
+        logger.warning(f"watashi: admin status state read failed ({e})")
+        return result
+    previous = {}
+    if raw:
+        try:
+            previous = json.loads(raw.decode() if isinstance(raw, bytes) else raw)
+        except Exception:
+            previous = {}
+
+    seeded_now = not previous
+    events = []
+    if seeded_now:
+        result["seeded"] = True
+        logger.info(f"watashi: admin status state seeded with {len(current)} users (no notifications)")
+    else:
+        for user in users:
+            key = current.get(str(user.id))
+            prev = previous.get(str(user.id))
+            if key in _ADMIN_STATUS_HEADERS and prev is not None and prev != key:
+                events.append((user, key))
+
+    try:
+        redis_client.set(WS_ADMIN_STATUS_KEY, json.dumps(current))
+    except Exception as e:
+        logger.warning(f"watashi: admin status state write failed ({e})")
+        return result
+
+    if seeded_now or not events:
+        return result
+
+    for user, key in events:
+        result["events"] += 1
+        try:
+            result["sent"] += _notify_admins_status(user, key)
+        except Exception as e:
+            logger.error(f"watashi: admin status notification for {getattr(user, 'name', user.id)} failed ({e})")
+    if result["events"]:
+        logger.info(f"watashi: admin status notifications events={result['events']} sent={result['sent']}")
+    return result
