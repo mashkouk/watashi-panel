@@ -62,18 +62,6 @@ def admin_keyboard_main():
         ],
         [
             types.InlineKeyboardButton(
-                text="📊 وضعیت پنل",
-                callback_data=f'panel_status'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="🔐 SSL / گواهی‌ها",
-                callback_data=f'ssl_menu'
-            )
-        ],
-        [
-            types.InlineKeyboardButton(
                 text="🗂 پشتیبان‌گیری",
                 callback_data=f'backup_list'
             )
@@ -101,6 +89,18 @@ def admin_keyboard_settings():
             types.InlineKeyboardButton(
                 text="🔄 ری‌استارت سرویس‌های پنل",
                 callback_data=f'panel_restart'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="📊 وضعیت پنل",
+                callback_data=f'panel_status'
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="🔐 SSL / گواهی‌ها",
+                callback_data=f'ssl_menu'
             )
         ],
         [
@@ -319,7 +319,7 @@ def panel_status_callback(call):
             out = 'وضعیتی دریافت نشد'
         if len(out) > 3000:
             out = out[:3000]
-        bot.edit_message_text(out, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_main())
+        bot.edit_message_text(out, call.message.chat.id, call.message.message_id, reply_markup=admin_keyboard_settings())
         bot.answer_callback_query(call.id, cache_time=1)
     except Exception:
         pass
@@ -336,8 +336,8 @@ def ssl_keyboard():
         ],
         [
             types.InlineKeyboardButton(
-                text="🔙 بازگشت",
-                callback_data=f'back_main'
+                text="🔙 بازگشت به تنظیمات",
+                callback_data=f'panel_settings'
             )
         ]
     ]
