@@ -394,7 +394,7 @@ def _admin_status_text(user, status_key, when=None):
     return (
         f"{title}\n"
         f"{'➖' * 10}\n"
-        f"نام کاربری : {_html.escape(str(name))}\n"
+        f"نام کاربری : <code>{_html.escape(str(name))}</code>\n"
         f"🕒 {event_label} : {event_time}\n"
         f"📶 سقف حجم : {limit_text}\n"
         f"📊 حجم مصرف‌شده : {used_text}\n"
