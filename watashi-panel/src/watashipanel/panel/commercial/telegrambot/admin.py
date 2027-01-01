@@ -1113,7 +1113,11 @@ def user_edit_confirm_callback(call):
         else:
             raise ValueError('عملیات نامعتبر')
         _EDIT_STATE.pop(chat_id, None)
-        _render_card_in_call(call, new_uuid, page)
+        _u_after = _edit_user(new_uuid)
+        if _u_after is not None:
+            _render_prompt_in_call(call, _edit_menu_text(_u_after), _edit_menu_keyboard(new_uuid, page))
+        else:
+            _render_card_in_call(call, new_uuid, page)
         try:
             bot.answer_callback_query(call.id, "✅ انجام شد", cache_time=1)
         except BaseException:
